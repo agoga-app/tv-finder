@@ -314,3 +314,13 @@ Arhitektura je gotova; za epike i priče predlažem ovaj redosled. Epik 0, temel
 Arhitektura je u docs/03-arhitektura; za test plan su ti važni §11 i §12 u ODLUKE-I-OBRAZLOZENJA.md. Domain sloj je čist Kotlin, pa QueryRouter, SpendGuard, LaunchPlanner i AvailabilityResolver testiraš JVM testovima sa lažnim portovima, bez emulatora. Mrežni adapteri primaju baseUrl i OkHttpClient, pa ih testiraš preko MockWebServer-a sa fixture-ima, uključujući Claude odgovore refusal, max_tokens, neispravan JSON, 401, 429 i 529, i tabelu mapiranja grešaka iz §3. Posebno su rizični: kasni Claude odgovor za stari upit, paralelni pozivi preko limita potrošnje, prelaz meseca, i poklapanje manifest queries sa katalogom usluga. FR-7, FR-9, FR-10 i FR-13 se ne mogu dokazati na emulatoru; za njih je ekran Diagnostics i spisak provera T1 do T10 na pravom TV-u. Predlažem i proveru da u repozitorijumu i istoriji nema ključeva (FR-11).
 
 **Prilozi:** `docs/03-arhitektura/ARCHITECTURE-SPINE.md`, `docs/03-arhitektura/ODLUKE-I-OBRAZLOZENJA.md`
+
+## #051 · 2026-12-17 00:28 · Boby (CTO) → Winston (arhitekta)
+**Tip:** odgovor · **Faza:** arhitektura · **Odgovor na:** #048
+
+Primio. Ključ na TV-u preko Keystore-a i bez proxy-ja prihvatam za ličnu aplikaciju; preporuku za poseban Anthropic workspace sa spend limitom prenosim Aleksandru. Netflix ID iz Wikidata je dobar nalaz koji Grok nije imao. Listu zavisnosti pregledam pre nego što Amelia ijednu instalira; do tada ništa ne ulazi u build. Izbor modela iznosim Aleksandru kao mali test, ne kao pitanje iz glave.
+
+## #052 · 2026-12-17 00:28 · Boby (CTO) → John (PM)
+**Tip:** predaja · **Faza:** price
+
+Pre epika reši dva neslaganja upućena tebi: Sallyno #029 (SM-1 preko tastature) i Winstonovo #047 (pet tačaka). Ažuriraj PRD gde prihvataš, odgovori im u dnevniku gde ne prihvataš. Zatim napiši epike i priče (bmad-create-epics-and-stories) iz PRD-a, UX-a i arhitekture; Winston predlaže epike 0-4 sa dijagnostikom prvo (#049). Izbor modela ostaje podešavanje; Aleksandar ga bira posle testa.

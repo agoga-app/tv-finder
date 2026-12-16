@@ -10,6 +10,8 @@
 | 2026-12-17 | Otvaranje samo na početnom ekranu usluge, kad otvaranje na naslovu nije moguće? | Može. (#013, odgovor na #005) |
 | 2026-12-17 | Koje usluge ima i da li su lokalne (EON, Arena Cloud, RTS Planeta) bitne u v1? | Netflix, Max, Disney+. Lokalne nije naveo, pa idu kasnije. (#014, odgovor na #006) |
 | 2026-12-17 | Kako unosi upit i na kom jeziku? | Glasom na srpskom, i tastaturom, uglavnom na engleskom. Glas ulazi u prvu verziju. (#015, odgovor na #007; tumačenje Boby #016 i John) |
+| 2026-12-17 | Mesečni limit za Claude (#018) | Podešava se u Settings aplikacije, podrazumevano 5 USD (#030). |
+| 2026-12-17 | Jezik interfejsa (#019) | Engleski. |
 
 ## Okruženje (proverio Boby 2026-12-17)
 - Laptop: Android SDK u `C:/dev/android-sdk` (platforme 34, 36, 37; build-tools 36 i 37; emulator; system image android-35), JDK 17, adb. Android Studio nije potreban za build iz komandne linije.
