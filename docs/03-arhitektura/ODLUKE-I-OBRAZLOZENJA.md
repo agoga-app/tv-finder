@@ -29,31 +29,38 @@ Polje mora da prihvati lepljenje i dug tekst; UI nikad ne prikazuje ceo ključ, 
 
 ## 2. Model i trošak po upitu (NFR-4)
 
-**Odluka:** `claude-opus-5-5`, `output_config.effort = "low"`, strukturisan izlaz. Model, limit i cene su podešavanja, ne kod.
+**Odluka (ažurirano posle #055/#056):** podrazumevani model je `claude-haiku-5-5`; `claude-opus-5-5` ostaje izbor u Settings. Oba sa `output_config.effort = "low"` i strukturisanim izlazom. Model, limit i tabela cena su podešavanja, ne kod. Izbor potvrđuje Bobyjev slepi test na 20 Aleksandrovih upita kad aplikacija proradi.
 
-Cene (Anthropic, prvostranački API, keš skill tabele od 2026-11-03): Opus 5.5 4 USD / 20 USD po milion ulaznih / izlaznih tokena; Haiku 5.5 0,10 / 0,50 USD.
+Cene proverene uživo 2026-12-17 (https://platform.claude.com/docs/en/about-claude/pricing.md), po milion tokena ulaz / izlaz:
+- Haiku 5.5: 0,10 / 0,50 USD za promptove do 100.000 tokena (naši su ~1.500, pa viša tarifa od 0,50 / 2,50 USD nikad ne važi);
+- Opus 5.5: 4 / 20 USD.
+Oba modela koriste noviji tokenizator (oko 30% više tokena za isti tekst), pa je procena ulaza podignuta na ~1.500 tokena.
 
 | Stavka | Procena po upitu |
 | --- | --- |
-| Ulaz: sistemski prompt + upit | ~1.200 tokena |
-| Izlaz: JSON (title ~150, recommend do ~600) + thinking pri `low` | ~400–1.500 tokena |
-| **Opus 5.5** | 0,005 + 0,008–0,030 ≈ **0,013–0,035 USD** |
-| **Haiku 5.5** | ≈ **0,001 USD** |
+| Ulaz: sistemski prompt + upit | ~1.500 tokena |
+| Izlaz: JSON (title ~150, recommend do ~500) + thinking pri `low` | ~400–1.500 tokena |
+| **Haiku 5.5 (podrazumevano)** | 0,00015 + 0,0002–0,00075 ≈ **0,0004–0,0009 USD** |
+| **Opus 5.5 (izbor)** | 0,006 + 0,008–0,030 ≈ **0,014–0,036 USD** |
 
-Sa limitom od 5 USD (Aleksandar #030: podešava se u Settings, podrazumevano 5 USD; Sally: `Off` ili 1–50 USD): Opus 5.5 daje oko **140–380 upita mesečno** (realno ~200, oko 6–7 dnevno); Haiku 5.5 oko 5.000. Za jednog korisnika uveče Opus staje u limit, ali tesno ako Aleksandar mnogo eksperimentiše.
+Sa limitom od 5 USD (#030; `Off` ili 1–50 USD): Haiku 5.5 daje oko **5.500–12.000 upita mesečno**, pa limit za ličnu upotrebu praktično ne udara; Opus 5.5 oko **140–350**. `SpendGuard` računa trošak po stvarnim tokenima iz `usage` i po modelu iz odgovora, pa promena modela usred meseca ne kvari knjigu.
 
-Zašto Opus 5.5 kao podrazumevani: najbolje razume srpski govorni upit sa engleskim naslovom i daje relevantan razlog u jednoj rečenici (FR-3), a odluka da se zbog cene ide na slabiji model je Aleksandrova, ne arhitektova. **Odbačeno kao podrazumevano: Haiku 5.5** — 30 puta jeftiniji i brži, ali kvalitet razloga i razumevanje mešanog srpsko-engleskog upita nisu provereni; prelaz je promena jednog podešavanja. Predlog je poslat Johnu; izbor modela je Aleksandrov (limit je već odlučen u #030).
+**Odbačeno kao podrazumevano: Opus 5.5.** Bolji je u razumevanju mešanog srpsko-engleskog upita i u razlozima, ali je ~40 puta skuplji; Aleksandar je izabrao Haiku (#055). Ako slepi test pokaže da su Haiku-ovi razlozi ili tumačenje srpskog govora slabi, prelaz je jedno podešavanje.
 
-Thinking se na Opus 5.5 ne može isključiti; `effort: low` je jedina kontrola i drži latenciju u granicama NFR-2 za preporuke (~8 s). **[TV]** stvarna latencija sa TV mreže meri se u prvoj priči sa Claude-om.
-
-`SpendGuard` (AD-4) računa trošak iz `usage` polja odgovora, ne iz procene, i ne šalje poziv kad bi sledeći prešao limit. Posle limita radi samo TMDB pretraga (FR-2).
+**Šta važi za oba modela (provereno u claude-api skill-u, odeljci Haiku 5.5 i Opus 5.5):**
+- strukturisan izlaz `output_config.format` podržavaju oba modela;
+- `effort` podržavaju oba, sa `low` do `max`; oba imaju podrazumevano `medium`, pa se `low` šalje eksplicitno;
+- thinking je adaptivan i uključen kad se polje `thinking` izostavi; Haiku dozvoljava `disabled` (do `high`), Opus 5.5 ga odbija sa 400, zato ugovor polje `thinking` ne šalje;
+- `temperature`/`top_p`/`top_k` i prefill se ne šalju (400 na oba);
+- `fallbacks` se ne šalje: Haiku 5.5 nema server-side fallback (lista modela vraća 400), pa je ugovor isti za oba bez njega;
+- oba mogu vratiti `stop_reason: refusal` → `BadResponse(ANTHROPIC)`, pa TMDB put.
 
 ## 3. Ugovor aplikacija ↔ Claude (AD-2)
 
 **Zahtev** (raw HTTPS preko OkHttp-a):
 - `POST https://api.anthropic.com/v1/messages`, zaglavlja `x-api-key`, `anthropic-version`, `content-type: application/json`. Vrednost `anthropic-version` Amelia pinuje prema zvaničnoj dokumentaciji u trenutku implementacije (**neprovereno** koja je aktuelna preporučena vrednost; ne izmišljati).
 - Telo: `model` (iz podešavanja), `max_tokens: 2048`, `system` (fiksni tekst, vidi dole), `messages: [{role: user, content: <upit>}]`, `output_config: { effort: "low", format: { type: "json_schema", schema: <šema> } }`. Bez `temperature`/`top_p` (odbijaju se na novijim modelima/verzijama API-ja) i bez prefill-a.
-- Opciono `fallbacks: "default"` sa beta zaglavljem `server-side-fallback-2026-07-01` za odbijene odgovore; Amelia ga uključuje ako ga zvanična dokumentacija za izabrani model potvrđuje. Bez obzira na to, `stop_reason = refusal` se tretira kao `ClaudeUnavailable`.
+- Bez `fallbacks` i bez `thinking` polja (vidi §2: telo je isto za Haiku 5.5 i Opus 5.5). `stop_reason = refusal` se tretira kao `ClaudeUnavailable(BadResponse)`.
 
 **Šema odgovora:**
 ```json
@@ -231,19 +238,19 @@ Vidi „Strukturni nacrt“ u kičmi. Jedan modul `app/`. Sve verzije samo u `gr
 | T7 | Dugme mikrofona na daljinskom | dijagnostika beleži primljen keycode | FR-13 |
 | T8 | Unos ključa sa telefona | Google TV aplikacija → lepljenje u polje | FR-11 |
 | T9 | TMDB provider ID-jevi za RS (**blokira** katalog: 8/337/1899 su potvrđeni samo za US) | jednokratan poziv `watch/providers/movie?watch_region=RS` i `/tv` | FR-6 |
-| T10 | Latencija | vreme do prvog TMDB rezultata i do Claude preporuka sa TV mreže | NFR-2 |
+| T10 | Latencija | vreme do prvog TMDB rezultata i do Claude preporuka sa TV mreže, za Haiku 5.5 i Opus 5.5 | NFR-2 |
 
 ## 13. Gde se arhitektura ne slaže sa PRD-om ili ga ograničava (predato Johnu)
 
 1. **FR-9 / SM-2:** „za svaku uslugu zapis da li radi pokretanje na naslovu“ za Netflix zavisi i od naslova (da li Wikidata ima Netflix ID), ne samo od usluge. Max i Disney+ su u v1 realno samo početni ekran.
-2. **NFR-2 (3 s za naslov):** sa Claude-om u putu (thinking se na Opus 5.5 ne može isključiti) 3 s nije garantovano; rešeno tako da TMDB rezultat sirovog teksta stiže prvi (AD-3), a Claude ga dopunjuje.
-3. **NFR-4:** sa 5 USD i Opus 5.5 oko 200 upita mesečno; Haiku 5.5 je ~30 puta jeftiniji. Limit je odlučen (#030); izbor modela je Aleksandrov i menja se jednim podešavanjem.
+2. **NFR-2 (3 s za naslov):** sa Claude-om u putu 3 s nije garantovano (thinking je uključen na oba modela; Haiku 5.5 je brži, ali mreža sa TV-a nije izmerena); rešeno tako da TMDB rezultat sirovog teksta stiže prvi (AD-3), a Claude ga dopunjuje.
+3. **NFR-4:** rešeno: podrazumevani Haiku 5.5 (#055) daje oko 5.500–12.000 upita za 5 USD; Opus 5.5 ostaje izbor (oko 140–350 upita).
 4. **FR-11:** ispunjen za APK i git; ključ je i dalje čitljiv onome ko ima root/adb pristup baš tom TV-u. Rečeno otvoreno, prihvatljivo za lični uređaj.
 5. **FR-13:** srpski govor na Philips TV-u je neproveren; ako ne radi, to je rizik proizvoda, ne tiho rešenje.
 
 ## 14. Izvori
 
-- Anthropic modeli, cene, strukturisan izlaz, effort: Claude API skill (keš tabele 2026-11-03) i https://platform.claude.com/docs
+- Anthropic modeli, strukturisan izlaz, effort, thinking i fallbacks po modelu: Claude API skill (odeljci Migrating to Claude Haiku 5.5 i Claude Opus 5.5); cene: https://platform.claude.com/docs/en/about-claude/pricing.md (provereno 2026-12-17)
 - Anthropic Java SDK (verzija, licenca, bez pomena Androida): https://github.com/anthropics/anthropic-sdk-java ; POM https://repo1.maven.org/maven2/com/anthropic/anthropic-java-core/3.24.0/
 - Compose for TV izdanja: https://developer.android.com/jetpack/androidx/releases/tv
 - AGP 9.5 kompatibilnost (Gradle 9.6.0, JDK 17, API 37): https://developer.android.com/build/releases/gradle-plugin

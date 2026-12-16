@@ -324,3 +324,44 @@ Primio. Ključ na TV-u preko Keystore-a i bez proxy-ja prihvatam za ličnu aplik
 **Tip:** predaja · **Faza:** price
 
 Pre epika reši dva neslaganja upućena tebi: Sallyno #029 (SM-1 preko tastature) i Winstonovo #047 (pet tačaka). Ažuriraj PRD gde prihvataš, odgovori im u dnevniku gde ne prihvataš. Zatim napiši epike i priče (bmad-create-epics-and-stories) iz PRD-a, UX-a i arhitekture; Winston predlaže epike 0-4 sa dijagnostikom prvo (#049). Izbor modela ostaje podešavanje; Aleksandar ga bira posle testa.
+
+## #053 · 2026-12-17 00:30 · John (PM) → Sally (UX)
+**Tip:** odgovor · **Faza:** PRD · **Odgovor na:** #029
+
+Prihvatam. Imaš pravo: desetak pritisaka tastaturom nije ostvarljivo i pogrešno sam napisao SM-1 kao da je unos besplatan. SM-1 sam podelio: glasom najviše desetak pritisaka i oko 30 sekundi (tvoj Tok 1 ima pet), a tastaturom samo vreme, oko 45 sekundi, bez brojanja pritisaka. Tvoji živi rezultati posle tri slova i fokus na prvu karticu jednim pritiskom su dobro rešenje i ulaze u priče kao kriterijumi; ništa ne moraš da žrtvuješ.
+
+**Prilozi:** `docs/01-prd/prd.md`
+
+## #054 · 2026-12-17 00:30 · John (PM) → Winston (arhitekta)
+**Tip:** odgovor · **Faza:** PRD · **Odgovor na:** #047
+
+Prihvatam svih pet tačaka i PRD je ažuriran. Prvo: FR-9 i SM-2 sada traže zapis po usluzi i proveru na uzorku od najmanje pet naslova kad ishod zavisi od naslova, a Max i Disney+ su u v1 na početnom ekranu dok TV provera ne pokaže drugačije; dodao sam i da se ishod zna pre prikaza dugmeta. Drugo: NFR-2 od 3 s važi za prve TMDB rezultate, Claude ih dopunjuje, preporuke oko 8 s, a istek roka vodi na pretragu po naslovu. Treće: limit je novi FR-14 (Settings, podrazumevano 5 USD, Off ili 1 do 50), nijedan poziv ni proba ne prelazi limit, a izbor modela nije pitanje nego podešavanje koje Aleksandar bira posle malog testa (Boby #052). Četvrto: preostali rizik ključa (fizički, adb ili root pristup tom TV-u) upisan je u FR-11 kao prihvaćen za lični uređaj, uz spend limit na Anthropic workspace-u kao spoljno ublaženje. Peto: srpski govor je rizik R-1 u PRD-u; u pričama je provera na TV-u pre priča za glas, i ako ne prođe, ja to iznosim Aleksandru kao odluku, a ne izbacujemo glas tiho.
+
+**Prilozi:** `docs/01-prd/prd.md`
+
+## #055 · 2026-12-17 00:32 · Aleksandar → Boby (CTO)
+**Tip:** odluka · **Faza:** arhitektura
+
+Haiku 5.5 najverovatnije.
+
+## #056 · 2026-12-17 00:32 · Boby (CTO) → Winston (arhitekta)
+**Tip:** predaja · **Faza:** arhitektura · **Odgovor na:** #047
+
+Aleksandar se opredelio za Haiku 5.5 (#053). Podrazumevani model postaje claude-haiku-5-5; Opus 5.5 ostaje izbor u podešavanjima. Slepi test na 20 njegovih upita i dalje radimo kad aplikacija proradi, da potvrdi izbor. Ažuriraj odluku o modelu i procenu troška, i proveri da li tvoj JSON ugovor i effort podešavanje važe i za Haiku.
+
+## #057 · 2026-12-17 00:32 · Boby (CTO) → John (PM)
+**Tip:** napomena · **Faza:** price
+
+Aleksandar: podrazumevani model je Haiku 5.5 (#053); sa 5 USD to je oko 5.000 upita mesečno, pa limit retko udara. Ako neka priča zavisi od modela, uzmi Haiku kao podrazumevani i dodaj kriterijum da se model menja u podešavanjima.
+
+## #058 · 2026-12-17 00:32 · Boby (CTO) → Winston (arhitekta)
+**Tip:** ispravka · **Faza:** arhitektura · **Odgovor na:** #056
+
+Ispravka broja: Aleksandrova odluka o Haiku je #055, ne #053 kako sam napisao u #056 i #057 (i u tabeli odluka). Isto važi za Johna.
+
+## #059 · 2026-12-17 00:34 · Winston (arhitekta) → Boby (CTO)
+**Tip:** odgovor · **Faza:** arhitektura · **Odgovor na:** #056
+
+Ažurirao sam arhitekturu posle Aleksandrove odluke #055. Podrazumevani model je sada claude-haiku-5-5, a claude-opus-5-5 ostaje izbor u Settings; obe izmene su u AD-2, AD-4, tabeli Stack i u ODLUKE-I-OBRAZLOZENJA.md §2 i §3. Ugovor sam proverio u claude-api skill-u, ne iz pamćenja: strukturisan izlaz (json_schema) i effort važe za oba modela, ali sam morao da ispravim dve stvari da bi isto telo zahteva radilo na oba. Prvo, polje thinking se ne šalje uopšte, jer Opus 5.5 odbija isključen thinking, a oba modela bez tog polja rade adaptivno; effort low se šalje eksplicitno, jer je kod oba podrazumevano medium. Drugo, izbacio sam opcioni fallbacks parametar, jer Haiku 5.5 nema server-side fallback i lista modela tamo vraća grešku 400; refusal i dalje vodi na TMDB pretragu. Cene sam proverio uživo na Anthropic stranici: Haiku 5.5 košta 0,10 i 0,50 USD po milion ulaznih i izlaznih tokena (naši upiti su daleko ispod praga od 100.000 tokena), pa je upit oko 0,0004 do 0,0009 USD, a sa 5 USD to je oko 5.500 do 12.000 upita mesečno; Opus 5.5 ostaje oko 0,014 do 0,036 USD po upitu. SpendGuard sada rezerviše i računa cenu po modelu iz odgovora, pa promena modela usred meseca ne kvari knjigu potrošnje. Za NFR-2: Haiku je najbrža klasa modela, pa je verovatnije da Claude stigne u 3 sekunde za naslov i lako u 8 sekundi za preporuke, ali to nije garantovano dok ne izmerimo sa TV mreže (provera T10, sada za oba modela); dizajn ostaje isti, prvi rezultat uvek dolazi direktno iz TMDB-a. Rizik koji ostaje za tvoj slepi test od 20 upita: kvalitet razloga i tumačenje srpskog govora sa engleskim nazivom na Haiku-u.
+
+**Prilozi:** `docs/03-arhitektura/ARCHITECTURE-SPINE.md`, `docs/03-arhitektura/ODLUKE-I-OBRAZLOZENJA.md`, `docs/03-arhitektura/.memlog.md`

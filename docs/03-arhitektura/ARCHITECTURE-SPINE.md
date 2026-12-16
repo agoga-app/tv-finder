@@ -51,7 +51,7 @@ Strelica znači „zavisi od“. `domain` zavisi samo od Kotlin standardne bibli
 
 - **Binds:** FR-1, FR-3, FR-4, FR-13
 - **Prevents:** slobodan tekst od Claude-a u UI-ju; izmišljen naslov na ekranu; različiti oblici odgovora.
-- **Rule:** Jedan `POST /v1/messages` po potvrđenom upitu, sa `output_config.format` tipa `json_schema` (šema u `ODLUKE-I-OBRAZLOZENJA.md` §3). Odgovor se parsira u `ClaudeAnswer` (domain): `intent = title` daje 1–3 `search_queries` za TMDB; `intent = recommend` daje do 6 `recommendations` sa `reason` (jedna rečenica, engleski, #035); `intent = unclear` vodi na TMDB pretragu sirovog teksta. Svaka preporuka se pre prikaza razrešava u TMDB naslov (naziv + godina ±1 + tip); bez pogotka se tiho izostavlja (FR-4). Claude nikad ne bira uslugu, paket ni link za pokretanje.
+- **Rule:** Jedan `POST /v1/messages` po potvrđenom upitu. Telo je isto za oba dozvoljena modela (`claude-haiku-5-5` podrazumevano, `claude-opus-5-5` u podešavanjima): bez polja `thinking` (oba rade adaptivno; `disabled` Opus 5.5 odbija), `output_config.effort = "low"` eksplicitno, bez `temperature`/`top_p`/`top_k`, bez prefill-a i bez `fallbacks` (Haiku 5.5 ga ne podržava). Format je `output_config.format` tipa `json_schema` (šema u `ODLUKE-I-OBRAZLOZENJA.md` §3). Odgovor se parsira u `ClaudeAnswer` (domain): `intent = title` daje 1–3 `search_queries` za TMDB; `intent = recommend` daje do 6 `recommendations` sa `reason` (jedna rečenica, engleski, #035); `intent = unclear` vodi na TMDB pretragu sirovog teksta. Svaka preporuka se pre prikaza razrešava u TMDB naslov (naziv + godina ±1 + tip); bez pogotka se tiho izostavlja (FR-4). Claude nikad ne bira uslugu, paket ni link za pokretanje.
 
 ### AD-3 — `QueryRouter` je jedini vlasnik rezultata upita; Claude je opcioni sloj
 
@@ -69,7 +69,7 @@ Strelica znači „zavisi od“. `domain` zavisi samo od Kotlin standardne bibli
 
 - **Binds:** NFR-4, #030, #032
 - **Prevents:** dvostruko ili nijedno upisivanje troška; izgubljen trošak neuspelih, a naplaćenih odgovora; probni poziv mimo limita; prekoračenje pri paralelnim pozivima.
-- **Rule:** Svaki poziv ka Anthropic-u, uključujući proveru ključa, ide kroz `SpendGuard`: `reserve()` pre poziva (pod `Mutex`-om; odbija ako je limit `Off` ili `potrošeno + rezervisano + 0,05 USD > limit`), pa `settle(usage)` za svaki odgovor koji ima `usage` (i kad je `stop_reason` `refusal` ili `max_tokens`, i kad JSON ne valja), ili `release()` kad odgovora nema. Trošak = `input_tokens` i `output_tokens` iz odgovora × cena po MTok iz podešavanja; nikad procena. Knjiga je `(yearMonth, usdMicros)` u lokalnom vremenu TV-a; novi mesec počinje od nule, datum resetovanja je prvi dan sledećeg meseca. Limit: `Off` ili 1–50 USD, podrazumevano 5 USD. Adapteri ne pišu u podešavanja. Druga linija odbrane: spend limit na Anthropic workspace-u koji podešava Aleksandar.
+- **Rule:** Svaki poziv ka Anthropic-u, uključujući proveru ključa, ide kroz `SpendGuard`: `reserve()` pre poziva (pod `Mutex`-om; odbija ako je limit `Off` ili `potrošeno + rezervisano + rezervacija > limit`, gde je rezervacija najveća moguća cena poziva za izabrani model: 2.000 ulaznih tokena + `max_tokens` 2.048 izlaznih), pa `settle(usage)` za svaki odgovor koji ima `usage` (i kad je `stop_reason` `refusal` ili `max_tokens`, i kad JSON ne valja), ili `release()` kad odgovora nema. Trošak = `input_tokens` i `output_tokens` iz odgovora × cena po MTok za model iz odgovora (`model` polje), iz tabele cena u podešavanjima; nikad procena. Knjiga je `(yearMonth, usdMicros)` u lokalnom vremenu TV-a; novi mesec počinje od nule, datum resetovanja je prvi dan sledećeg meseca. Limit: `Off` ili 1–50 USD, podrazumevano 5 USD. Adapteri ne pišu u podešavanja. Druga linija odbrane: spend limit na Anthropic workspace-u koji podešava Aleksandar.
 
 ### AD-5 — TMDB je jedini izvor naslova i dostupnosti
 
@@ -163,7 +163,7 @@ Strelica znači „zavisi od“. `domain` zavisi samo od Kotlin standardne bibli
 | kotlinx-serialization-json | 1.13.0 |
 | com.squareup.okhttp3:okhttp | 5.5.1 |
 | io.coil-kt.coil3: coil-compose, coil-network-okhttp | 3.7.0 |
-| Claude model (podešavanje) | `claude-opus-5-5`, effort `low` |
+| Claude model (podešavanje) | podrazumevano `claude-haiku-5-5` (#055), izbor `claude-opus-5-5`; oba sa effort `low` |
 | Test: junit | 4.13.2 |
 | Test: kotlinx-coroutines-test | 1.11.0 |
 | Test: com.squareup.okhttp3:mockwebserver3 | 5.5.1 |
