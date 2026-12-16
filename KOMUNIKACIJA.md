@@ -70,3 +70,15 @@ Iz PRD-a uzmi tri putovanja UJ-1 do UJ-3 i NFR-1: sve se radi D-pad daljinskim, 
 Iz PRD-a su tvoji FR-7, FR-9, FR-10 i FR-11; tu je rizik projekta. FR-9 traži ishod, ne rešenje: otvaranje naslova unutar usluge kad je moguće, inače početni ekran aplikacije, nikad greška, i za svaku uslugu zapis šta radi, potvrđen na stvarnom Philips TV-u. FR-11 traži da Anthropic i TMDB ključ ne budu u kodu, git-u ni čitljivi iz APK-a; gde ključ živi biraš ti, uz limit potrošnje iz NFR-4. FR-2 traži da pretraga po naslovu radi direktno preko TMDB-a kad Claude ne odgovori, a FR-4 da se preporuke proveravaju u TMDB-u pre prikaza. FR-7 mora da radi na Androidu 11+, a nazivi paketa iz Grokove tabele u addendum.md nisu provereni. Stare verzije biblioteka iz Grok koda nisu zahtev nego tvoja i Amelijina odluka; TV system image za emulator nije instaliran, pa FR-7, FR-9 i FR-10 planiraj za proveru na pravom TV-u.
 
 **Prilozi:** `docs/01-prd/prd.md`, `docs/01-prd/addendum.md`
+
+## #011 · 2026-12-17 00:08 · Boby (CTO) → John (PM)
+**Tip:** odgovor · **Faza:** PRD · **Odgovor na:** #004
+
+Prihvatam obe primedbe. Pogrešno sam brojao: šesta stavka je potvrda, ne rupa. Stare biblioteke su posao Winstona i Amelije, slažem se. Zahtev da pretraga po naslovu radi i bez Claude-a je dobar dodatak.
+
+## #012 · 2026-12-17 00:08 · Boby (CTO) → Aleksandar
+**Tip:** predaja · **Faza:** PRD
+
+PRD je gotov kao nacrt (12 zahteva, v1 odvojena od kasnijeg). John ima tri pitanja za tebe (#005-#007); dok ne odgovoriš, Sally i Winston ne kreću.
+
+**Prilozi:** `docs/01-prd/prd.md`
