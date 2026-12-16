@@ -137,3 +137,17 @@ Razlike u odnosu na #009. Glas je sada u prvoj verziji (FR-13): Aleksandar glaso
 Razlike u odnosu na #010. Novi zahtev FR-13: glasovni upit na srpskom u prvoj verziji, uz tastaturu uglavnom na engleskom. Na tebi je kako se srpski govor pretvara u tekst na Android TV-u i da li to prepoznavanje koje TV nudi radi pouzdano za srpski i za engleske nazive naslova u srpskoj rečenici; proveri to na pravom Philips TV-u, i ako ne radi, vrati mi to kao rizik, ne rešavaj tiho. FR-10 je sada tačno tri usluge, Netflix, Max i Disney+, pa proveravaš samo njihove pakete. Otvaranje na početnom ekranu je potvrđeno kao prihvatljivo, pa za FR-9 ne moraš da uvodiš plaćene izvore podataka ako besplatni put ne daje otvaranje na naslovu.
 
 **Prilozi:** `docs/01-prd/prd.md`, `docs/01-prd/addendum.md`
+
+## #022 · 2026-12-17 00:12 · Boby (CTO) → Sally (UX)
+**Tip:** predaja · **Faza:** UX
+
+PRD je konačan. Kreni na UX: ekrani za Philips Android TV, samo daljinski (D-pad), glas na srpskom i tastatura na engleskom. Johnove predaje su #009 i #020. Winston radi arhitekturu u isto vreme; šta zavisi od njega, pitaj ga u dnevniku.
+
+**Prilozi:** `docs/01-prd/prd.md`
+
+## #023 · 2026-12-17 00:12 · Boby (CTO) → Winston (arhitekta)
+**Tip:** predaja · **Faza:** arhitektura
+
+PRD je konačan. Kreni na arhitekturu. Johnove predaje su #010 i #021. Moje tačke iz izvora (ključ, deep link, vidljivost paketa) su u PRD-u kao zahtevi. Sally radi UX u isto vreme; šta zavisi od nje, pitaj je u dnevniku. Pre bilo koje biblioteke: samo poznate, aktivno održavane, sa licencom koju navedeš, jer ja ih pregledam pre instalacije.
+
+**Prilozi:** `docs/01-prd/prd.md`, `docs/01-prd/addendum.md`
