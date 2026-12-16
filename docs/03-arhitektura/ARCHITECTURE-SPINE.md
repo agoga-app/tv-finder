@@ -59,6 +59,7 @@ Strelica znači „zavisi od“. `domain` zavisi samo od Kotlin standardne bibli
 - **Prevents:** prazan ekran kad Claude ne radi; kasni odgovor za stari upit koji prepisuje novi; dva pravila spajanja; trošak po slovu.
 - **Rule:**
   - `QueryRouter.run(query: Query): Flow<QueryState>`, gde `Query(id, text, source = TYPED|SPOKEN)`, a `QueryState(queryId, titles: List<TitleCard>, suggestions: List<Suggestion>, claude: ClaudeStatus)`. ViewModel skuplja preko `flatMapLatest`, pa novi upit otkazuje stari; stanje sa tuđim `queryId` se odbacuje.
+  - Upit se pre obrade skraćuje na najviše 300 znakova (polje za unos ne prima više; govor se odseca), za TMDB i za Claude isto.
   - Na potvrdu upita (OK u polju ili `Final` iz govora) istovremeno idu TMDB `search/multi` sa očišćenim sirovim tekstom (skinuti uvodni izrazi tipa „pusti mi“, „nađi“, „play“, „find“) i Claude poziv, ako ga `SpendGuard` dozvoli. TMDB rezultat se emituje čim stigne.
   - Spajanje: `title` → TMDB pogoci za Claude-ove upite idu na vrh `titles`, duplikati po `TitleRef` se izbacuju; `recommend` → razrešene stavke idu u `suggestions` (poseban odeljak), `titles` ostaje; `unclear` ili Claude nedostupan → `titles` ostaje, `claude = Unavailable(cause)`.
   - Rok za Claude je `withTimeout(12 s)` unutar `QueryRouter`-a; istek je `Unavailable(Timeout)`.
@@ -69,7 +70,13 @@ Strelica znači „zavisi od“. `domain` zavisi samo od Kotlin standardne bibli
 
 - **Binds:** NFR-4, #030, #032
 - **Prevents:** dvostruko ili nijedno upisivanje troška; izgubljen trošak neuspelih, a naplaćenih odgovora; probni poziv mimo limita; prekoračenje pri paralelnim pozivima.
-- **Rule:** Svaki poziv ka Anthropic-u, uključujući proveru ključa, ide kroz `SpendGuard`: `reserve()` pre poziva (pod `Mutex`-om; odbija ako je limit `Off` ili `potrošeno + rezervisano + rezervacija > limit`, gde je rezervacija najveća moguća cena poziva za izabrani model: 2.000 ulaznih tokena + `max_tokens` 2.048 izlaznih), pa `settle(usage)` za svaki odgovor koji ima `usage` (i kad je `stop_reason` `refusal` ili `max_tokens`, i kad JSON ne valja), ili `release()` kad odgovora nema. Trošak = `input_tokens` i `output_tokens` iz odgovora × cena po MTok za model iz odgovora (`model` polje), iz tabele cena u podešavanjima; nikad procena. Knjiga je `(yearMonth, usdMicros)` u lokalnom vremenu TV-a; novi mesec počinje od nule, datum resetovanja je prvi dan sledećeg meseca. Limit: `Off` ili 1–50 USD, podrazumevano 5 USD. Adapteri ne pišu u podešavanja. Druga linija odbrane: spend limit na Anthropic workspace-u koji podešava Aleksandar.
+- **Rule:** Svaki poziv ka Anthropic-u, uključujući proveru ključa, ide kroz `SpendGuard` (izmene po Muratovom #069, W1–W5):
+  - `reserve()` pre poziva, pod `Mutex`-om. Odbija ako je limit `Off` ili `potrošeno + rezervisano + rezervacija > limit`. Rezervacija je najveća moguća cena poziva za izabrani model: 3.000 ulaznih + 2.048 izlaznih tokena (Haiku 5.5: 1.324 µUSD; Opus 5.5: 52.960 µUSD). Granicu ulaza obezbeđuju: upit najviše 300 znakova (AD-3) i sistemski prompt najviše 6.000 znakova (JVM test).
+  - Rezervacija pamti mesec u kome je napravljena; ceo trošak tog poziva knjiži se u taj mesec, i kad `settle` stigne posle ponoći prvog u mesecu.
+  - `settle(usage)` za svaki odgovor koji ima `usage`, i kad je `stop_reason` `refusal` ili `max_tokens`, i kad JSON ne valja.
+  - Poziv bez `usage` koji je mogao da stigne do Anthropic-a (istek roka, otkazivanje preko `flatMapLatest`, prekinuta veza, 5xx bez tela) knjiži **celu rezervaciju**; knjiženje se radi u `finally` pod `NonCancellable`. `release()` bez troška samo kad zahtev dokazano nije poslat: `KeyMissing`, `reserve()` odbijen, ili greška pre uspostavljanja veze (DNS, odbijena veza).
+  - Trošak = `input_tokens` i `output_tokens` iz odgovora × cena po MTok za model iz polja `model` odgovora, iz tabele cena u podešavanjima. Ako model nije u tabeli, koristi se najskuplja cena iz tabele, a Diagnostics prikazuje nepoznat model. Svaki poziv se zaokružuje **naviše** na ceo µUSD.
+  - Knjiga je `(yearMonth, usdMicros: Long)` u lokalnom vremenu TV-a; novi mesec počinje od nule, datum resetovanja je prvi dan sledećeg meseca. Limit: `Off` ili 1–50 USD, podrazumevano 5 USD. Adapteri ne pišu u podešavanja. Druga linija odbrane: spend limit na Anthropic workspace-u koji podešava Aleksandar.
 
 ### AD-5 — TMDB je jedini izvor naslova i dostupnosti
 
@@ -90,7 +97,7 @@ Strelica znači „zavisi od“. `domain` zavisi samo od Kotlin standardne bibli
 - **Rule:**
   - `LaunchPlanner` za svaku uslugu koja je dostupna i instalirana vraća `LaunchPlan.TitleLink(serviceId, uri, extras)` ili `LaunchPlan.Home(serviceId, searchHint = naziv naslova)`. `TitleLink` sme da nastane samo ako je `titleLinkVerified = true` i postoji ID naslova u toj usluzi; ID dolazi iz Wikidata preko `external_ids.wikidata_id` (Netflix `P1874`), nikad od Claude-a. Dok Wikidata ne odgovori (najviše 2 s), plan je `Home`.
   - Plan se ponovo računa svaki put kad se promeni `StateFlow` instaliranih usluga (AD-8).
-  - `LauncherPort.launch(plan): LaunchOutcome` vraća `OpenedTitle`, `OpenedHome` ili `NeedsHome`. `TitleLink` koji dobije `ActivityNotFoundException` ili `SecurityException` vraća `NeedsHome` bez otvaranja; UI tada prikazuje međukorak „Search in app“ i poziva `launch(Home)`. `Home` koristi `getLeanbackLaunchIntentForPackage`, pa `getLaunchIntentForPackage`.
+  - `LauncherPort.launch(plan): LaunchOutcome` vraća `OpenedTitle`, `OpenedHome`, `NeedsHome` ili `ServiceUnavailable`. `ServiceUnavailable` znači da paketa ili launch namere više nema u trenutku pritiska (usluga uklonjena posle provere): ništa se ne otvara, `InstalledAppsPort` se odmah osvežava, a UI prikazuje Sallynu poruku za nestalu uslugu. `TitleLink` koji dobije `ActivityNotFoundException` ili `SecurityException` vraća `NeedsHome` bez otvaranja; UI tada prikazuje međukorak „Search in app“ i poziva `launch(Home)`. `Home` koristi `getLeanbackLaunchIntentForPackage`, pa `getLaunchIntentForPackage`.
   - Netflix link: `https://www.netflix.com/title/<id>?source=30` i extra `source = "30"` (String), paket `com.netflix.ninja`.
 
 ### AD-8 — „Instalirano“ ima jednu definiciju i jednog vlasnika
@@ -127,7 +134,7 @@ Strelica znači „zavisi od“. `domain` zavisi samo od Kotlin standardne bibli
 
 - **Binds:** NFR-6, FR-11, operativni okvir
 - **Prevents:** reinstalacija koja briše ključeve i potrošnju; ključ u backup-u; dva načina da aplikacija stigne na TV.
-- **Rule:** Na TV ide samo potpisan `release` build (R8 uključen), potpisan jednim lokalnim keystore-om van repozitorijuma; `debug` build samo za emulator. `android:allowBackup="false"`. `versionCode` se ručno povećava pri svakoj instalaciji na TV (`adb install -r`). Verzije zavisnosti postoje samo u `gradle/libs.versions.toml`. Repozitorijumi su samo `google()` i `mavenCentral()` (`gradlePluginPortal()` samo u `pluginManagement` ako zatreba); bez JitPack-a i drugih. `gradle-wrapper.properties` nosi `distributionSha256Sum` za Gradle 9.6.1 sa gradle.org, a `gradle-wrapper.jar` se proverava protiv zvaničnog checksuma. Kotlin plugini (`compose`, `serialization`) se pinuju na 2.5.0 u korenom `plugins {}` bloku; `org.jetbrains.kotlin.android` se ne primenjuje (AGP 9 ugrađeni Kotlin). Ekran `Diagnostics` je poslednji red u Settings i koristi iste portove kao ostatak aplikacije.
+- **Rule:** Aleksandrova aplikacija na TV-u je potpisan `release` build (R8 uključen), potpisan jednim lokalnim keystore-om van repozitorijuma. `debug` build ima `applicationIdSuffix ".debug"` i naziv „TV Finder (debug)“, pa je druga aplikacija sa svojim podacima: njegova instalacija ili brisanje, i instrumentisani testovi, nikad ne diraju ključeve ni knjigu potrošnje release aplikacije. Debug sme na TV samo uz Bobyjevo DA za tu sesiju. `android:allowBackup="false"`. `versionCode` se ručno povećava pri svakoj instalaciji na TV (`adb install -r`). Verzije zavisnosti postoje samo u `gradle/libs.versions.toml`. Repozitorijumi su samo `google()` i `mavenCentral()` (`gradlePluginPortal()` samo u `pluginManagement` ako zatreba); bez JitPack-a i drugih. `gradle-wrapper.properties` nosi `distributionSha256Sum` za Gradle 9.6.1 sa gradle.org, a `gradle-wrapper.jar` se proverava protiv zvaničnog checksuma. Kotlin plugini (`compose`, `serialization`) se pinuju na 2.5.0 u korenom `plugins {}` bloku; `org.jetbrains.kotlin.android` se ne primenjuje (AGP 9 ugrađeni Kotlin). Ekran `Diagnostics` je poslednji red u Settings i koristi iste portove kao ostatak aplikacije.
 
 ### AD-14 — Bezbednosni okvir: dozvole, adrese, ključevi u logu
 
@@ -150,7 +157,7 @@ Strelica znači „zavisi od“. `domain` zavisi samo od Kotlin standardne bibli
 | Podešavanja | `SettingsPort`: model, limit, cene po MTok; knjigu potrošnje piše samo `SpendGuard` |
 | Logovanje | `Log` samo u debug buildu, bez ključeva, zaglavlja i tela zahteva |
 | Tekstovi | samo iz `strings.xml`, engleski; nema tvrdo upisanih rečenica u composable-ima |
-| Testovi | JVM testovi za `domain/` i adaptere (MockWebServer); instrumentisani samo za `platform/` i na pravom TV-u |
+| Testovi | JVM testovi za `domain/` i adaptere (MockWebServer); Compose UI testovi sa lažnim portovima na emulatoru (debug build); instrumentisani testovi `platform/` adaptera na emulatoru, a na TV-u samo debug build (`.debug`, AD-13); TV provere stvarnog ponašanja kroz Diagnostics u release buildu |
 
 ## Stack
 
