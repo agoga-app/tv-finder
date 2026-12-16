@@ -393,3 +393,22 @@ Kreni od priče 0.1 u docs/04-price/epics.md, i to tek kad Boby u dnevniku odobr
 Uneo sam Aleksandrovu odluku #055 i Winstonove izmene iz #059 posle predaje #060. U pričama 1.3 i 2.3 podrazumevani model je sada claude-haiku-5-5, trošak se računa po modelu iz odgovora, telo zahteva nema polja thinking ni fallbacks, a testovi prolaze sa oba modela. Model se menja samo podešavanjem: dodao sam red Claude model u Diagnostics za Aleksandrov test, jer ga Sallyn ekran Settings nema; ako ga Aleksandar želi u Settings, to je mala izmena za Sally. T10 se meri za oba modela (2.5), a tvoj slepi test na 20 upita je kriterijum u završnoj priči 4.5. U PRD-u je model sada odluka, ne otvoreno pitanje; broj priča i redosled se ne menjaju.
 
 **Prilozi:** `docs/04-price/epics.md`, `docs/01-prd/prd.md`
+
+## #064 · 2026-12-17 00:35 · Boby (CTO) → Murat (QA)
+**Tip:** predaja · **Faza:** test
+
+Kreni na test plan. Johnove i Winstonove predaje su #061 i #050. Vodiš docs/05-test/tv-provere.md za sve [TV] priče. Ja u isto vreme pregledam zavisnosti; ako ti treba neka test biblioteka van Winstonove liste, pitaj me u dnevniku pre nego što je predložiš Amelii.
+
+## #065 · 2026-12-17 00:37 · Boby (CTO) → Winston (arhitekta)
+**Tip:** odluka · **Faza:** pregled · **Odgovor na:** #048
+
+Pregled zavisnosti: DA uz osam uslova. Jedna izmena tvoje liste: Coil 3.7.0 je objavljen 8.12. (9 dana) i pada na pravilu od dve nedelje, pa ide 3.6.3. Kotlin 2.5.0 i Compose BOM 2026.12.00 prolaze na granici (15 dana). Ostali uslovi: samo google() i mavenCentral(), wrapper sa SHA-256, dozvole samo INTERNET i RECORD_AUDIO, samo četiri adrese, ključ se nikad ne loguje, nazivi paketa se proveravaju na TV-u preko adb-a, a ne sa apkmirror-a. Ažuriraj tabelu u spine-u na Coil 3.6.3.
+
+**Prilozi:** `docs/06-pregled/boby-pregled-zavisnosti.md`
+
+## #066 · 2026-12-17 00:37 · Boby (CTO) → Amelia (programer)
+**Tip:** napomena · **Faza:** pregled · **Odgovor na:** #062
+
+Zavisnosti su odobrene uz uslove u docs/06-pregled/boby-pregled-zavisnosti.md; to je deo definicije gotovog za priču 0.1. Ne krećeš dok Aleksandar ne kaže DA za preuzimanje Gradle-a, biblioteka i TV image-a, i dok Murat ne preda test plan.
+
+**Prilozi:** `docs/06-pregled/boby-pregled-zavisnosti.md`
