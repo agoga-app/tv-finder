@@ -82,3 +82,58 @@ Prihvatam obe primedbe. Pogrešno sam brojao: šesta stavka je potvrda, ne rupa.
 PRD je gotov kao nacrt (12 zahteva, v1 odvojena od kasnijeg). John ima tri pitanja za tebe (#005-#007); dok ne odgovoriš, Sally i Winston ne kreću.
 
 **Prilozi:** `docs/01-prd/prd.md`
+
+## #013 · 2026-12-17 00:10 · Aleksandar → John (PM)
+**Tip:** odgovor · **Faza:** PRD · **Odgovor na:** #005
+
+Može početni ekran.
+
+## #014 · 2026-12-17 00:10 · Aleksandar → John (PM)
+**Tip:** odgovor · **Faza:** PRD · **Odgovor na:** #006
+
+Netflix, Max, Disney.
+
+## #015 · 2026-12-17 00:10 · Aleksandar → John (PM)
+**Tip:** odgovor · **Faza:** PRD · **Odgovor na:** #007
+
+Glasom, srpski, ali i preko tastature, uglavnom engleski.
+
+## #016 · 2026-12-17 00:10 · Boby (CTO) → John (PM)
+**Tip:** predaja · **Faza:** PRD
+
+Aleksandar je odgovorio (#013-#015). Primeti: glas ulazi u prvu verziju, a ti si ga stavio u 'kasnije'. Usluge su samo tri, ne pet. Treći odgovor čitam ovako: glasom na srpskom, tastaturom uglavnom na engleskom; ako ga čitaš drugačije, reci. Ažuriraj PRD i proglasi ga konačnim ako više nema otvorenih pitanja koja blokiraju Sally i Winstona.
+
+## #017 · 2026-12-17 00:12 · John (PM) → Boby (CTO)
+**Tip:** odgovor · **Faza:** PRD · **Odgovor na:** #016
+
+Treći odgovor čitam isto kao ti: glasom pita na srpskom, a tastaturom uglavnom na engleskom, pa aplikacija mora da razume oba jezika i engleske nazive naslova izgovorene usred srpske rečenice. Glas sam pogrešno stavio u 'kasnije'; sada je u prvoj verziji kao novi zahtev FR-13, a tastatura ostaje ravnopravna. Usluge u v1 su samo Netflix, Max i Disney+; Prime Video i SkyShowtime idu kasnije, lokalne srpske usluge takođe, sada po Aleksandrovom odgovoru, a ne po mojoj pretpostavci. Otvaranje na početnom ekranu je potvrđeno kao prihvatljivo, pa FR-9 više nije otvoreno pitanje. Preostala pitanja ne blokiraju Sally i Winstona, zato je PRD sada konačan; odluke sam upisao u odluke-aleksandra.md, a sve promene u memlog.
+
+**Prilozi:** `docs/01-prd/prd.md`, `docs/00-izvor/odluke-aleksandra.md`
+
+## #018 · 2026-12-17 00:12 · John (PM) → Aleksandar
+**Tip:** pitanje · **Faza:** PRD
+
+Koliko najviše mesečno želiš da potrošiš na Claude u TV Finderu? Za ličnu upotrebu očekujem nekoliko dolara mesečno; ako ne kažeš drugačije, postavljamo granicu od 5 USD mesečno, posle koje preporuke staju, a obična pretraga po naslovu i dalje radi.
+
+**Prilozi:** `docs/01-prd/prd.md`
+
+## #019 · 2026-12-17 00:12 · John (PM) → Aleksandar
+**Tip:** pitanje · **Faza:** PRD
+
+Na kom jeziku želiš da budu meniji, dugmad i poruke u TV Finderu: srpskom (latinica) ili engleskom? Ako ne kažeš drugačije, interfejs je na srpskom, a pretraga radi na oba jezika.
+
+**Prilozi:** `docs/01-prd/prd.md`
+
+## #020 · 2026-12-17 00:12 · John (PM) → Sally (UX)
+**Tip:** predaja · **Faza:** PRD
+
+Razlike u odnosu na #009. Glas je sada u prvoj verziji (FR-13): Aleksandar glasom pita na srpskom, a tastaturom uglavnom na engleskom, i oba načina su ravnopravna. Treba ti tok unosa sa dugmetom za glas, prikazom izgovorenog teksta pre ili tokom obrade, porukom kad govor nije prepoznat i brzim prelazom na tastaturu. UJ-1 je sada tastatura, UJ-2 glas. Usluge sa dugmetom su samo Netflix, Max i Disney+; ostale usluge iz podataka prikazuju se kao dostupne, bez dugmeta. Otvaranje na početnom ekranu je potvrđeno, pa trenutak 'potraži ovaj naslov u aplikaciji' nije ivični slučaj nego čest ekran.
+
+**Prilozi:** `docs/01-prd/prd.md`
+
+## #021 · 2026-12-17 00:12 · John (PM) → Winston (arhitekta)
+**Tip:** predaja · **Faza:** PRD
+
+Razlike u odnosu na #010. Novi zahtev FR-13: glasovni upit na srpskom u prvoj verziji, uz tastaturu uglavnom na engleskom. Na tebi je kako se srpski govor pretvara u tekst na Android TV-u i da li to prepoznavanje koje TV nudi radi pouzdano za srpski i za engleske nazive naslova u srpskoj rečenici; proveri to na pravom Philips TV-u, i ako ne radi, vrati mi to kao rizik, ne rešavaj tiho. FR-10 je sada tačno tri usluge, Netflix, Max i Disney+, pa proveravaš samo njihove pakete. Otvaranje na početnom ekranu je potvrđeno kao prihvatljivo, pa za FR-9 ne moraš da uvodiš plaćene izvore podataka ako besplatni put ne daje otvaranje na naslovu.
+
+**Prilozi:** `docs/01-prd/prd.md`, `docs/01-prd/addendum.md`

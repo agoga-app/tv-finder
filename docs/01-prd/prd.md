@@ -1,6 +1,6 @@
 ---
 title: TV Finder
-status: draft
+status: final
 created: 2026-12-17
 updated: 2026-12-17
 author: John (PM)
@@ -10,11 +10,11 @@ author: John (PM)
 
 ## 0. Svrha dokumenta
 
-Ovaj PRD je ulaz za Sally (UX), Winstona (arhitektura) i kasnije za Johnove epike i priče. Napisan je iz Aleksandrovog razgovora sa Grokom (`docs/00-izvor/grok-razgovor.md`) i njegovih odluka (`docs/00-izvor/odluke-aleksandra.md`). Aplikacija je lična: jedan korisnik, jedan TV, bez prodaje. Zato nema tržišnih ni poslovnih odeljaka. Zahtevi su grupisani po funkcijama, sa globalno numerisanim FR-ovima. Pretpostavke su u tekstu označene sa `[PRETPOSTAVKA]` i skupljene u §9. Tehnička rešenja ovde nisu; tehničke napomene za arhitektu su u `addendum.md`.
+Ovaj PRD je ulaz za Sally (UX), Winstona (arhitektura) i kasnije za Johnove epike i priče. Napisan je iz Aleksandrovog razgovora sa Grokom (`docs/00-izvor/grok-razgovor.md`) i njegovih odluka (`docs/00-izvor/odluke-aleksandra.md`). Aplikacija je lična: jedan korisnik, jedan TV, bez prodaje. Zato nema tržišnih ni poslovnih odeljaka. Zahtevi su grupisani po funkcijama, sa globalno numerisanim FR-ovima. Pretpostavke su u tekstu označene sa `[PRETPOSTAVKA]` i skupljene u §9. Aleksandrovi odgovori od 2026-12-17 (#013–#015) su uneti; odluke su u `docs/00-izvor/odluke-aleksandra.md`. Tehnička rešenja ovde nisu; tehničke napomene za arhitektu su u `addendum.md`.
 
 ## 1. Vizija
 
-Aleksandar uveče sedne ispred TV-a i zna samo otprilike šta hoće da gleda: konkretan naslov, ili „nešto kao Dark, ali kraće“. Danas mora da otvara Netflix, pa Disney+, pa Max, i u svakom da kuca daljinskim. TV Finder je jedno mesto za to pitanje. On kaže šta traži, svojim rečima; aplikacija razume upit, nađe naslove ili predloži nekoliko sa kratkim razlogom, pokaže na kojoj usluzi je svaki naslov dostupan u Srbiji, i jednim klikom otvori pravu aplikaciju, po mogućstvu odmah na tom naslovu.
+Aleksandar uveče sedne ispred TV-a i zna samo otprilike šta hoće da gleda: konkretan naslov, ili „nešto kao Dark, ali kraće“. Danas mora da otvara Netflix, pa Max, pa Disney+, i u svakom da kuca daljinskim. TV Finder je jedno mesto za to pitanje. On kaže šta traži, glasom ili tastaturom, svojim rečima; aplikacija razume upit, nađe naslove ili predloži nekoliko sa kratkim razlogom, pokaže na kojoj usluzi je svaki naslov dostupan u Srbiji, i jednim klikom otvori pravu aplikaciju, po mogućstvu odmah na tom naslovu.
 
 Vrednost nije u katalogu (to već postoji: TMDB, JustWatch), nego u tome što je sve skupljeno na TV-u, upravlja se daljinskim, i razume obične rečenice.
 
@@ -30,16 +30,16 @@ Niko drugi. Nema naloga, više profila, drugih uređaja ni objave u prodavnici a
 
 ### 2.3 Ključna korisnička putovanja
 
-- **UJ-1. Aleksandar zna naslov.** Seda uveče, otvara TV Finder sa početnog ekrana TV-a, unosi „Shogun“. Vidi naslov sa posterom i godinom, ulazi u detalje, vidi da je na Disney+ i da je ta aplikacija instalirana. Pritisne „Gledaj na Disney+“ i Disney+ se otvori na seriji. **Ivični slučaj:** ako za tu uslugu ne može da se otvori baš taj naslov, otvara se aplikacija na početnom ekranu, a TV Finder mu pre toga jasno kaže koji naslov da potraži.
-- **UJ-2. Aleksandar zna samo raspoloženje.** Unese „nešto kao Dark, ali kraće, može i film“. Dobije nekoliko predloga, uz svaki jednu rečenicu zašto. Izabere jedan, vidi platforme, pokrene gledanje kao u UJ-1.
+- **UJ-1. Aleksandar zna naslov.** Seda uveče, otvara TV Finder sa početnog ekrana TV-a, otkuca na tastaturi „Shogun“. Vidi naslov sa posterom i godinom, ulazi u detalje, vidi da je na Disney+ i da je ta aplikacija instalirana. Pritisne „Gledaj na Disney+“ i Disney+ se otvori na seriji. **Ivični slučaj:** ako za tu uslugu ne može da se otvori baš taj naslov, otvara se aplikacija na početnom ekranu, a TV Finder mu pre toga jasno kaže koji naslov da potraži.
+- **UJ-2. Aleksandar zna samo raspoloženje.** Pritisne dugme za glas i kaže na srpskom „nešto kao Dark, ali kraće, može i film“. Vidi izgovoreni tekst kao upit. Dobije nekoliko predloga, uz svaki jednu rečenicu zašto. Izabere jedan, vidi platforme, pokrene gledanje kao u UJ-1.
 - **UJ-3. Naslov nije dostupan kod njega.** Naslov je u Srbiji samo na usluzi koju nema instaliranu, ili ga nema ni na jednoj. Aplikacija to jasno kaže i ne nudi dugme koje ne radi.
 
 ## 3. Rečnik
 
-- **Upit** — tekst koji Aleksandar unese (naslov ili opis želje), na srpskom ili engleskom.
+- **Upit** — ono što Aleksandar traži (naslov ili opis želje), uneto **glasom** (najčešće srpski) ili **tastaturom** (najčešće engleski). Glasovni upit se pre obrade pretvara u tekst koji Aleksandar vidi.
 - **Naslov** — film ili serija iz TMDB-a.
 - **Preporuka** — naslov koji je predložio Claude, uz **razlog** (jedna kratka rečenica). Preporuka se prikazuje samo ako postoji kao naslov u TMDB-u.
-- **Usluga** — streaming servis (Netflix, Disney+, Max, Prime Video, SkyShowtime…) na kojoj je naslov dostupan u regionu RS, po TMDB „watch providers“ podacima.
+- **Usluga** — streaming servis (u v1: Netflix, Max, Disney+) na kojem je naslov dostupan u regionu RS, po TMDB „watch providers“ podacima.
 - **Način dostupnosti** — pretplata, iznajmljivanje ili kupovina.
 - **Aplikacija usluge** — Android aplikacija te usluge na TV-u.
 - **Instalirana usluga** — usluga čija je aplikacija instalirana na Aleksandrovom TV-u.
@@ -48,13 +48,22 @@ Niko drugi. Nema naloga, više profila, drugih uređaja ni objave u prodavnici a
 ## 4. Funkcije
 
 ### 4.1 Pretraga
-**Opis:** Aleksandar unosi upit. Claude ga tumači: ako je to naslov, pretraga ide na taj naslov; ako je opis želje, prelazi se na preporuke (§4.2). Rezultati su naslovi sa posterom, nazivom, godinom i oznakom film/serija. Ostvaruje UJ-1.
+**Opis:** Aleksandar unosi upit glasom ili tastaturom. Claude ga tumači: ako je to naslov, pretraga ide na taj naslov; ako je opis želje, prelazi se na preporuke (§4.2). Rezultati su naslovi sa posterom, nazivom, godinom i oznakom film/serija. Ostvaruje UJ-1, UJ-2.
 
 #### FR-1: Pretraga upitom običnim rečima
 Aleksandar može da unese upit na srpskom ili engleskom i dobije listu naslova koji mu odgovaraju. Ostvaruje UJ-1.
 - Upit „Shogun“ vraća seriju Shōgun (2024) među prva tri rezultata.
 - Upit sa greškom u kucanju ili na srpskom („kuća od papira“) vraća traženi naslov među prvih pet.
 - Svaki rezultat ima poster (ili zamenu kad postera nema), naziv, godinu i oznaku film/serija.
+
+#### FR-13: Glasovni upit na srpskom
+Aleksandar može da izgovori upit na srpskom (daljinskim, bez tastature) i dobije isti ishod kao da ga je otkucao. Ostvaruje UJ-2. (Odluka #015.)
+- Izgovoreni upit „nešto kao Dark, ali kraće“ prikazuje se kao tekst pre ili tokom obrade, da Aleksandar vidi šta je aplikacija čula.
+- Strani naslov izgovoren u srpskoj rečenici („pusti mi Stranger Things“) i dalje nalazi taj naslov.
+- Kad govor nije prepoznat, Aleksandar dobija kratku poruku i može odmah da ponovi ili pređe na tastaturu.
+- Tastatura ostaje ravnopravan način unosa; upiti otkucani na engleskom rade jednako kao srpski.
+
+**Napomena:** Kako se srpski govor pretvara u tekst na Android TV-u (ugrađeno prepoznavanje TV-a ili nešto drugo) odlučuje Winston. Ako srpski na tom TV-u ne radi pouzdano, to je rizik koji Winston vraća PM-u, ne tiho rešenje.
 
 #### FR-2: Pretraga kad Claude ne odgovori
 Ako Claude nije dostupan (nema mreže do Anthropica, istekao ključ, greška), pretraga po naslovu i dalje radi direktno preko TMDB-a, a aplikacija kratko kaže da preporuke trenutno ne rade.
@@ -84,7 +93,7 @@ Ekran naslova pokazuje usluge na kojima je naslov dostupan u regionu RS, odvojen
 - Naslov koji u RS nema nijednu uslugu prikazuje jasnu poruku „nije dostupno u Srbiji“, bez dugmadi za pokretanje. Ostvaruje UJ-3.
 
 ### 4.4 Instalirane usluge i pokretanje
-**Opis:** Aplikacija zna koje usluge su instalirane na TV-u i nudi pokretanje samo za njih. Ovo je srž proizvoda i najveći rizik (vidi §8, pitanje 1).
+**Opis:** Aplikacija zna koje usluge su instalirane na TV-u i nudi pokretanje samo za njih. Ovo je srž proizvoda. Aleksandar je prihvatio da se usluga otvori samo na početnom ekranu kad otvaranje na naslovu nije moguće (#013).
 
 #### FR-7: Prepoznavanje instaliranih usluga
 Aplikacija prepoznaje koje su od podržanih usluga instalirane na Aleksandrovom TV-u, na Android verziji koju taj TV ima (Android 11 i novije ograničavaju vidljivost drugih aplikacija; to mora da radi i tamo).
@@ -101,7 +110,7 @@ Pritisak na dugme radi pokretanje na naslovu kad je to za tu uslugu moguće. Kad
 **Napomena:** TMDB kaže na kojoj usluzi je naslov, ali ne daje identifikator naslova unutar te usluge. Kako se do pokretanja na naslovu dolazi, odlučuje Winston; PRD traži samo ishod iz FR-9.
 
 #### FR-10: Spisak podržanih usluga proveren na TV-u
-Prva verzija podržava usluge koje su dostupne u Srbiji i koje Aleksandar ima na TV-u. Nazivi Android paketa za te usluge su provereni na samom Philips TV-u, ne pretpostavljeni. `[PRETPOSTAVKA dok Aleksandar ne odgovori na pitanje 2: Netflix, Disney+, Max, Prime Video, SkyShowtime]`
+Prva verzija podržava tačno tri usluge koje Aleksandar ima: Netflix, Max i Disney+ (#014). Nazivi Android paketa za njih su provereni na samom Philips TV-u, ne pretpostavljeni. Usluga van ove tri koja se pojavi u TMDB podacima prikazuje se kao dostupna, bez dugmeta.
 
 ### 4.5 Ključevi i podešavanja
 
@@ -121,23 +130,23 @@ Kad ključ nije unet ili ne radi, aplikacija kaže koji ključ i šta da se urad
 ## 6. Obim prve verzije (v1)
 
 ### 6.1 Ulazi u v1
-- Pretraga upitom (FR-1) i pretraga bez Claudea (FR-2).
+- Pretraga upitom (FR-1), glasom na srpskom i tastaturom (FR-13), i pretraga bez Claudea (FR-2).
 - Preporuke sa razlogom, samo stvarni naslovi (FR-3, FR-4).
 - Detalji i usluge za RS (FR-5, FR-6).
-- Prepoznavanje instaliranih usluga i pokretanje, sa padom na početak (FR-7 do FR-10).
+- Prepoznavanje instaliranih usluga i pokretanje za Netflix, Max i Disney+, sa padom na početni ekran (FR-7 do FR-10).
 - Ključevi van koda (FR-11, FR-12).
 - Upravljanje samo daljinskim (vidi §7).
 
 ### 6.2 Kasnije, ne u v1
-- Lokalne srpske usluge (EON, Arena Cloud, RTS Planeta, PTC Planeta): izvor ih pominje samo kao slabost JustWatcha, Aleksandar ih nije tražio; TMDB ih verovatno slabo pokriva. Otvoreno pitanje, ne v1.
+- Lokalne srpske usluge (EON, Arena Cloud, RTS Planeta, PTC Planeta): Aleksandar ih nije naveo među uslugama koje koristi (#014). Kasnije.
+- Pokretanje za druge usluge (Prime Video, SkyShowtime…): kasnije, ako ih Aleksandar uzme.
 - Lista „za gledanje“, istorija, pamćenje ukusa za bolje preporuke.
-- Glasovni unos upita, ako se ne pokaže da je neophodan već u v1 (pitanje 3).
 - Plaćeni izvori podataka sa boljim pokretanjem na naslovu (Watchmode, JustWatch Partner API), samo ako besplatni put ne da prihvatljiv rezultat.
 - Obaveštenja (novi nastavak serije, naslov stigao na uslugu).
 
 ## 7. Zahtevi koji važe za celu aplikaciju
 
-- **NFR-1 TV i daljinski:** Sve se radi D-pad daljinskim (strelice, OK, nazad), bez miša i dodira. Tekst je čitljiv sa kauča (oko 3 m). Detalje razrađuje Sally.
+- **NFR-1 TV i daljinski:** Sve se radi D-pad daljinskim (strelice, OK, nazad) i dugmetom/mikrofonom za glas, bez miša i dodira. Tekst je čitljiv sa kauča (oko 3 m). Detalje razrađuje Sally.
 - **NFR-2 Brzina:** Rezultati pretrage za naslov stižu za oko 3 s, preporuke za oko 8 s; dok traje, vidi se da se radi. `[PRETPOSTAVKA: granice su orijentacione, potvrđuje ih test na TV-u]`
 - **NFR-3 Otpornost:** Bez interneta ili kad TMDB ne odgovori, aplikacija kaže šta nije u redu i ne ruši se.
 - **NFR-4 Trošak:** Potrošnja Claude API-ja ostaje mala za ličnu upotrebu i ima gornju granicu koju Aleksandar može da postavi. `[PRETPOSTAVKA: mesečni limit određuje Aleksandar; predlog do 5 USD]`
@@ -146,33 +155,27 @@ Kad ključ nije unet ili ne radi, aplikacija kaže koji ključ i šta da se urad
 
 ## 8. Otvorena pitanja
 
-Prva tri idu Aleksandru odmah (preko Bobyja). Ostala su u v1 pokrivena pretpostavkama.
+Odgovoreno 2026-12-17: otvaranje na početnom ekranu je prihvatljivo (#013); usluge su Netflix, Max, Disney+ (#014); unos glasom na srpskom i tastaturom uglavnom na engleskom (#015). Preostala pitanja ne blokiraju UX ni arhitekturu; do odgovora važe pretpostavke iz §9.
 
-1. **Pokretanje na početku umesto na naslovu.** Ako se za neku uslugu ne može otvoriti baš izabrani naslov, nego samo početni ekran aplikacije, da li je to za prvu verziju prihvatljivo? *(Odlučuje šta je uspeh v1 i koliko Winston sme da uloži u FR-9.)*
-2. **Koje usluge stvarno koristi.** Koje streaming usluge plaća i ima na Philips TV-u, i da li mu je neka lokalna (EON, Arena Cloud, RTS Planeta) bitna već u prvoj verziji? *(Odlučuje FR-10 i da li lokalne usluge ostaju „kasnije“.)*
-3. **Kako unosi upit.** Da li će upite kucati daljinskim na ekranskoj tastaturi ili bi ih izgovarao u mikrofon daljinskog, i na kom jeziku najčešće? *(Odlučuje Sallyjev glavni ekran i da li je glasovni unos u v1.)*
-4. Mesečni limit za Claude API (NFR-4).
-5. Da li je region za dostupnost RS (FR-6).
-6. Tačan model Philips TV-a i verzija Androida (NFR-6) — Boby može da proveri sa Aleksandrom.
-7. Da li prikazivati iznajmljivanje i kupovinu, ili samo pretplatu (FR-6).
-8. Jezik interfejsa: srpski ili engleski.
+1. Mesečni limit za Claude API (NFR-4) — postavljeno Aleksandru.
+2. Jezik interfejsa: srpski ili engleski — postavljeno Aleksandru.
+3. Da li je region za dostupnost RS (FR-6).
+4. Tačan model Philips TV-a i verzija Androida (NFR-6) — proverava Boby.
+5. Da li prikazivati iznajmljivanje i kupovinu, ili samo pretplatu (FR-6).
 
 ## 9. Pretpostavke
 
 - §4.2 FR-3 — 3 do 10 preporuka po upitu.
 - §4.3 FR-6 — region dostupnosti je RS; prikazuju se pretplata, iznajmljivanje i kupovina, pretplata prva.
-- §4.4 FR-10 — podržane usluge u v1: Netflix, Disney+, Max, Prime Video, SkyShowtime. Hulu ispada jer nije dostupan u Srbiji.
-- §6.2 — lokalne srpske usluge su kasnije, ne v1.
-- §6.2 — unos upita u v1 je tekstom preko ekranske tastature; glas je kasnije.
 - §7 NFR-2 — orijentacione granice brzine 3 s / 8 s.
 - §7 NFR-4 — mesečni limit za Claude do 5 USD.
 - §7 NFR-6 — TV ima Android TV 11 ili noviji.
-- Interfejs je na srpskom (latinica); upiti mogu biti na srpskom ili engleskom.
+- Interfejs je na srpskom (latinica).
 - Jedan uređaj, bez naloga, bez sinhronizacije, instalacija direktno na TV.
 
 ## 10. Kako znamo da radi
 
 Uspeh za ličnu aplikaciju: posle dve nedelje Aleksandar uveče prvo otvara TV Finder, a ne aplikacije usluga jednu po jednu.
-- **SM-1:** Od otvaranja TV Findera do pokrenute aplikacije usluge za poznati naslov: najviše oko 30 sekundi i desetak pritisaka daljinskog. Proverava FR-1, FR-8, FR-9.
+- **SM-1:** Od otvaranja TV Findera do pokrenute aplikacije usluge za poznati naslov: najviše oko 30 sekundi i desetak pritisaka daljinskog. Proverava FR-1, FR-13, FR-8, FR-9.
 - **SM-2:** Za svaku podržanu uslugu zna se i proverom na TV-u potvrđeno je da li radi pokretanje na naslovu. Proverava FR-9, FR-10.
 - **SM-C1 (ne optimizovati):** broj preporuka i dužina razloga. Više teksta na TV-u je gore, ne bolje; protivteža za FR-3.

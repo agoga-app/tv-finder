@@ -9,13 +9,14 @@ author: John (PM)
 Ovo nije deo zahteva. Skupljeno iz izvora da Winston i Amelia ne moraju ponovo da kopaju po Grok razgovoru. Sve ovde je Grokov predlog ili Bobyjev nalaz, ne odluka.
 
 ## Grokova mapa usluga → Android paket (nepotvrđeno, FR-10 traži proveru na TV-u)
+U v1 su samo Netflix, Max i Disney+ (Aleksandar, #014). Ostali redovi ostaju kao podatak za kasnije.
 | Usluga | Paket po Groku | Napomena |
 |---|---|---|
 | Netflix | `com.netflix.ninja` | TV verzija |
 | Disney+ | `com.disney.disneyplus` | |
 | Max | `com.wbd.stream` | Grok: „ili slično“ |
-| Prime Video | `com.amazon.amazonvideo.livingroom` | TV verzija |
-| SkyShowtime | ? | Grok: „proveriti lokalno“ |
+| Prime Video | `com.amazon.amazonvideo.livingroom` | TV verzija; kasnije, ne v1 |
+| SkyShowtime | ? | Grok: „proveriti lokalno“; kasnije, ne v1 |
 | Hulu | — | nije dostupan u Srbiji |
 
 ## Bobyjevi nalazi i gde su u PRD-u
@@ -35,3 +36,6 @@ Ovo nije deo zahteva. Skupljeno iz izvora da Winston i Amelia ne moraju ponovo d
 
 ## Okruženje (Boby, 2026-12-17)
 Android SDK u `C:/dev/android-sdk`, JDK 17, adb; TV system image za emulator nije instaliran. FR-7, FR-9 i FR-10 se moraju proveriti na stvarnom Philips TV-u, emulator nije dovoljan.
+
+## Glas na srpskom (FR-13)
+Aleksandar glasom pita na srpskom, a tastaturom uglavnom na engleskom (#015). Grok glas nije pominjao. Za Winstona: proveriti da li prepoznavanje govora koje TV nudi radi za srpski i kako se mešaju srpske rečenice i engleski nazivi naslova; to se proverava na pravom TV-u, ne u emulatoru.
