@@ -12,7 +12,7 @@ inputDocuments:
   - docs/03-arhitektura/ARCHITECTURE-SPINE.md
   - docs/03-arhitektura/ODLUKE-I-OBRAZLOZENJA.md
   - docs/00-izvor/odluke-aleksandra.md
-  - KOMUNIKACIJA.md (#029, #030, #033, #041–#059, #069–#072)
+  - KOMUNIKACIJA.md (#029, #030, #033, #041–#059, #069–#076)
 ---
 
 # TV Finder — epici i priče
@@ -28,7 +28,7 @@ Ovaj dokument razbija PRD, UX (DESIGN.md + EXPERIENCE.md) i arhitekturu (AD-1 do
 - Nijedna zavisnost van tabele Stack u kičmi; prva priča koja uvodi zavisnost čeka Bobyjevo odobrenje u dnevniku (#023, #051).
 - Ključ nikad u kodu, git-u, logu ni testu (FR-11, AD-1). Fixture-i koriste lažne ključeve.
 - **[TV]** = priča nije gotova dok se ne proveri na Aleksandrovom Philips TV-u; emulator nije dokaz (TV system image nije instaliran). Rezultat TV provere upisuje se u `docs/05-test/tv-provere.md` (vodi Murat) i u dnevnik.
-- Testovi: JVM za `domain/` i mrežne adaptere (MockWebServer); instrumentisani samo za `platform/` i na TV-u (konvencija Testovi).
+- Testovi: JVM za `domain/` i mrežne adaptere (MockWebServer); Compose UI testovi sa lažnim portovima i instrumentisani testovi platform adaptera na emulatoru; na TV-u samo debug build uz Bobyjevo DA za tu sesiju, a stvarno ponašanje se proverava kroz Diagnostics u release buildu (konvencija Testovi, #075). Testovi nose ID scenarija iz `docs/05-test/test-plan.md` (#072).
 
 ## Inventar zahteva
 
@@ -66,7 +66,7 @@ Ovaj dokument razbija PRD, UX (DESIGN.md + EXPERIENCE.md) i arhitekturu (AD-1 do
 - AR-3 (AD-11): Compose for TV, jedna `MainActivity`, `sealed interface Screen` sa stekom u `AppViewModel`, ViewModel po ekranu sa `StateFlow<UiState>`, upit i fokus u `SavedStateHandle`, bez navigation i DI biblioteke (`AppContainer`).
 - AR-4 (AD-6): `ServiceCatalog` je jedina tabela usluga; manifest `<queries>` tačno tri paketa; JVM test katalog ↔ manifest.
 - AR-5 (AD-8): `InstalledAppsPort` jedini vlasnik `StateFlow<Set<ServiceId>>`, osvežavanje na `onResume` i „Check again“, bez `QUERY_ALL_PACKAGES`.
-- AR-6 (AD-7): `LaunchPlanner` → `TitleLink` ili `Home`; `LauncherPort.launch` → `OpenedTitle | OpenedHome | NeedsHome`; Netflix link `https://www.netflix.com/title/<id>?source=30` + extra `source="30"`; Netflix ID iz Wikidata `P1874`, rok 2 s.
+- AR-6 (AD-7): `LaunchPlanner` → `TitleLink` ili `Home`; `LauncherPort.launch` → `OpenedTitle | OpenedHome | NeedsHome | ServiceUnavailable`; Netflix link `https://www.netflix.com/title/<id>?source=30` + extra `source="30"`; Netflix ID iz Wikidata `P1874`, rok 2 s.
 - AR-7 (AD-9): `SpeechPort.listen(): Flow<SpeechEvent>`; `sr-RS`, delimični rezultati, `checkRecognitionSupport` na API 33+, jedan pokušaj bez jezika, pa `RecognizerIntent`, pa `NotAvailable`; `RECORD_AUDIO` pri prvom Speak; `KEYCODE_SEARCH`/`KEYCODE_VOICE_ASSIST` ako stignu.
 - AR-8 (AD-1): `KeyStorePort` jedini vlasnik stanja ključa (`Missing | Saved | Rejected`), AES-GCM šifrat u privatnim `SharedPreferences`, AES ključ u `AndroidKeyStore`; zabranjeno `BuildConfig`, `local.properties`, logovanje ključa.
 - AR-9 (AD-4): `SpendGuard` jedini piše potrošnju: `reserve()` pod `Mutex`-om, `settle(usage)`, `release()`; knjiga `(yearMonth, usdMicros)`; cena po modelu iz odgovora, model u podešavanjima: podrazumevano `claude-haiku-5-5` (Aleksandar #055), `claude-opus-5-5` kao izbor (#059).
@@ -163,6 +163,7 @@ Kao Aleksandar, želim da se aplikacija gradi iz komandne linije na mom laptopu,
 **I** sve verzije postoje samo u `gradle/libs.versions.toml`
 **I** `org.jetbrains.kotlin.android` se ne primenjuje
 **I** `AndroidManifest.xml` ima `android:allowBackup="false"` i leanback launcher kategoriju, a `MainActivity` prikazuje jedan Compose for TV ekran sa tekstom „TV Finder“
+**I** debug build ima `applicationIdSuffix ".debug"` i naziv „TV Finder (debug)“, pa je druga aplikacija čija instalacija ili brisanje ne dira ključeve ni knjigu potrošnje release aplikacije (Winston #075/#076, W7)
 **I** ako Kotlin 2.5.0 i AGP 9.5.3 ne rade zajedno, Amelia ne menja verzije nego to upisuje Winstonu i Bobyju u dnevnik.
 
 ### Priča 0.2: Potpisana aplikacija stiže na TV [TV]
@@ -227,7 +228,7 @@ Kao Aleksandar, želim da iz Diagnostics probno otvorim svaku uslugu, i Netflix 
 
 **Dato** ekran Diagnostics iz 0.4
 **Kada** Amelia doda `LauncherPort` sa `launch(plan): LaunchOutcome` (`Home` preko `getLeanbackLaunchIntentForPackage`, pa `getLaunchIntentForPackage`; `TitleLink` sa `ACTION_VIEW`, paketom i extra-ima) i redove „Open Netflix home“, „Open Max home“, „Open Disney+ home“ i „Open Netflix title“ sa poljem za Netflix ID (podrazumevano ID poznatog naslova, npr. Dark)
-**Onda** svaki red otvara uslugu, a po povratku Diagnostics prikazuje ishod (`OpenedTitle`, `OpenedHome` ili `NeedsHome`)
+**Onda** svaki red otvara uslugu, a po povratku Diagnostics prikazuje ishod (`OpenedTitle`, `OpenedHome`, `NeedsHome` ili `ServiceUnavailable`)
 **I** `TitleLink` koji dobije `ActivityNotFoundException` ili `SecurityException` vraća `NeedsHome` bez rušenja
 **I** usluga koja nije instalirana nema red za otvaranje, nego tekst „not found“
 **I** T3, T4 i T5 su upisani u `docs/05-test/tv-provere.md`, uključujući rezultat `adb shell dumpsys package` za Max i Disney+.
@@ -325,10 +326,14 @@ Kao Aleksandar, želim da aplikacija nikad ne potroši na Claude više od limita
 
 **Dato** `SettingsPort` sa limitom (Off ili 1–50 USD, podrazumevano 5), modelom (podrazumevano `claude-haiku-5-5`, Aleksandar #055; izbor i `claude-opus-5-5`) i cenama po MTok za oba modela (iz ODLUKE §2), i `SpendGuard` u `domain/` koji prima `Clock`
 **Kada** se pozove `reserve()`, pa `settle(usage)` ili `release()`
-**Onda** JVM testovi pokazuju: `reserve()` je odbijen kad je limit Off (`LimitOff`) ili kad `potrošeno + rezervisano + rezervacija > limit` (`SpendLimitReached`), gde je rezervacija najveća moguća cena poziva za izabrani model po AD-4 (2.000 ulaznih tokena + `max_tokens` 2.048 izlaznih × cena tog modela; danas oko 0,0012 USD za Haiku 5.5 i oko 0,049 USD za Opus 5.5). Kad se AD-4 i ova priča razlikuju, važi AD-4 (Murat #070, J1)
+**Onda** JVM testovi pokazuju: `reserve()` je odbijen kad je limit Off (`LimitOff`) ili kad `potrošeno + rezervisano + rezervacija > limit` (`SpendLimitReached`), gde je rezervacija najveća moguća cena poziva za izabrani model po AD-4: 3.000 ulaznih + 2.048 izlaznih tokena × cena tog modela, tj. 1.324 µUSD za Haiku 5.5 i 52.960 µUSD za Opus 5.5. Kad se AD-4 i ova priča razlikuju, važi AD-4 (Murat #070 J1, Winston #076)
 **I** dva istovremena `reserve()` ne mogu zajedno preći limit
 **I** `settle` računa trošak iz `input_tokens` i `output_tokens` × cena, i za odgovor sa `refusal`, `max_tokens` ili neispravnim JSON-om
-**I** `release()` vraća rezervaciju kad odgovora nema
+**I** `release()` bez troška je samo kad zahtev dokazano nije poslat (`KeyMissing`, odbijen `reserve()`, greška pre uspostavljanja veze); poziv bez `usage` koji je mogao da stigne do servera (istek roka, otkazivanje, prekinuta veza, 5xx bez tela) knjiži celu rezervaciju, u `finally` pod `NonCancellable` (W1)
+**I** trošak ide u mesec u kome je rađen `reserve()`, i kad `settle()` stigne posle ponoći prvog (W2)
+**I** model iz odgovora koji nije u tabeli cena računa se po najskupljoj ceni iz tabele, a Diagnostics prikazuje nepoznat model (W3)
+**I** trošak svakog poziva zaokružuje se naviše na ceo µUSD (W4)
+**I** ako stvarni trošak pređe rezervaciju, `settle` knjiži stvarni iznos
 **I** novi mesec po lokalnom vremenu TV-a počinje od nule, a datum resetovanja je prvi dan sledećeg meseca
 **I** smanjenje limita ispod potrošenog odmah znači `SpendLimitReached`
 **I** samo `SpendGuard` piše knjigu potrošnje.
@@ -387,6 +392,7 @@ Kao Aleksandar, želim da otkucam deo naziva i odmah vidim plakate, da poznat na
 **Kada** Aleksandar otvori aplikaciju
 **Onda** početni ekran je Search, radi samo daljinskim, fokus počinje na Speak (dugme za sada ne radi ništa; glas dolazi u Epiku 3), traka je Speak → Type → tekst upita → ⚙
 **I** prazan ekran prikazuje „Say or type what you want to watch“ i ispod „Try: "Shogun" or "nešto kao Dark, ali kraće"“
+**I** polje upita ne prima više od 300 znakova (AD-3, W5)
 **I** OK na Type otvara sistemsku tastaturu sa postojećim tekstom; posle 3 slova i 300 ms (samo u `SearchViewModel`-u) mreža Titles se puni rezultatima TMDB-a, do 18 kartica, 6 u redu, a fokus ostaje na tastaturi
 **I** Back zatvara tastaturu, fokus ide na prvu karticu ako ima rezultata, inače na Type
 **I** kartica prikazuje plakat (`w342`) ili zamenu sa nazivom, naziv i red „2024 · Series“ / „2013 · Movie“; posle prvog pomeranja fokusa kartice ne menjaju redosled
@@ -410,6 +416,7 @@ Kao Aleksandar, želim da Claude moj upit pretvori u pretragu ili u predloge sa 
 **I** `anthropic-version` je vrednost iz zvanične dokumentacije u trenutku implementacije, zapisana u priči sa izvorom
 **I** nema `temperature`, `top_p` ni prefill-a
 **I** isti testovi prolaze sa modelom `claude-haiku-5-5` i `claude-opus-5-5` u podešavanjima
+**I** JVM test proverava da sistemski prompt ima najviše 6.000 znakova, a upit poslat Claude-u najviše 300 (W5)
 **I** dugme „Check“ na ekranu Keys za Claude radi jeftin probni poziv kroz isti `SpendGuard` i postavlja „Working“ ili „Not working“
 **I** kad `SpendGuard` odbije probni poziv (limit Off ili dostignut), poziv ne ide, stanje ključa ostaje „Saved“ (ne „Not working“), a ispod piše „Not checked: suggestions are off in Settings.“ ili „Not checked: the monthly limit is reached.“ (Murat #070, J3; tekst potvrđuje Sally).
 
@@ -487,6 +494,7 @@ Kao Aleksandar, želim da izgovoreni upit ode u obradu odmah i da ga mogu isprav
 **Dato** panel iz 3.1 i `QueryRouter` iz 2.4
 **Kada** prepoznavanje vrati konačan tekst
 **Onda** panel se zatvara, tekst stoji u traci upita i ide u isti `QueryRouter` kao otkucan tekst (`Query.source = SPOKEN`), bez potvrde
+**I** prepoznat tekst duži od 300 znakova se odseca na 300 (W5)
 **I** Back tokom obrade prekida zahtev, fokus na Speak; desno na Type otvara tastaturu sa prepoznatim tekstom za ispravku
 **I** na TV-u, upiti „nešto kao Dark, ali kraće“, „pusti mi Stranger Things“ i „kuća od papira“ daju predloge ili traženi naslov među prva tri; rezultat sa tačnim prepoznatim tekstom upisan je u `docs/05-test/tv-provere.md`
 **I** SM-1 za glas izmeren na TV-u za tri poznata naslova (pritisci i sekunde do rezultata na ekranu Search; do pokrenute usluge se meri u 4.5).
@@ -563,7 +571,8 @@ Kao Aleksandar, želim da pritisnem dugme i stignem u uslugu, a kad se usluga ot
 **I** „Open {Service}“ vodi na međukorak: „{Service} opens on its home screen. Search there for:“, naziv u `display` veličini, „type: …“ bez dijakritika kad naziv ima ō, é, ć i slično, naziv za Srbiju i originalni u drugom redu kad se razlikuju
 **I** međukorak radi samo daljinskim, fokus počinje na „Open {Service}“; OK otvara uslugu, Back ili dugme „Back“ vraća na Title; nema automatskog odbrojavanja
 **I** po povratku iz usluge Aleksandar zatiče ekran Title tog naslova
-**I** ako usluga u međuvremenu nije nađena: „{Service} wasn't found on this TV.“, instalirane usluge se ponovo proveravaju, dugme nestaje, fokus na prvo preostalo dugme ili „Back to results“
+**I** ako usluge u trenutku pritiska nema (paket ili launch namera), `launch` vraća `ServiceUnavailable` i ništa se ne otvara (W6); prikazuje se „{Service} wasn't found on this TV.“, `InstalledAppsPort` se odmah osvežava, dugme nestaje, fokus na prvo preostalo dugme ili „Back to results“
+**I** UI test sa lažnim `LauncherPort`-om pokriva sva četiri ishoda: `OpenedTitle`, `OpenedHome`, `NeedsHome`, `ServiceUnavailable`
 **I** dugme nikad ne završava greškom ni praznim ekranom (FR-9), provereno na TV-u za sve tri usluge.
 
 ### Priča 4.5: Provera pokretanja na uzorku naslova i merenje SM-1 [TV]

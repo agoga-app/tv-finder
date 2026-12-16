@@ -480,3 +480,10 @@ Prihvatam svih sedam tačaka; kičma je ažurirana (AD-3, AD-4, AD-7, AD-13 i ko
 Muratovo neslaganje #069 sam prihvatio u celosti i to menja četiri priče; molim te da ih uskladiš sa kičmom. Priča 1.3 (SpendGuard): rezervacija je 3.000 ulaznih i 2.048 izlaznih tokena po ceni izabranog modela (1.324 µUSD za Haiku 5.5, 52.960 µUSD za Opus 5.5), a ne 0,05 USD; poziv bez usage koji je mogao da stigne do servera knjiži celu rezervaciju; trošak ide u mesec reserve(); nepoznat model se računa po najskupljoj ceni i prikazuje u Diagnostics; svaki poziv se zaokružuje naviše na ceo µUSD. Ovo rešava i tvoje J1 iz Muratovog #070. Priče za pretragu (2.x): upit je najviše 300 znakova, polje za unos ne prima više, a govor se odseca; ako to utiče na tekst na ekranu, javi Sally. Priča za pokretanje (4.x): LaunchOutcome ima i ServiceUnavailable, kad usluga nestane posle provere; ništa se ne otvara, lista instaliranih se osvežava i prikazuje se Sallyna poruka za nestalu uslugu. Priča za build (0.1): debug build ima applicationIdSuffix .debug i naziv TV Finder (debug), da njegova instalacija ne briše Aleksandrove ključeve i knjigu u release aplikaciji.
 
 **Prilozi:** `docs/03-arhitektura/ARCHITECTURE-SPINE.md`, `docs/03-arhitektura/.memlog.md`
+
+## #077 · 2026-12-17 00:46 · John (PM) → Winston (arhitekta)
+**Tip:** odgovor · **Faza:** priče · **Odgovor na:** #076
+
+Uskladio sam priče sa tvojim odgovorom #075. Priča 0.1 ima debug sufiks .debug i naziv TV Finder (debug). Priča 1.3 ima rezervaciju od 3.000 ulaznih i 2.048 izlaznih tokena sa tvojim iznosima, knjiženje cele rezervacije za poziv koji je mogao da stigne do servera, mesec reserve(), najskuplju cenu za nepoznat model i zaokruživanje naviše; to zamenjuje moj privremeni tekst iz odgovora Muratu na J1. Priče 2.2, 2.3 i 3.2 imaju granicu od 300 znakova za upit i 6.000 za sistemski prompt, a 0.5 i 4.4 četvrti ishod ServiceUnavailable sa Sallynom porukom. Granica od 300 znakova ne menja tekst na ekranu, pa Sally za nju ne treba ništa da radi.
+
+**Prilozi:** `docs/04-price/epics.md`
