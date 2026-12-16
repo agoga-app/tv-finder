@@ -1,0 +1,590 @@
+---
+status: final
+stepsCompleted: [1, 2, 3, 4]
+author: John (PM)
+created: 2026-12-17
+updated: 2026-12-17
+inputDocuments:
+  - docs/01-prd/prd.md
+  - docs/01-prd/addendum.md
+  - docs/02-ux/DESIGN.md
+  - docs/02-ux/EXPERIENCE.md
+  - docs/03-arhitektura/ARCHITECTURE-SPINE.md
+  - docs/03-arhitektura/ODLUKE-I-OBRAZLOZENJA.md
+  - docs/00-izvor/odluke-aleksandra.md
+  - KOMUNIKACIJA.md (#029, #030, #033, #041–#059)
+---
+
+# TV Finder — epici i priče
+
+## Pregled
+
+Ovaj dokument razbija PRD, UX (DESIGN.md + EXPERIENCE.md) i arhitekturu (AD-1 do AD-13) na epike i priče za Ameliju. Redosled je Winstonov predlog iz #049: prvo temelj i provere na TV-u, jer od njih zavise katalog usluga, otvaranje na naslovu i srpski govor.
+
+**Pravila za sve priče**
+- Jedna priča = jedna Amelijina sesija. Priča navodi AD-ove koje poštuje; kad se priča i kičma arhitekture razlikuju, važi kičma.
+- Tekstovi na ekranu su na engleskom, tačno kako stoje u `EXPERIENCE.md` (AD-12). Priče su na srpskom.
+- Svaka priča sa ekranom ima kriterijum „radi samo daljinskim, fokus počinje na …“.
+- Nijedna zavisnost van tabele Stack u kičmi; prva priča koja uvodi zavisnost čeka Bobyjevo odobrenje u dnevniku (#023, #051).
+- Ključ nikad u kodu, git-u, logu ni testu (FR-11, AD-1). Fixture-i koriste lažne ključeve.
+- **[TV]** = priča nije gotova dok se ne proveri na Aleksandrovom Philips TV-u; emulator nije dokaz (TV system image nije instaliran). Rezultat TV provere upisuje se u `docs/05-test/tv-provere.md` (vodi Murat) i u dnevnik.
+- Testovi: JVM za `domain/` i mrežne adaptere (MockWebServer); instrumentisani samo za `platform/` i na TV-u (konvencija Testovi).
+
+## Inventar zahteva
+
+### Funkcionalni zahtevi (PRD)
+
+- FR-1: Pretraga upitom običnim rečima (srpski ili engleski), rezultati sa posterom, nazivom, godinom i tipom.
+- FR-2: Pretraga po naslovu radi i kad Claude nije dostupan; kratka poruka bez tehničkih detalja.
+- FR-3: Preporuke sa razlogom od jedne rečenice za opisni upit (UX: 3 do 6).
+- FR-4: Prikazuju se samo preporuke pronađene u TMDB-u.
+- FR-5: Detalji naslova: poster, naziv, godina, opis, broj sezona za seriju.
+- FR-6: Usluge za region RS po načinu dostupnosti, pretplata prva; „Not available in Serbia.“ bez dugmadi.
+- FR-7: Prepoznavanje instaliranih usluga na Androidu 11+.
+- FR-8: Dugme za pokretanje samo za instalirane usluge; ostale kao tekst.
+- FR-9: Pokretanje na naslovu kad je moguće, inače na početku uz prikaz naziva; ishod poznat pre dugmeta; zapis po usluzi i za uzorak od najmanje pet naslova.
+- FR-10: Tačno tri usluge u v1 (Netflix, Max, Disney+), paketi provereni na TV-u; ostale usluge bez dugmeta.
+- FR-11: Ključeve unosi samo Aleksandar; ne u kodu, git-u ni APK-u; unos bez kucanja D-padom; nikad ceo ključ na ekranu.
+- FR-12: Jasna poruka koji ključ nedostaje ili ne radi i šta da se uradi.
+- FR-13: Glasovni upit na srpskom, izgovoreni tekst vidljiv, poruka kad govor nije prepoznat, tastatura ravnopravna.
+- FR-14: Mesečni limit za Claude u Settings (Off, 1–50 USD, podrazumevano 5), potrošnja ovog meseca iz stvarne potrošnje.
+
+### Nefunkcionalni zahtevi (PRD)
+
+- NFR-1: Samo daljinski (D-pad, OK, Back, glas), čitljivo sa 3 m.
+- NFR-2: Prvi TMDB rezultati oko 3 s, preporuke oko 8 s, istek roka za Claude vodi na pretragu po naslovu.
+- NFR-3: Bez interneta ili kad TMDB ne odgovori: poruka, bez rušenja.
+- NFR-4: Nijedan poziv ka Claude-u, ni probni, ne prelazi mesečni limit.
+- NFR-5: TMDB uslovi: nekomercijalno, navod TMDB i JustWatch izvora.
+- NFR-6: Instalacija direktno na TV, radi na njegovoj Android verziji.
+- NFR-7: Interfejs na engleskom, uključujući razloge preporuka; upiti dvojezični.
+
+### Dodatni zahtevi iz arhitekture
+
+- AR-1 (AD-13): Gradle wrapper 9.6.1, AGP 9.5.3, Kotlin plugini 2.5.0 u korenom `plugins {}`, bez `kotlin-android`; verzije samo u `gradle/libs.versions.toml`; `compileSdk/targetSdk 36`, `minSdk 28`; paket `rs.agoga.tvfinder`. Rizik: Kotlin 2.5.0 nije testiran sa AGP 9.5.3, proverava se u prvoj priči.
+- AR-2 (AD-13): na TV ide samo potpisan `release` (R8), jedan keystore van repozitorijuma, `allowBackup=false`, `versionCode` raste pri svakoj instalaciji.
+- AR-3 (AD-11): Compose for TV, jedna `MainActivity`, `sealed interface Screen` sa stekom u `AppViewModel`, ViewModel po ekranu sa `StateFlow<UiState>`, upit i fokus u `SavedStateHandle`, bez navigation i DI biblioteke (`AppContainer`).
+- AR-4 (AD-6): `ServiceCatalog` je jedina tabela usluga; manifest `<queries>` tačno tri paketa; JVM test katalog ↔ manifest.
+- AR-5 (AD-8): `InstalledAppsPort` jedini vlasnik `StateFlow<Set<ServiceId>>`, osvežavanje na `onResume` i „Check again“, bez `QUERY_ALL_PACKAGES`.
+- AR-6 (AD-7): `LaunchPlanner` → `TitleLink` ili `Home`; `LauncherPort.launch` → `OpenedTitle | OpenedHome | NeedsHome`; Netflix link `https://www.netflix.com/title/<id>?source=30` + extra `source="30"`; Netflix ID iz Wikidata `P1874`, rok 2 s.
+- AR-7 (AD-9): `SpeechPort.listen(): Flow<SpeechEvent>`; `sr-RS`, delimični rezultati, `checkRecognitionSupport` na API 33+, jedan pokušaj bez jezika, pa `RecognizerIntent`, pa `NotAvailable`; `RECORD_AUDIO` pri prvom Speak; `KEYCODE_SEARCH`/`KEYCODE_VOICE_ASSIST` ako stignu.
+- AR-8 (AD-1): `KeyStorePort` jedini vlasnik stanja ključa (`Missing | Saved | Rejected`), AES-GCM šifrat u privatnim `SharedPreferences`, AES ključ u `AndroidKeyStore`; zabranjeno `BuildConfig`, `local.properties`, logovanje ključa.
+- AR-9 (AD-4): `SpendGuard` jedini piše potrošnju: `reserve()` pod `Mutex`-om, `settle(usage)`, `release()`; knjiga `(yearMonth, usdMicros)`; cena po modelu iz odgovora, model u podešavanjima: podrazumevano `claude-haiku-5-5` (Aleksandar #055), `claude-opus-5-5` kao izbor (#059).
+- AR-10 (AD-10): jedan `OkHttpClient` (5 s / 15 s), `Result<T, AppError>`, tabela mapiranja grešaka iz ODLUKE §3, bez hvatanja `CancellationException`, bez logovanja zaglavlja i tela.
+- AR-11 (AD-5): TMDB v4 Bearer token; `search/multi` sa `region=RS`; detalji jednim pozivom sa `watch/providers,external_ids,translations`; posteri `w342` preko Coil-a; provider ID-jevi za RS proveravaju se poziv `watch/providers/{movie,tv}?watch_region=RS` (T9).
+- AR-12 (AD-2): Claude jedan `POST /v1/messages` sa `output_config.format` `json_schema` (šema u ODLUKE §3), `effort: low` poslat eksplicitno, bez polja `thinking` i bez `fallbacks` (#059), `max_tokens 2048`, `stop_reason` mora biti `end_turn`; isto telo radi za Haiku 5.5 i Opus 5.5; `anthropic-version` po zvaničnoj dokumentaciji u trenutku implementacije.
+- AR-13 (AD-3): `QueryRouter` jedini vlasnik rezultata; TMDB i Claude paralelno; čišćenje uvodnih reči; rok 12 s; `flatMapLatest` i odbacivanje tuđeg `queryId`; posle prvog pomeranja fokusa bez preuređivanja kartica; živa pretraga samo TMDB, 3 slova, 300 ms u `SearchViewModel`-u.
+- AR-14 (ODLUKE §12): ekran Diagnostics sa proverama T1–T10, poslednji red u Settings, koristi iste portove.
+
+### UX zahtevi
+
+- UX-DR1: Tokeni iz DESIGN.md (boje, tipografija 14–34 sp, razmaci, sigurna zona 48/27 dp, zaobljenja) kao Compose tema; ništa ispod 14 sp.
+- UX-DR2: Fokus: žuti okvir 3 dp + uvećanje 1,06, 150 ms; tačno jedan element u fokusu; žuta samo za fokus.
+- UX-DR3: Komponente: `query-bar`, `poster-card` (sa zamenom bez postera), `button-primary`, `button-secondary`, `service-label`, `banner`, panel za slušanje, skelet sa pulsiranjem 1,2 s.
+- UX-DR4: Pravila daljinskog: nema prelaska preko ivice; Back jedan korak; Back na E1 iz rezultata → Speak, iz trake → izlaz bez dijaloga; Play, brojevi, boje, Meni bez funkcije.
+- UX-DR5: Pamćenje fokusa i stanja: povratak na ekran vraća fokus na element sa kog je otišao; posle Home isti ekran, upit i fokus.
+- UX-DR6: E1 Search: početni fokus Speak; traka Speak → Type → tekst → ⚙; mreža Titles do 18 (6 u redu); Suggestions 3–6 u jednom redu sa razlogom ispod fokusirane; dugme „Search as title“; prazan E1 sa uputom i primerom.
+- UX-DR7: S1 Listening: „Listening…“, delimični tekst, četiri stanja (nije prepoznato, nema dozvole, nema prepoznavanja, Back).
+- UX-DR8: S2 tastatura: sistemska tastatura sa postojećim tekstom, živi rezultati posle 3 slova, Search šalje kroz Claude, Back na prvu karticu ili Type.
+- UX-DR9: E2 Title: pet stanja odeljka „gde se gleda“, dugmad Netflix → Max → Disney+, „Also on“, „Rent“/„Buy“, nikad fokusabilno dugme koje ne radi.
+- UX-DR10: E3 Search in app: naziv u `display`, „type:“ verzija bez dijakritika, naziv za RS i originalni; fokus na Open {Service}; bez odbrojavanja; povratak na E2.
+- UX-DR11: E4 Settings: limit levo/desno (Off, $1–$20, $25–$50), odmah sačuvan; Used this month; stanje ključeva; Apps on this TV; Check again; TMDB napomena i verzija; redovi Keys i Diagnostics (#043).
+- UX-DR12: Ekran Keys (#043): dva maskirana polja, lepljenje dugog teksta, provera, najviše poslednja 4 znaka.
+- UX-DR13: Stanja čekanja, pad na pretragu po naslovu sa porukama po uzroku, prazna stanja i greške iz tabele u EXPERIENCE.md, tačnim tekstom.
+- UX-DR14: Pristupačnost: contentDescription na svakom fokusabilnom elementu; instalirano/nije se ne prikazuje samo bojom; bez treperenja.
+
+### Mapa pokrivenosti zahteva
+
+| Zahtev | Priče |
+|---|---|
+| FR-1 | 2.2, 2.4, 2.5 |
+| FR-2 | 2.4, 2.5 |
+| FR-3, FR-4 | 2.3, 2.4, 2.5 |
+| FR-5, FR-6 | 4.1, 4.2 |
+| FR-7 | 0.4, 1.4, 4.2 |
+| FR-8 | 4.2 |
+| FR-9 | 0.5, 4.3, 4.4, 4.5 |
+| FR-10 | 0.4, 0.7, 4.1 |
+| FR-11 | 0.2, 1.1, 1.2 |
+| FR-12 | 1.4, 2.1, 2.5 |
+| FR-13 | 0.6, 0.7, 3.1, 3.2 |
+| FR-14 | 1.3, 1.4 |
+| NFR-1 | 0.3 i svaka priča sa ekranom |
+| NFR-2 | 2.4, 2.5 (T10) |
+| NFR-3 | 2.1, 2.2, 4.2 |
+| NFR-4 | 1.3, 2.3 |
+| NFR-5 | 1.4, 4.2 |
+| NFR-6 | 0.1, 0.2 |
+| NFR-7 | 0.3, 2.3 |
+| SM-1, SM-1b | 3.2, 4.5 |
+| SM-2 | 4.5 |
+| UX-DR1–3 | 0.3 |
+| UX-DR4–5 | 0.3, 2.2, 4.2 |
+| UX-DR6, UX-DR8 | 2.2, 2.5 |
+| UX-DR7 | 3.1 |
+| UX-DR9 | 4.2 |
+| UX-DR10 | 4.4 |
+| UX-DR11 | 1.4 |
+| UX-DR12 | 1.2 |
+| UX-DR13 | 2.2, 2.5, 4.2 |
+| UX-DR14 | 0.3 i svaka priča sa ekranom |
+
+## Spisak epika
+
+| Epik | Šta Aleksandar dobija | Priče | Zavisi od |
+|---|---|---|---|
+| 0. Temelj i provere na TV-u | TV Finder je instaliran na njegovom TV-u i ekran Diagnostics kaže šta taj TV ume: usluge, pokretanje, srpski govor | 8 | — |
+| 1. Ključevi i limit potrošnje | Sam unese ključeve i kontroliše koliko Claude sme da potroši | 4 | 0 |
+| 2. Pretraga i preporuke | Nađe naslov tastaturom ili dobije predloge sa razlogom; radi i bez Claude-a | 5 | 0, 1 |
+| 3. Glas na srpskom | Kaže šta traži na srpskom umesto da kuca | 2 | 0, 2 (i ishod T6) |
+| 4. Naslov i pokretanje | Vidi gde se naslov gleda u Srbiji i jednim dugmetom otvori uslugu | 5 | 0, 1, 2 |
+
+Ukupno 5 epika i 24 priče. Epik 3 i 4 su međusobno nezavisni: ako provera srpskog govora (T6) ne prođe, Amelia radi Epik 4 dok Aleksandar ne odluči o glasu (PRD R-1).
+
+**Napomena o Epiku 0.** BMAD pravilo kaže da epik nosi vrednost za korisnika, a ne tehnički sloj. Epik 0 je izuzetak sa razlogom: Aleksandar posle njega ima aplikaciju na svom TV-u i odgovore na pitanja koja menjaju obim (radi li srpski govor, otvara li Netflix naslov, koji su tačni paketi). Svaki adapter u njemu dolazi zajedno sa svojim korisnikom, ekranom Diagnostics, a ne unapred.
+
+---
+
+## Epik 0: Temelj i provere na TV-u
+
+Cilj: potpisana aplikacija stiže na Philips TV, a ekran Diagnostics proverava ono od čega zavisi ostatak: Android verzija, paketi tri usluge, probno pokretanje, srpski govor i dugme mikrofona (T1–T7). Kraj epika je odluka: ako T6 ne prođe, John iznosi rizik R-1 Aleksandru pre Epika 3.
+
+### Priča 0.1: Prazan TV Finder se gradi na laptopu
+
+Kao Aleksandar, želim da se aplikacija gradi iz komandne linije na mom laptopu, da bih imao temelj na koji tim dodaje funkcije.
+
+**Poštuje:** AD-11, AD-13, AR-1. **Zavisnosti:** Gradle, AGP, Kotlin plugini, Compose BOM, tv-material, activity-compose, lifecycle — čekaju Bobyjevo odobrenje u dnevniku pre prve instalacije.
+
+**Kriterijumi prihvatanja:**
+
+**Dato** da je Boby odobrio listu zavisnosti iz tabele Stack
+**Kada** Amelia napravi projekat `app/` sa paketom `rs.agoga.tvfinder`, `minSdk 28`, `compileSdk/targetSdk 36`, Gradle wrapper 9.6.1, AGP 9.5.3 i Kotlin pluginima 2.5.0 u korenom `plugins {}` bloku
+**Onda** `gradlew.bat buildEnvironment`, `gradlew.bat assembleDebug` i `gradlew.bat testDebugUnitTest` prolaze
+**I** sve verzije postoje samo u `gradle/libs.versions.toml`
+**I** `org.jetbrains.kotlin.android` se ne primenjuje
+**I** `AndroidManifest.xml` ima `android:allowBackup="false"` i leanback launcher kategoriju, a `MainActivity` prikazuje jedan Compose for TV ekran sa tekstom „TV Finder“
+**I** ako Kotlin 2.5.0 i AGP 9.5.3 ne rade zajedno, Amelia ne menja verzije nego to upisuje Winstonu i Bobyju u dnevnik.
+
+### Priča 0.2: Potpisana aplikacija stiže na TV [TV]
+
+Kao Aleksandar, želim da TV Finder instaliram na svoj TV preko adb-a, da bih ga otvorio sa početnog ekrana TV-a.
+
+**Poštuje:** AD-13, AR-2, FR-11.
+
+**Kriterijumi prihvatanja:**
+
+**Dato** da postoji lokalni release keystore van repozitorijuma, sa putanjom i lozinkama u `~/.gradle/gradle.properties`
+**Kada** se pokrene `gradlew.bat assembleRelease` i `adb install -r app/build/outputs/apk/release/app-release.apk` na TV
+**Onda** se TV Finder pojavljuje među aplikacijama na Philips TV-u i otvara se daljinskim
+**I** R8 je uključen u release buildu
+**I** `versionCode` je povećan u odnosu na prethodnu instalaciju, a postupak je zapisan u `app/README.md` (bez putanja do keystore-a i lozinki)
+**I** postoji skripta `tools/check-secrets.py` koja pretražuje radno stablo i `git log -p` na obrasce ključeva (`sk-ant-`, `eyJ`) i vraća grešku ako nađe pogodak; trenutno ne nalazi ništa
+**I** T1 (model TV-a, Android verzija, SDK) je upisan u `docs/05-test/tv-provere.md`.
+
+### Priča 0.3: Izgled i kretanje daljinskim
+
+Kao Aleksandar, želim da svaki ekran ima isti krupan i taman izgled i isti fokus, da bih sa kauča uvek znao gde sam.
+
+**Poštuje:** AD-11, AD-12, UX-DR1–UX-DR5, UX-DR14.
+
+**Kriterijumi prihvatanja:**
+
+**Dato** prazna aplikacija iz 0.1
+**Kada** Amelia doda temu iz DESIGN.md (boje, tipografija, razmaci, sigurna zona 48/27 dp, zaobljenja), fokus (žuti okvir 3 dp, uvećanje 1,06, 150 ms) i navigaciju stekom (`sealed interface Screen`, `AppViewModel`)
+**Onda** ekran za probu sa dva dugmeta (`button-primary`, `button-secondary`) i dve kartice `poster-card` (jedna bez postera, sa nazivom u sredini) radi samo daljinskim, fokus počinje na prvom dugmetu
+**I** strelica na poslednjem elementu ne prelazi preko ivice, a Back sa drugog ekrana na steku vraća fokus na element sa kog se otišlo
+**I** nijedan tekst nije ispod 14 sp i svi tekstovi su iz `res/values/strings.xml` na engleskom
+**I** svaki fokusabilni element ima contentDescription
+**I** JVM test proverava da `AppViewModel` stek pravilno dodaje i skida ekrane.
+
+### Priča 0.4: Diagnostics pokazuje TV i tri usluge [TV]
+
+Kao Aleksandar, želim ekran koji kaže koja je verzija Androida na TV-u i koje su od mojih usluga nađene, da bismo znali da aplikacija vidi Netflix, Max i Disney+.
+
+**Poštuje:** AD-6, AD-8, AD-13, AR-4, AR-5, FR-7, FR-10.
+
+**Kriterijumi prihvatanja:**
+
+**Dato** da je aplikacija instalirana na TV-u
+**Kada** Amelia doda `ServiceCatalog` (Netflix, Max, Disney+ sa paketima iz ODLUKE §5; `provider_id` skupovi privremeno iz ODLUKE §4, `titleLinkVerified = false`), manifest `<queries>` sa tačno ta tri paketa, `InstalledAppsPort` sa `StateFlow<Set<ServiceId>>` i ekran Diagnostics
+**Onda** Diagnostics prikazuje model TV-a, Android verziju, SDK i za svaku od tri usluge paket i „found“ ili „not found“
+**I** oznaka se osvežava pri svakom `onResume` (deinstalacija ili instalacija usluge se vidi posle povratka u aplikaciju)
+**I** JVM test proverava da su paketi u `<queries>` tačno oni iz `ServiceCatalog`-a
+**I** nazivi paketa se ne pojavljuju nigde u Kotlin kodu van `ServiceCatalog`-a
+**I** aplikacija ne traži `QUERY_ALL_PACKAGES`
+**I** Diagnostics je za sada početni ekran aplikacije; u priči 1.4 prelazi u poslednji red Settings
+**I** T2 (stvarni paketi na TV-u) je upisan u `docs/05-test/tv-provere.md`; razlika u odnosu na katalog ide Winstonu kao `neslaganje`.
+
+### Priča 0.5: Diagnostics probno otvara usluge [TV]
+
+Kao Aleksandar, želim da iz Diagnostics probno otvorim svaku uslugu, i Netflix na poznatom naslovu, da bismo znali šta se od pokretanja može obećati.
+
+**Poštuje:** AD-7, AR-6, FR-9.
+
+**Kriterijumi prihvatanja:**
+
+**Dato** ekran Diagnostics iz 0.4
+**Kada** Amelia doda `LauncherPort` sa `launch(plan): LaunchOutcome` (`Home` preko `getLeanbackLaunchIntentForPackage`, pa `getLaunchIntentForPackage`; `TitleLink` sa `ACTION_VIEW`, paketom i extra-ima) i redove „Open Netflix home“, „Open Max home“, „Open Disney+ home“ i „Open Netflix title“ sa poljem za Netflix ID (podrazumevano ID poznatog naslova, npr. Dark)
+**Onda** svaki red otvara uslugu, a po povratku Diagnostics prikazuje ishod (`OpenedTitle`, `OpenedHome` ili `NeedsHome`)
+**I** `TitleLink` koji dobije `ActivityNotFoundException` ili `SecurityException` vraća `NeedsHome` bez rušenja
+**I** usluga koja nije instalirana nema red za otvaranje, nego tekst „not found“
+**I** T3, T4 i T5 su upisani u `docs/05-test/tv-provere.md`, uključujući rezultat `adb shell dumpsys package` za Max i Disney+.
+
+### Priča 0.6: Diagnostics probno sluša srpski [TV]
+
+Kao Aleksandar, želim da u Diagnostics izgovorim rečenicu na srpskom i vidim šta je TV čuo, da bismo pre gradnje glasovne pretrage znali da li srpski radi.
+
+**Poštuje:** AD-9, AR-7, FR-13.
+
+**Kriterijumi prihvatanja:**
+
+**Dato** ekran Diagnostics iz 0.4
+**Kada** Amelia doda `SpeechPort.listen(): Flow<SpeechEvent>` (`Listening`, `Partial`, `Final`, `Error(NoMatch | NoPermission | NotAvailable)`) sa redosledom pokušaja iz AD-9 i red „Test Serbian voice“
+**Onda** Diagnostics prikazuje `isRecognitionAvailable`, podržane jezike (na API 33+), koji je put prepoznavanja upotrebljen (sr-RS, jezik sistema, sistemski prozor) i delimični i konačni tekst
+**I** `RECORD_AUDIO` se traži pri prvom pokušaju, a odbijanje se prikazuje kao `NoPermission`
+**I** Diagnostics beleži keycode ako dugme mikrofona na daljinskom stigne do aplikacije (`KEYCODE_SEARCH`, `KEYCODE_VOICE_ASSIST`), ili „not received“
+**I** lažna implementacija `SpeechPort`-a postoji za kasnije UI testove.
+
+### Priča 0.7: Sesija provera na TV-u i odluka o glasu [TV]
+
+Kao Aleksandar, želim jednu sesiju za TV-om u kojoj se T1–T7 provere i zapišu, da bi tim znao šta gradi, a ja odlučio o glasu ako srpski ne radi.
+
+**Poštuje:** ODLUKE §12, PRD R-1. Ovo nije programerska priča: izvode je Murat i Boby uz Aleksandra, Amelia samo popravlja Diagnostics ako zatreba.
+
+**Kriterijumi prihvatanja:**
+
+**Dato** Diagnostics iz 0.4–0.6 instaliran na TV-u
+**Kada** se provere T1–T7 izvedu po tabeli iz ODLUKE §12
+**Onda** `docs/05-test/tv-provere.md` ima za svaku proveru rezultat, datum i ko je proveravao
+**I** paketi u `ServiceCatalog`-u odgovaraju T2
+**I** za T6 je jasno zapisano: srpski radi, radi samo preko jezika sistema ili sistemskog prozora, ili ne radi
+**I** ako T6 ne radi, John upisuje `pitanje` Aleksandru o glasu (PRD R-1) pre početka Epika 3; Epik 1, 2 i 4 se nastavljaju.
+
+### Priča 0.8: Unos sa telefona u polje na TV-u [TV]
+
+Kao Aleksandar, želim da proverimo da mogu da zalepim tekst sa telefona u polje na TV-u, da bih ključeve unosio bez kucanja daljinskim.
+
+**Poštuje:** AD-1, FR-11, T8.
+
+**Kriterijumi prihvatanja:**
+
+**Dato** Diagnostics sa jednim probnim tekstualnim poljem „Paste test“ (ne čuva ništa, prikazuje samo dužinu unetog teksta)
+**Kada** Aleksandar preko Google TV aplikacije na telefonu zalepi tekst od 100 znakova u polje
+**Onda** Diagnostics prikazuje dužinu 100
+**I** isto radi preko `adb shell input text` sa laptopa
+**I** rezultat T8 je upisan u `docs/05-test/tv-provere.md`; ako telefon ne radi, put je adb i to se upisuje Sally i Winstonu.
+
+---
+
+## Epik 1: Ključevi i limit potrošnje
+
+Cilj: Aleksandar unese TMDB i Anthropic ključ na TV-u bez kucanja D-padom, ključevi su bezbedno sačuvani, a u Settings podesi mesečni limit i vidi potrošnju. Posle ovog epika aplikacija ima sve što joj treba da pozove TMDB i Claude bez kršenja FR-11 i NFR-4.
+
+### Priča 1.1: Ključevi se čuvaju šifrovano
+
+Kao Aleksandar, želim da ključevi budu sačuvani samo na mom TV-u i šifrovani, da ih niko ne izvuče iz APK-a ili backup-a.
+
+**Poštuje:** AD-1, AR-8, FR-11.
+
+**Kriterijumi prihvatanja:**
+
+**Dato** prazna aplikacija
+**Kada** Amelia doda `KeyStorePort` (adapter `data/keys/`: AES-GCM šifrat u privatnim `SharedPreferences`, AES ključ u `AndroidKeyStore`, neizvoziv)
+**Onda** sačuvan ključ se posle restarta aplikacije čita isti, a stanje je `Saved`
+**I** bez ključa ili kad dešifrovanje ne uspe, stanje je `Missing`
+**I** `Rejected` može da upiše samo adapter koji dobije 401/403 (metoda za to postoji, ali je za sada niko ne zove)
+**I** instrumentisani test na uređaju proverava čuvanje, čitanje i brisanje sa lažnim ključem
+**I** nigde nema `BuildConfig` polja, `local.properties` unosa ni `Log` poziva sa ključem; `tools/check-secrets.py` prolazi.
+
+### Priča 1.2: Ekran Keys [TV]
+
+Kao Aleksandar, želim ekran sa dva polja u koji zalepim TMDB token i Anthropic ključ, da bih aplikaciju podesio bez kucanja daljinskim.
+
+**Poštuje:** AD-1, AD-11, UX-DR12, FR-11, FR-12.
+
+**Kriterijumi prihvatanja:**
+
+**Dato** `KeyStorePort` iz 1.1
+**Kada** Aleksandar otvori ekran Keys (za sada iz Diagnostics; u 1.4 iz Settings)
+**Onda** vidi dva polja, „TMDB token“ i „Claude key“, i za svako stanje „Missing“ ili „Saved · ends in XXXX“
+**I** radi samo daljinskim, fokus počinje na prvom polju; OK otvara unos, a polje prima lepljenje sa telefona i preko adb-a tekst duži od 200 znakova
+**I** ekran nikad ne prikazuje više od poslednja četiri znaka; polje je maskirano i posle unosa
+**I** dugme „Remove“ po ključu briše ključ i stanje postaje „Missing“
+**I** provera ključa pozivom ka TMDB-u i Anthropicu ne postoji u ovoj priči; dodaje se u 2.1 i 2.3
+**I** na TV-u je potvrđeno da Aleksandar može da unese oba ključa putem iz T8.
+
+### Priča 1.3: SpendGuard broji potrošnju i drži limit
+
+Kao Aleksandar, želim da aplikacija nikad ne potroši na Claude više od limita koji sam podesio, da bih znao najveći mogući mesečni trošak.
+
+**Poštuje:** AD-4, AR-9, FR-14, NFR-4.
+
+**Kriterijumi prihvatanja:**
+
+**Dato** `SettingsPort` sa limitom (Off ili 1–50 USD, podrazumevano 5), modelom (podrazumevano `claude-haiku-5-5`, Aleksandar #055; izbor i `claude-opus-5-5`) i cenama po MTok za oba modela (iz ODLUKE §2), i `SpendGuard` u `domain/` koji prima `Clock`
+**Kada** se pozove `reserve()`, pa `settle(usage)` ili `release()`
+**Onda** JVM testovi pokazuju: `reserve()` je odbijen kad je limit Off (`LimitOff`) ili kad `potrošeno + rezervisano + 0,05 USD > limit` (`SpendLimitReached`)
+**I** dva istovremena `reserve()` ne mogu zajedno preći limit
+**I** `settle` računa trošak iz `input_tokens` i `output_tokens` × cena, i za odgovor sa `refusal`, `max_tokens` ili neispravnim JSON-om
+**I** `release()` vraća rezervaciju kad odgovora nema
+**I** novi mesec po lokalnom vremenu TV-a počinje od nule, a datum resetovanja je prvi dan sledećeg meseca
+**I** smanjenje limita ispod potrošenog odmah znači `SpendLimitReached`
+**I** samo `SpendGuard` piše knjigu potrošnje.
+**I** trošak se računa po modelu iz odgovora, pa promena modela usred meseca ne kvari knjigu (test sa oba modela u istom mesecu)
+**I** model se menja samo podešavanjem, bez promene koda; u Diagnostics postoji red „Claude model“ koji prebacuje Haiku 5.5 / Opus 5.5 za Aleksandrov test (Settings ekran ga za sada nema; ako ga Aleksandar želi tamo, to je posao za Sally).
+
+### Priča 1.4: Ekran Settings sa limitom
+
+Kao Aleksandar, želim ekran Settings na kome strelicama menjam mesečni limit i vidim potrošnju, ključeve i usluge na TV-u, da bih sve stanje aplikacije video na jednom mestu.
+
+**Poštuje:** AD-4, AD-5, AD-8, AD-11, UX-DR11, FR-7, FR-12, FR-14, NFR-5.
+
+**Kriterijumi prihvatanja:**
+
+**Dato** `SpendGuard` iz 1.3, Keys iz 1.2 i Diagnostics iz 0.4
+**Kada** Aleksandar otvori Settings
+**Onda** radi samo daljinskim, fokus počinje na „Monthly Claude limit“
+**I** levo/desno menja iznos redom Off, $1 … $20, $25 … $50, podrazumevano $5, i čuva odmah bez dugmeta Save
+**I** „Used this month“ prikazuje „$1.20 of $5.00“, a kad je limit dostignut „Limit reached. Suggestions are paused until {1st of next month}.“
+**I** „TMDB key“ i „Claude key“ prikazuju „Working“, „Missing“ ili „Not working“ sa jednom rečenicom šta da se uradi (do priča 2.1 i 2.3 stanje „Working“ znači samo „Saved“)
+**I** „Apps on this TV“ prikazuje Netflix, Max, Disney+ sa ✓ ili „not found“, a „Check again“ ponovo proverava ključeve i aplikacije
+**I** TMDB logo i rečenica „This product uses the TMDB API but is not endorsed or certified by TMDB.“ i verzija su prikazani, nefokusabilni
+**I** redovi „Keys“ i „Diagnostics“ su na dnu; Diagnostics više nije početni ekran (početni je privremeno Settings dok 2.2 ne doda Search)
+**I** Back vraća na prethodni ekran.
+
+---
+
+## Epik 2: Pretraga i preporuke
+
+Cilj: Aleksandar tastaturom nađe naslov ili opisom dobije 3 do 6 predloga sa razlogom; kad Claude ne radi, pretraga po naslovu radi sama i kaže zašto. Posle ovog epika TV Finder je koristan i bez glasa i bez pokretanja usluga.
+
+### Priča 2.1: TMDB pretraga i jedan rečnik grešaka
+
+Kao Aleksandar, želim da aplikacija pouzdano pretražuje TMDB i da mi greške kaže običnim rečima, da nikad ne vidim tehnički kod.
+
+**Poštuje:** AD-5, AD-10, AR-10, AR-11, FR-1, FR-12, NFR-3.
+
+**Kriterijumi prihvatanja:**
+
+**Dato** TMDB token sačuvan kroz `KeyStorePort`
+**Kada** Amelia doda deljeni `OkHttpClient` (5 s / 15 s), `AppError` i `TmdbClient.searchMulti(text)` (`language=en-US`, `region=RS`, samo `movie`/`tv`)
+**Onda** MockWebServer testovi pokazuju mapiranje iz ODLUKE §3: nema mreže → `NoNetwork`, nema ključa → `KeyMissing(TMDB)`, 401/403 → `KeyRejected(TMDB)` i `KeyStorePort` stanje `Rejected`, 429 → `RateLimited`, 5xx → `ServiceDown`, istek → `Timeout`, neispravan JSON → `BadResponse`
+**I** adapter ne hvata `CancellationException` i ne loguje zaglavlja ni telo
+**I** dugme „Check“ na ekranu Keys za TMDB radi probni poziv `configuration` i postavlja „Working“ ili „Not working“ u Settings
+**I** rezultat pretrage mapira se u `TitleCard(TitleRef, naziv, godina, tip, posterPath)`.
+
+### Priča 2.2: Ekran Search sa tastaturom i živim rezultatima
+
+Kao Aleksandar, želim da otkucam deo naziva i odmah vidim plakate, da poznat naslov nađem bez kucanja celog naziva.
+
+**Poštuje:** AD-3 (deo: živa pretraga), AD-11, AD-12, UX-DR4–UX-DR6, UX-DR8, UX-DR13, FR-1, NFR-1, NFR-3.
+
+**Kriterijumi prihvatanja:**
+
+**Dato** `TmdbClient` iz 2.1
+**Kada** Aleksandar otvori aplikaciju
+**Onda** početni ekran je Search, radi samo daljinskim, fokus počinje na Speak (dugme za sada ne radi ništa; glas dolazi u Epiku 3), traka je Speak → Type → tekst upita → ⚙
+**I** prazan ekran prikazuje „Say or type what you want to watch“ i ispod „Try: "Shogun" or "nešto kao Dark, ali kraće"“
+**I** OK na Type otvara sistemsku tastaturu sa postojećim tekstom; posle 3 slova i 300 ms (samo u `SearchViewModel`-u) mreža Titles se puni rezultatima TMDB-a, do 18 kartica, 6 u redu, a fokus ostaje na tastaturi
+**I** Back zatvara tastaturu, fokus ide na prvu karticu ako ima rezultata, inače na Type
+**I** kartica prikazuje plakat (`w342`) ili zamenu sa nazivom, naziv i red „2024 · Series“ / „2013 · Movie“; posle prvog pomeranja fokusa kartice ne menjaju redosled
+**I** Back iz rezultata vraća fokus na Speak, a Back iz trake izlazi iz aplikacije bez dijaloga
+**I** prazno i greške prikazuju tačan tekst iz tabele: „No titles match "xyz".“, „No internet. Check the TV's connection.“, „TMDB isn't responding. Try again in a minute.“, „Search is off: the TMDB key is missing.“ sa dugmetom „Open Settings“
+**I** posle Home i povratka ekran ima isti upit, rezultate i fokus (`SavedStateHandle`)
+**I** OK na kartici u ovom epiku još ne otvara ekran naslova (dolazi u 4.2) i ne ruši aplikaciju.
+
+### Priča 2.3: Claude klijent sa strukturisanim odgovorom
+
+Kao Aleksandar, želim da Claude moj upit pretvori u pretragu ili u predloge sa razlogom, a da nikad ne potroši preko limita, da bih dobio pametniju pretragu za predvidiv trošak.
+
+**Poštuje:** AD-2, AD-4, AD-10, AD-12, AR-12, FR-3, NFR-4, NFR-7.
+
+**Kriterijumi prihvatanja:**
+
+**Dato** Anthropic ključ kroz `KeyStorePort` i `SpendGuard` iz 1.3
+**Kada** Amelia doda `ClaudeClient.ask(query): Result<ClaudeAnswer, AppError>` sa `POST /v1/messages`, modelom iz podešavanja (podrazumevano `claude-haiku-5-5`), `max_tokens 2048`, statičnim sistemskim promptom iz ODLUKE §3, `output_config` sa `effort: low` i `json_schema`, bez polja `thinking` i bez `fallbacks`
+**Onda** svaki poziv ide kroz `SpendGuard.reserve()`, a `settle(usage)` se zove za svaki odgovor koji ima `usage`, `release()` kad odgovora nema
+**I** MockWebServer fixture-i pokazuju: `title` → 1–3 `search_queries`; `recommend` → do 6 preporuka sa razlogom na engleskom, višak odsečen, prazne odbačene; `unclear`; `refusal`, `max_tokens` i neispravan JSON → `BadResponse(ANTHROPIC)`; 401 → `KeyRejected(ANTHROPIC)`; 429 → `RateLimited`; 529 → `ServiceDown`
+**I** `anthropic-version` je vrednost iz zvanične dokumentacije u trenutku implementacije, zapisana u priči sa izvorom
+**I** nema `temperature`, `top_p` ni prefill-a
+**I** isti testovi prolaze sa modelom `claude-haiku-5-5` i `claude-opus-5-5` u podešavanjima
+**I** dugme „Check“ na ekranu Keys za Claude radi jeftin probni poziv kroz isti `SpendGuard` i postavlja „Working“ ili „Not working“.
+
+### Priča 2.4: QueryRouter spaja TMDB i Claude i pada na pretragu po naslovu
+
+Kao Aleksandar, želim da rezultati stižu odmah iz TMDB-a, a Claude ih dopunjuje kad stigne, da nikad ne čekam prazan ekran zbog jednog spoljnog servisa.
+
+**Poštuje:** AD-2, AD-3, AD-10, AR-13, FR-1, FR-2, FR-4, NFR-2.
+
+**Kriterijumi prihvatanja:**
+
+**Dato** `TmdbClient` iz 2.1 i `ClaudeClient` iz 2.3
+**Kada** Amelia doda `QueryRouter.run(query): Flow<QueryState>` u `domain/`
+**Onda** JVM testovi sa lažnim portovima pokazuju: TMDB pretraga očišćenog teksta i Claude poziv idu istovremeno, a TMDB rezultat se emituje čim stigne
+**I** uvodni izrazi „pusti mi“, „nađi“, „hoću“, „play“, „find“ se skidaju pre TMDB pretrage („pusti mi Severance“ → „Severance“)
+**I** `title` stavlja TMDB pogotke za Claude-ove upite na vrh, bez duplikata po `TitleRef`; `recommend` razrešava svaku preporuku preko `search/movie` ili `search/tv` (naziv + godina ±1 + tip), najviše 6 paralelno, a nerazrešene tiho izostavlja (FR-4)
+**I** Claude koji ne odgovori za 12 s daje `ClaudeStatus.Unavailable(Timeout)`, a `titles` ostaju
+**I** svaki uzrok (`NoNetwork`, `KeyMissing`, `KeyRejected`, `SpendLimitReached`, `LimitOff`, `ServiceDown`, `BadResponse`, `Timeout`) stiže kao `Unavailable(cause)`
+**I** Claude odgovor za upit 1 koji stigne posle upita 2 se ne pojavljuje
+**I** posle signala da je fokus pomeren u rezultate, kasnija emitovanja samo dodaju na kraj ili popunjuju `suggestions`.
+
+### Priča 2.5: Predlozi na ekranu Search i poruke kad Claude ne radi [TV za T10]
+
+Kao Aleksandar, želim da opisom dobijem red predloga sa razlogom, a kad Claude ne radi, da mi aplikacija sama pokaže pogotke po naslovu i kaže zašto, da večer ne zavisi od jednog servisa.
+
+**Poštuje:** AD-3, AD-11, AD-12, UX-DR3, UX-DR6, UX-DR13, FR-1, FR-2, FR-3, FR-4, FR-12, NFR-2.
+
+**Kriterijumi prihvatanja:**
+
+**Dato** `QueryRouter` iz 2.4 i ekran Search iz 2.2
+**Kada** Aleksandar potvrdi upit tasterom Search na tastaturi
+**Onda** dok čeka vidi „Searching for "…"…“ sa skeletom od 6 kartica ili „Finding suggestions…“ sa skeletom od 5, a posle 4 s „Almost there.“
+**I** za opisni upit vidi odeljak „Suggestions“ sa 3 do 6 kartica u jednom redu, razlog (najviše 2 reda) samo ispod fokusirane, i dugme „Search as title“ do kog se stiže strelicom gore
+**I** kad rezultati stignu posle potvrde upita, fokus sam prelazi na prvu karticu
+**I** kad je Claude nedostupan, iznad rezultata je traka sa tačnom rečenicom po uzroku: „Suggestions aren't working right now, so here are title matches.“, „Monthly suggestion limit reached. Title search still works.“, „Suggestions are off in Settings. Showing title matches.“, „Suggestions are off: the Claude key is missing. See Settings.“
+**I** kad ni TMDB nema ništa: „No titles match "…". Suggestions aren't working, so try saying a title.“ i fokus na Speak; kad posle FR-4 ne ostane nijedan predlog: „No suggestions for that. Try saying it another way.“
+**I** traka nestaje sa sledećim upitom, nije iskačući prozor i nije fokusabilna
+**I** Back u bilo kom čekanju prekida zahtev, upit ostaje, fokus na Speak
+**I** radi samo daljinskim, fokus posle rezultata počinje na prvoj kartici
+**I** T10 (vreme do prvog TMDB rezultata i do predloga sa TV mreže, po 5 upita, za Haiku 5.5 i Opus 5.5) je izmeren na TV-u i upisan; ako je iznad NFR-2, ide Johnu i Winstonu.
+
+---
+
+## Epik 3: Glas na srpskom
+
+Cilj: Aleksandar pritisne Speak, kaže šta traži na srpskom i dobije isti rezultat kao da je otkucao. Počinje tek kad T6 (priča 0.7) kaže da srpski radi, ili kad Aleksandar odluči drugačije (PRD R-1).
+
+### Priča 3.1: Panel Listening [TV]
+
+Kao Aleksandar, želim da pritisnem Speak, kažem upit na srpskom i vidim tekst dok govorim, da bih znao šta je TV čuo.
+
+**Poštuje:** AD-9, AD-11, AD-12, UX-DR3, UX-DR7, FR-13.
+
+**Kriterijumi prihvatanja:**
+
+**Dato** `SpeechPort` iz 0.6, ekran Search iz 2.2 i T6 koji pokazuje da srpski radi
+**Kada** Aleksandar pritisne OK na Speak
+**Onda** otvara se panel preko donje polovine ekrana sa „Listening…“, mikrofonom koji lagano „diše“ i delimičnim tekstom u `display` veličini, i „Press Back to cancel“
+**I** pri prvom pritisku sistem traži dozvolu za mikrofon; ako je odbije: „Microphone is off for TV Finder. Turn it on in TV Settings → Apps → TV Finder → Permissions.“ i fokus na Type
+**I** nije prepoznato ili tišina: „Didn't catch that. Try again or type it.“ sa dugmadima „Try again“ (fokus) i „Type“
+**I** nema prepoznavanja na TV-u: „Voice search isn't available on this TV. Use the keyboard.“, fokus na Type
+**I** Back tokom slušanja zatvara panel, ništa se ne šalje, fokus na Speak
+**I** ako dugme mikrofona na daljinskom stigne do aplikacije (T7), sa bilo kog ekrana vraća na Search i otvara panel; ako ne stiže, ništa u UX-u od njega ne zavisi
+**I** UI test sa lažnim `SpeechPort`-om pokriva sva četiri stanja, a na TV-u je proveren stvarni srpski govor.
+
+### Priča 3.2: Glasovni upit do rezultata [TV]
+
+Kao Aleksandar, želim da izgovoreni upit ode u obradu odmah i da ga mogu ispraviti tastaturom, da glas bude najkraći put do gledanja.
+
+**Poštuje:** AD-3, AD-9, FR-13, SM-1.
+
+**Kriterijumi prihvatanja:**
+
+**Dato** panel iz 3.1 i `QueryRouter` iz 2.4
+**Kada** prepoznavanje vrati konačan tekst
+**Onda** panel se zatvara, tekst stoji u traci upita i ide u isti `QueryRouter` kao otkucan tekst (`Query.source = SPOKEN`), bez potvrde
+**I** Back tokom obrade prekida zahtev, fokus na Speak; desno na Type otvara tastaturu sa prepoznatim tekstom za ispravku
+**I** na TV-u, upiti „nešto kao Dark, ali kraće“, „pusti mi Stranger Things“ i „kuća od papira“ daju predloge ili traženi naslov među prva tri; rezultat sa tačnim prepoznatim tekstom upisan je u `docs/05-test/tv-provere.md`
+**I** SM-1 za glas izmeren na TV-u za tri poznata naslova (pritisci i sekunde do rezultata na ekranu Search; do pokrenute usluge se meri u 4.5).
+
+---
+
+## Epik 4: Naslov i pokretanje
+
+Cilj: sa kartice Aleksandar ulazi u detalje, vidi gde se naslov gleda u Srbiji, i jednim dugmetom otvara Netflix na naslovu kad je moguće, a Max i Disney+ preko međukoraka sa nazivom za pretragu.
+
+### Priča 4.1: Detalji i dostupnost za Srbiju [TV za T9]
+
+Kao Aleksandar, želim da aplikacija zna na kojim uslugama je naslov u Srbiji i koje su od njih moje, da bi mi ponudila samo ono što stvarno mogu da gledam.
+
+**Poštuje:** AD-5, AD-6, AR-11, FR-5, FR-6, FR-10.
+
+**Kriterijumi prihvatanja:**
+
+**Dato** `TmdbClient` iz 2.1
+**Kada** Amelia doda `TmdbClient.details(TitleRef)` (jedan poziv sa `append_to_response=watch/providers,external_ids,translations`, LRU keš 50 u memoriji) i `AvailabilityResolver` u `domain/`
+**Onda** detalji daju naziv, originalni naziv, naziv za Srbiju iz `translations` (`sr`), godinu, opis, broj sezona za seriju, poster i `wikidata_id`
+**I** `AvailabilityResolver` iz `watch/providers.results.RS` pravi tri grupe (`flatrate`, `rent`, `buy`) i za svaku uslugu iz kataloga kaže da li je u pretplati; jedino on mapira `provider_id` u `ServiceId`
+**I** prazno ili bez `RS` znači „nije dostupno u Srbiji“
+**I** red „TMDB providers RS“ u Diagnostics poziva `watch/providers/movie?watch_region=RS` i `/tv` i prikazuje ID-jeve za Netflix, Max i Disney+ (T9); `ServiceCatalog` se ažurira tim vrednostima i T9 je upisan
+**I** JVM testovi sa fixture-ima pokrivaju film, seriju, naslov bez RS i naslov sa varijantom provider ID-ja (npr. Netflix sa reklamama).
+
+### Priča 4.2: Ekran Title
+
+Kao Aleksandar, želim da sa kartice uđem u detalje i odmah vidim dugme za uslugu koju imam, ili jasnu poruku da naslov kod mene nije dostupan.
+
+**Poštuje:** AD-5, AD-8, AD-11, AD-12, UX-DR3, UX-DR9, UX-DR13, FR-5, FR-6, FR-7, FR-8, NFR-3, NFR-5.
+
+**Kriterijumi prihvatanja:**
+
+**Dato** `AvailabilityResolver` iz 4.1 i `InstalledAppsPort` iz 0.4
+**Kada** Aleksandar pritisne OK na kartici u Search
+**Onda** ekran Title se otvara odmah sa plakatom, nazivom i godinom sa kartice, a ostalo stiže (opis najviše 3 reda, „2024 · Series · 2 seasons“)
+**I** radi samo daljinskim, fokus počinje na prvom dugmetu za gledanje; plakat i tekst nisu fokusabilni; Back vraća na Search sa fokusom na istoj kartici
+**I** dugmad postoje samo za instalirane usluge iz v1 na kojima je naslov u pretplati u RS, redom Netflix → Max → Disney+; za sada svako dugme ima oblik „Open {Service}“ sa drugim redom „You'll search for it in {Service}“, a OK još ne otvara uslugu (dolazi u 4.4)
+**I** „Also on: …“ je jedan nefokusabilan red sa uslugama iz v1 koje nisu instalirane („Netflix (not installed on this TV)“) i ostalim uslugama u pretplati; „Rent: …“ i „Buy: …“ se prikazuju samo ako TMDB to vraća
+**I** stanja: „None of your TV apps have this title.“ + „Available on: …“ i fokus na „Back to results“; „Not available in Serbia.“ bez dugmadi i fokus na „Back to results“; „Can't load where to watch. TMDB isn't responding.“ sa „Try again“ i „Back to results“; skelet jednog dugmeta dok dostupnost ne stigne, OK tada ne radi ništa
+**I** nikad nema fokusabilnog dugmeta koje ne radi
+**I** ekran nosi TMDB i JustWatch navod izvora (NFR-5)
+**I** dugmad se osvežavaju kad se `StateFlow` instaliranih usluga promeni (posle `onResume`).
+
+### Priča 4.3: Plan pokretanja i Netflix ID iz Wikidata
+
+Kao Aleksandar, želim da aplikacija pre prikaza dugmeta zna da li će Netflix otvoriti baš taj naslov, da tekst na dugmetu kaže istinu.
+
+**Poštuje:** AD-6, AD-7, AR-6, FR-9.
+
+**Kriterijumi prihvatanja:**
+
+**Dato** detalji sa `wikidata_id` iz 4.1
+**Kada** Amelia doda `WikidataClient` (`wbgetclaims`, svojstvo `P1874`, opšti `User-Agent`, keš u memoriji, najviše jedan poziv po otvaranju detalja) i `LaunchPlanner` u `domain/`
+**Onda** JVM testovi pokazuju: `TitleLink` nastaje samo kad je `titleLinkVerified = true` za uslugu i postoji Netflix ID; inače `Home(serviceId, searchHint = naziv)`
+**I** dok Wikidata ne odgovori (najviše 2 s) plan je `Home`; Wikidata greška nikad ne ide na ekran
+**I** Max i Disney+ su uvek `Home` u v1
+**I** plan se ponovo računa kad se promeni skup instaliranih usluga
+**I** Claude nikad ne učestvuje u izboru usluge, paketa ni linka
+**I** ekran Title koristi plan: „Watch on Netflix“ za `TitleLink`, „Open {Service}“ + „You'll search for it in {Service}“ za `Home`.
+
+### Priča 4.4: Pokretanje i međukorak Search in app [TV]
+
+Kao Aleksandar, želim da pritisnem dugme i stignem u uslugu, a kad se usluga otvara na početku, da pre toga krupno vidim koji naziv da potražim.
+
+**Poštuje:** AD-7, AD-8, AD-11, UX-DR10, UX-DR13, FR-8, FR-9.
+
+**Kriterijumi prihvatanja:**
+
+**Dato** `LaunchPlanner` iz 4.3 i `LauncherPort` iz 0.5
+**Kada** Aleksandar pritisne „Watch on Netflix“
+**Onda** Netflix se otvara na naslovu; ako `launch` vrati `NeedsHome`, prikazuje se međukorak pa početni ekran Netflixa
+**I** „Open {Service}“ vodi na međukorak: „{Service} opens on its home screen. Search there for:“, naziv u `display` veličini, „type: …“ bez dijakritika kad naziv ima ō, é, ć i slično, naziv za Srbiju i originalni u drugom redu kad se razlikuju
+**I** međukorak radi samo daljinskim, fokus počinje na „Open {Service}“; OK otvara uslugu, Back ili dugme „Back“ vraća na Title; nema automatskog odbrojavanja
+**I** po povratku iz usluge Aleksandar zatiče ekran Title tog naslova
+**I** ako usluga u međuvremenu nije nađena: „{Service} wasn't found on this TV.“, instalirane usluge se ponovo proveravaju, dugme nestaje, fokus na prvo preostalo dugme ili „Back to results“
+**I** dugme nikad ne završava greškom ni praznim ekranom (FR-9), provereno na TV-u za sve tri usluge.
+
+### Priča 4.5: Provera pokretanja na uzorku naslova i merenje SM-1 [TV]
+
+Kao Aleksandar, želim da znam za koje naslove Netflix stvarno otvara naslov, i koliko mi treba od otvaranja TV Findera do gledanja, da bismo znali da je prva verzija gotova.
+
+**Poštuje:** AD-7, FR-9, SM-1, SM-1b, SM-2. Izvode Murat i Boby uz Aleksandra; Amelia menja samo `titleLinkVerified` u katalogu.
+
+**Kriterijumi prihvatanja:**
+
+**Dato** sve priče iz Epika 0–2 i 4 (i 3 ako je glas u v1)
+**Kada** se na TV-u isproba Netflix na najmanje pet naslova sa Netflix ID-jem i Max i Disney+ na po tri naslova
+**Onda** `docs/05-test/tv-provere.md` za svaki naslov ima ishod (otvoren naslov, početni ekran, greška usluge)
+**I** `titleLinkVerified` za Netflix postaje `true` samo ako je svih pet otvorilo naslov; inače ostaje `false` i to ide Johnu kao nalaz
+**I** SM-1 (glas: najviše desetak pritisaka i oko 30 s) i SM-1b (tastatura: oko 45 s) izmereni na tri poznata naslova do pokrenute usluge
+**I** Bobyjev slepi test na 20 Aleksandrovih upita (Haiku 5.5 prema Opus 5.5: razlozi i srpski govor sa engleskim nazivom, #056) je urađen i upisan; Aleksandar potvrđuje ili menja podrazumevani model u podešavanjima
+**I** odstupanje od SM-1 ili SM-2 ide Johnu u dnevnik pre nego što se v1 proglasi gotovom.
+
+---
+
+## Završna provera (korak 4)
+
+- **Pokrivenost:** svaki FR-1 do FR-14, NFR-1 do NFR-7 i UX-DR1 do UX-DR14 ima bar jednu priču (mapa iznad).
+- **Početni šablon:** arhitektura ne navodi starter šablon; priča 0.1 pravi prazan projekat po AD-13.
+- **Zavisnosti unapred:** nijedna priča ne zavisi od kasnije priče. Tri mesta gde ekran privremeno nema funkciju su namerna i rečena u kriterijumima: Speak bez glasa (2.2, glas u 3.1), kartica bez ekrana naslova (2.2, naslov u 4.2), dugme bez pokretanja (4.2, pokretanje u 4.4).
+- **Adapteri:** nijedan adapter ne nastaje unapred; svaki dolazi u priči u kojoj ga prvi put koristi ekran (Diagnostics, Settings, Search ili Title).
+- **Isti fajlovi u više epika:** Diagnostics dobija redove u 0.4–0.6, 0.8 i 4.1, a Settings u 1.4; to je svesno, jer su to ekrani za proveru, a ne funkcije za Aleksandra.
+- **Veličina:** najveće priče su 2.2, 2.5 i 4.2 (ekrani sa mnogo stanja). Ako Amelia proceni da jedna ne staje u sesiju, deli je po stanjima i javlja Johnu u dnevniku pre rada.

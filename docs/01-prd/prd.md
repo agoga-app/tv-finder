@@ -10,7 +10,7 @@ author: John (PM)
 
 ## 0. Svrha dokumenta
 
-Ovaj PRD je ulaz za Sally (UX), Winstona (arhitektura) i kasnije za Johnove epike i priče. Napisan je iz Aleksandrovog razgovora sa Grokom (`docs/00-izvor/grok-razgovor.md`) i njegovih odluka (`docs/00-izvor/odluke-aleksandra.md`). Aplikacija je lična: jedan korisnik, jedan TV, bez prodaje. Zato nema tržišnih ni poslovnih odeljaka. Zahtevi su grupisani po funkcijama, sa globalno numerisanim FR-ovima. Pretpostavke su u tekstu označene sa `[PRETPOSTAVKA]` i skupljene u §9. Aleksandrovi odgovori od 2026-12-17 (#013–#015) su uneti; odluke su u `docs/00-izvor/odluke-aleksandra.md`. Tehnička rešenja ovde nisu; tehničke napomene za arhitektu su u `addendum.md`.
+Ovaj PRD je ulaz za Sally (UX), Winstona (arhitektura) i kasnije za Johnove epike i priče. Napisan je iz Aleksandrovog razgovora sa Grokom (`docs/00-izvor/grok-razgovor.md`) i njegovih odluka (`docs/00-izvor/odluke-aleksandra.md`). Aplikacija je lična: jedan korisnik, jedan TV, bez prodaje. Zato nema tržišnih ni poslovnih odeljaka. Zahtevi su grupisani po funkcijama, sa globalno numerisanim FR-ovima. Pretpostavke su u tekstu označene sa `[PRETPOSTAVKA]` i skupljene u §9. Aleksandrovi odgovori od 2026-12-17 (#013–#015, #030, #033) i rešena neslaganja Sally (#029) i Winstona (#047) su uneti; odluke su u `docs/00-izvor/odluke-aleksandra.md`. Tehnička rešenja ovde nisu; tehničke napomene za arhitektu su u `addendum.md`.
 
 ## 1. Vizija
 
@@ -30,7 +30,7 @@ Niko drugi. Nema naloga, više profila, drugih uređaja ni objave u prodavnici a
 
 ### 2.3 Ključna korisnička putovanja
 
-- **UJ-1. Aleksandar zna naslov.** Seda uveče, otvara TV Finder sa početnog ekrana TV-a, otkuca na tastaturi „Shogun“. Vidi naslov sa posterom i godinom, ulazi u detalje, vidi da je na Disney+ i da je ta aplikacija instalirana. Pritisne „Gledaj na Disney+“ i Disney+ se otvori na seriji. **Ivični slučaj:** ako za tu uslugu ne može da se otvori baš taj naslov, otvara se aplikacija na početnom ekranu, a TV Finder mu pre toga jasno kaže koji naslov da potraži.
+- **UJ-1. Aleksandar zna naslov.** Seda uveče, otvara TV Finder sa početnog ekrana TV-a, otkuca na tastaturi „Shogun“. Vidi naslov sa posterom i godinom, ulazi u detalje, vidi da je na Disney+ i da je ta aplikacija instalirana. Pritisne „Open Disney+“; TV Finder mu krupno pokaže naziv koji da potraži, pa se Disney+ otvori na svom početnom ekranu (u v1 Max i Disney+ ne otvaraju naslov direktno, #013, #047). Da je naslov na Netflixu, dugme bi bilo „Watch on Netflix“ i Netflix bi se, kad je to moguće, otvorio pravo na naslovu.
 - **UJ-2. Aleksandar zna samo raspoloženje.** Pritisne dugme za glas i kaže na srpskom „nešto kao Dark, ali kraće, može i film“. Vidi izgovoreni tekst kao upit. Dobije nekoliko predloga, uz svaki jednu rečenicu zašto. Izabere jedan, vidi platforme, pokrene gledanje kao u UJ-1.
 - **UJ-3. Naslov nije dostupan kod njega.** Naslov je u Srbiji samo na usluzi koju nema instaliranu, ili ga nema ni na jednoj. Aplikacija to jasno kaže i ne nudi dugme koje ne radi.
 
@@ -100,12 +100,13 @@ Aplikacija prepoznaje koje su od podržanih usluga instalirane na Aleksandrovom 
 - Na stvarnom Philips TV-u, za svaku podržanu uslugu, oznaka „instalirano“ odgovara stvarnom stanju.
 
 #### FR-8: Dugme za pokretanje
-Za svaku instaliranu uslugu na kojoj je naslov dostupan, ekran naslova nudi dugme „Gledaj na {usluga}“. Za uslugu koja nije instalirana prikazuje se da je naslov tamo, ali bez dugmeta. Ostvaruje UJ-1, UJ-3.
+Za svaku instaliranu uslugu na kojoj je naslov dostupan, ekran naslova nudi dugme „Watch on {Service}“ (ili „Open {Service}“ kad se usluga otvara na početku; tekstovi na ekranu su na engleskom, NFR-7). Za uslugu koja nije instalirana prikazuje se da je naslov tamo, ali bez dugmeta. Ostvaruje UJ-1, UJ-3.
 
 #### FR-9: Pokretanje na naslovu, sa sigurnim padom na početak
 Pritisak na dugme radi pokretanje na naslovu kad je to za tu uslugu moguće. Kad nije, radi pokretanje na početku, a TV Finder pre toga prikaže naziv naslova koji treba potražiti u toj aplikaciji.
 - Dugme nikad ne završava greškom ni praznim ekranom: najlošiji ishod je pokretanje na početku.
-- Za svaku podržanu uslugu zabeleženo je (i proverom na TV-u potvrđeno) da li radi pokretanje na naslovu ili samo na početku.
+- Za svaku podržanu uslugu zabeleženo je (i proverom na TV-u potvrđeno) da li pokretanje na naslovu uopšte može da radi. Za uslugu kod koje to zavisi i od naslova (u v1 Netflix), provera se radi na uzorku od najmanje pet naslova. Max i Disney+ su u v1 pokretanje na početku dok provera na TV-u ne pokaže drugačije (#047).
+- Ishod (na naslovu ili na početku) je poznat pre nego što se dugme prikaže, pa dugme i tekst uz njega odgovaraju onome što će se desiti.
 
 **Napomena:** TMDB kaže na kojoj usluzi je naslov, ali ne daje identifikator naslova unutar te usluge. Kako se do pokretanja na naslovu dolazi, odlučuje Winston; PRD traži samo ishod iz FR-9.
 
@@ -117,9 +118,20 @@ Prva verzija podržava tačno tri usluge koje Aleksandar ima: Netflix, Max i Dis
 #### FR-11: Ključeve unosi samo Aleksandar
 TMDB i Anthropic ključ unosi Aleksandar. Ključ nije u izvornom kodu, nije u git-u i ne može se pročitati iz APK-a koji neko drugi dobije. Mesto i način čuvanja bira Winston.
 - Pretraga celog repozitorijuma (uključujući istoriju) ne nalazi nijedan ključ.
+- Unos ključa ne traži kucanje pedesetak znakova D-padom; ključ se može zalepiti (na primer sa telefona) ili uneti sa laptopa.
+- Ekran nikad ne prikazuje ceo ključ.
+
+**Prihvaćen preostali rizik (#047):** ključ je čitljiv samo onome ko ima fizički, adb ili root pristup baš tom TV-u. Za lični uređaj to je prihvatljivo. Ublaženje van aplikacije: poseban Anthropic workspace sa mesečnim spend limitom, koji podešava Aleksandar (preporuka, prenosi Boby).
 
 #### FR-12: Jasna poruka kad ključ nedostaje
 Kad ključ nije unet ili ne radi, aplikacija kaže koji ključ i šta da se uradi, umesto da se sruši.
+
+#### FR-14: Mesečni limit za Claude u Settings
+Aleksandar može u Settings aplikacije da podesi mesečni limit potrošnje za Claude i vidi koliko je potrošeno ovog meseca (#030).
+- Podrazumevani limit je 5 USD; može se isključiti (Off) ili podesiti od 1 do 50 USD.
+- Potrošnja se računa iz stvarne potrošnje koju API prijavi, ne iz procene.
+- Kad je limit dostignut ili isključen, preporuke staju do prvog dana sledećeg meseca (ili do promene limita), a pretraga po naslovu radi dalje (FR-2), uz jednu rečenicu objašnjenja.
+- Izbor Claude modela je podešavanje koje Aleksandar bira posle malog testa; nije deo ovog zahteva.
 
 ## 5. Šta ovo nije
 - Nije proizvod: nema korisničkih naloga, prodaje, reklama, analitike ni objave na Google Play.
@@ -134,7 +146,7 @@ Kad ključ nije unet ili ne radi, aplikacija kaže koji ključ i šta da se urad
 - Preporuke sa razlogom, samo stvarni naslovi (FR-3, FR-4).
 - Detalji i usluge za RS (FR-5, FR-6).
 - Prepoznavanje instaliranih usluga i pokretanje za Netflix, Max i Disney+, sa padom na početni ekran (FR-7 do FR-10).
-- Ključevi van koda (FR-11, FR-12).
+- Ključevi van koda (FR-11, FR-12) i Settings sa mesečnim limitom (FR-14).
 - Upravljanje samo daljinskim (vidi §7).
 
 ### 6.2 Kasnije, ne u v1
@@ -147,35 +159,36 @@ Kad ključ nije unet ili ne radi, aplikacija kaže koji ključ i šta da se urad
 ## 7. Zahtevi koji važe za celu aplikaciju
 
 - **NFR-1 TV i daljinski:** Sve se radi D-pad daljinskim (strelice, OK, nazad) i dugmetom/mikrofonom za glas, bez miša i dodira. Tekst je čitljiv sa kauča (oko 3 m). Detalje razrađuje Sally.
-- **NFR-2 Brzina:** Rezultati pretrage za naslov stižu za oko 3 s, preporuke za oko 8 s; dok traje, vidi se da se radi. `[PRETPOSTAVKA: granice su orijentacione, potvrđuje ih test na TV-u]`
+- **NFR-2 Brzina:** Prvi rezultati pretrage po naslovu (direktno iz TMDB-a) stižu za oko 3 s; Claude ih posle dopunjuje. Preporuke stižu za oko 8 s. Ako Claude ne odgovori u roku koji odredi arhitektura, aplikacija prelazi na pretragu po naslovu (FR-2). Dok traje, vidi se da se radi. Granica od 3 s ne važi za odgovor Claudea (#047). `[PRETPOSTAVKA: granice su orijentacione, potvrđuje ih merenje na TV-u]`
 - **NFR-3 Otpornost:** Bez interneta ili kad TMDB ne odgovori, aplikacija kaže šta nije u redu i ne ruši se.
-- **NFR-4 Trošak:** Potrošnja Claude API-ja ostaje mala za ličnu upotrebu i ima gornju granicu koju Aleksandar može da postavi. `[PRETPOSTAVKA: mesečni limit određuje Aleksandar; predlog do 5 USD]`
+- **NFR-4 Trošak:** Potrošnja Claude API-ja ima mesečnu granicu koju Aleksandar podešava u Settings, podrazumevano 5 USD (#030, FR-14). Nijedan poziv, ni probni, ne sme da pređe granicu. Model je podešavanje, podrazumevano Haiku 5.5 (#055): sa 5 USD to je nekoliko hiljada upita mesečno; sa Opus 5.5 oko 200 (#047, #059).
 - **NFR-5 Uslovi TMDB-a:** Upotreba je nekomercijalna; aplikacija poštuje TMDB uslove, uključujući navođenje izvora podataka.
 - **NFR-6 Instalacija:** Aplikacija se instalira direktno na njegov TV (bez prodavnice) i radi na Android verziji tog TV-a. `[PRETPOSTAVKA: TV ima Android TV 11 ili noviji; Boby proverava model i verziju]`
+- **NFR-7 Jezik:** Interfejs je na engleskom (#033), uključujući razloge preporuka. Upiti su dvojezični: glas na srpskom, tastatura uglavnom na engleskom.
 
-## 8. Otvorena pitanja
+## 8. Otvorena pitanja i rizici
 
-Odgovoreno 2026-12-17: otvaranje na početnom ekranu je prihvatljivo (#013); usluge su Netflix, Max, Disney+ (#014); unos glasom na srpskom i tastaturom uglavnom na engleskom (#015). Preostala pitanja ne blokiraju UX ni arhitekturu; do odgovora važe pretpostavke iz §9.
+Odgovoreno 2026-12-17: otvaranje na početnom ekranu je prihvatljivo (#013); usluge su Netflix, Max, Disney+ (#014); unos glasom na srpskom i tastaturom uglavnom na engleskom (#015); limit u Settings, podrazumevano 5 USD (#030); interfejs na engleskom (#033). Preostalo ne blokira priče; do odgovora važe pretpostavke iz §9.
 
-1. Mesečni limit za Claude API (NFR-4) — postavljeno Aleksandru.
-2. Jezik interfejsa: srpski ili engleski — postavljeno Aleksandru.
-3. Da li je region za dostupnost RS (FR-6).
-4. Tačan model Philips TV-a i verzija Androida (NFR-6) — proverava Boby.
-5. Da li prikazivati iznajmljivanje i kupovinu, ili samo pretplatu (FR-6).
+1. Da li je region za dostupnost RS (FR-6).
+2. Tačan model Philips TV-a i verzija Androida (NFR-6) — proverava Boby (provera T1).
+3. Da li prikazivati iznajmljivanje i kupovinu, ili samo pretplatu (FR-6).
+4. Izbor Claude modela — odlučeno: podrazumevano Haiku 5.5 (Aleksandar #055), Opus 5.5 ostaje izbor u podešavanjima; slepi test na 20 upita potvrđuje izbor kad aplikacija proradi (#056).
+
+**Rizik R-1, srpski govor (FR-13, #047):** nije provereno da prepoznavanje govora na Philips TV-u radi za srpski. Prvo se proverava na TV-u (dijagnostika, pre priča za glas). Ako ne radi, glas se ne izbacuje tiho: John to iznosi Aleksandru kao odluku, a do tada važe tastatura i glasovno kucanje na telefonu.
 
 ## 9. Pretpostavke
 
-- §4.2 FR-3 — 3 do 10 preporuka po upitu.
+- §4.2 FR-3 — 3 do 10 preporuka po upitu (UX bira 3 do 6).
 - §4.3 FR-6 — region dostupnosti je RS; prikazuju se pretplata, iznajmljivanje i kupovina, pretplata prva.
 - §7 NFR-2 — orijentacione granice brzine 3 s / 8 s.
-- §7 NFR-4 — mesečni limit za Claude do 5 USD.
 - §7 NFR-6 — TV ima Android TV 11 ili noviji.
-- Interfejs je na srpskom (latinica).
 - Jedan uređaj, bez naloga, bez sinhronizacije, instalacija direktno na TV.
 
 ## 10. Kako znamo da radi
 
 Uspeh za ličnu aplikaciju: posle dve nedelje Aleksandar uveče prvo otvara TV Finder, a ne aplikacije usluga jednu po jednu.
-- **SM-1:** Od otvaranja TV Findera do pokrenute aplikacije usluge za poznati naslov: najviše oko 30 sekundi i desetak pritisaka daljinskog. Proverava FR-1, FR-13, FR-8, FR-9.
-- **SM-2:** Za svaku podržanu uslugu zna se i proverom na TV-u potvrđeno je da li radi pokretanje na naslovu. Proverava FR-9, FR-10.
+- **SM-1 (glas):** Od otvaranja TV Findera do pokrenute aplikacije usluge za poznati naslov izgovoren glasom: najviše desetak pritisaka daljinskog i oko 30 sekundi. Proverava FR-13, FR-8, FR-9.
+- **SM-1b (tastatura):** Isto, kucanjem na ekranskoj tastaturi: oko 45 sekundi; broj pritisaka se ne meri, jer kucanje D-padom košta tri do četiri pritiska po slovu (#029). Proverava FR-1, FR-8, FR-9.
+- **SM-2:** Po usluzi i za uzorak od najmanje pet naslova zna se i proverom na TV-u potvrđeno je da li radi pokretanje na naslovu (#047). Proverava FR-9, FR-10.
 - **SM-C1 (ne optimizovati):** broj preporuka i dužina razloga. Više teksta na TV-u je gore, ne bolje; protivteža za FR-3.

@@ -12,6 +12,7 @@
 | 2026-12-17 | Kako unosi upit i na kom jeziku? | Glasom na srpskom, i tastaturom, uglavnom na engleskom. Glas ulazi u prvu verziju. (#015, odgovor na #007; tumačenje Boby #016 i John) |
 | 2026-12-17 | Mesečni limit za Claude (#018) | Podešava se u Settings aplikacije, podrazumevano 5 USD (#030). |
 | 2026-12-17 | Jezik interfejsa (#019) | Engleski. |
+| 2026-12-17 | Model za Claude | Haiku 5.5 kao podrazumevani („najverovatnije“, #055); potvrda posle slepog testa na 20 upita. |
 
 ## Okruženje (proverio Boby 2026-12-17)
 - Laptop: Android SDK u `C:/dev/android-sdk` (platforme 34, 36, 37; build-tools 36 i 37; emulator; system image android-35), JDK 17, adb. Android Studio nije potreban za build iz komandne linije.
