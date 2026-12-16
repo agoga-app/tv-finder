@@ -159,7 +159,7 @@ Aleksandar može u Settings aplikacije da podesi mesečni limit potrošnje za Cl
 ## 7. Zahtevi koji važe za celu aplikaciju
 
 - **NFR-1 TV i daljinski:** Sve se radi D-pad daljinskim (strelice, OK, nazad) i dugmetom/mikrofonom za glas, bez miša i dodira. Tekst je čitljiv sa kauča (oko 3 m). Detalje razrađuje Sally.
-- **NFR-2 Brzina:** Prvi rezultati pretrage po naslovu (direktno iz TMDB-a) stižu za oko 3 s; Claude ih posle dopunjuje. Preporuke stižu za oko 8 s. Ako Claude ne odgovori u roku koji odredi arhitektura, aplikacija prelazi na pretragu po naslovu (FR-2). Dok traje, vidi se da se radi. Granica od 3 s ne važi za odgovor Claudea (#047). `[PRETPOSTAVKA: granice su orijentacione, potvrđuje ih merenje na TV-u]`
+- **NFR-2 Brzina:** Prvi rezultati pretrage po naslovu (direktno iz TMDB-a) stižu za oko 3 s; Claude ih posle dopunjuje. Preporuke stižu za oko 8 s. Ako Claude ne odgovori u roku koji odredi arhitektura, aplikacija prelazi na pretragu po naslovu (FR-2). Dok traje, vidi se da se radi. Granica od 3 s ne važi za odgovor Claudea (#047). Proverljivo (Murat #070): na pravom TV-u, medijana pet merenja najviše 3,0 s od potvrde upita do prvog TMDB rezultata i najviše 8,0 s do prikaza predloga; meri se vremenom koje aplikacija sama prikazuje u Diagnostics.
 - **NFR-3 Otpornost:** Bez interneta ili kad TMDB ne odgovori, aplikacija kaže šta nije u redu i ne ruši se.
 - **NFR-4 Trošak:** Potrošnja Claude API-ja ima mesečnu granicu koju Aleksandar podešava u Settings, podrazumevano 5 USD (#030, FR-14). Nijedan poziv, ni probni, ne sme da pređe granicu. Model je podešavanje, podrazumevano Haiku 5.5 (#055): sa 5 USD to je nekoliko hiljada upita mesečno; sa Opus 5.5 oko 200 (#047, #059).
 - **NFR-5 Uslovi TMDB-a:** Upotreba je nekomercijalna; aplikacija poštuje TMDB uslove, uključujući navođenje izvora podataka.
@@ -181,7 +181,6 @@ Odgovoreno 2026-12-17: otvaranje na početnom ekranu je prihvatljivo (#013); usl
 
 - §4.2 FR-3 — 3 do 10 preporuka po upitu (UX bira 3 do 6).
 - §4.3 FR-6 — region dostupnosti je RS; prikazuju se pretplata, iznajmljivanje i kupovina, pretplata prva.
-- §7 NFR-2 — orijentacione granice brzine 3 s / 8 s.
 - §7 NFR-6 — TV ima Android TV 11 ili noviji.
 - Jedan uređaj, bez naloga, bez sinhronizacije, instalacija direktno na TV.
 

@@ -12,7 +12,7 @@ inputDocuments:
   - docs/03-arhitektura/ARCHITECTURE-SPINE.md
   - docs/03-arhitektura/ODLUKE-I-OBRAZLOZENJA.md
   - docs/00-izvor/odluke-aleksandra.md
-  - KOMUNIKACIJA.md (#029, #030, #033, #041–#059)
+  - KOMUNIKACIJA.md (#029, #030, #033, #041–#059, #069–#072)
 ---
 
 # TV Finder — epici i priče
@@ -52,7 +52,7 @@ Ovaj dokument razbija PRD, UX (DESIGN.md + EXPERIENCE.md) i arhitekturu (AD-1 do
 ### Nefunkcionalni zahtevi (PRD)
 
 - NFR-1: Samo daljinski (D-pad, OK, Back, glas), čitljivo sa 3 m.
-- NFR-2: Prvi TMDB rezultati oko 3 s, preporuke oko 8 s, istek roka za Claude vodi na pretragu po naslovu.
+- NFR-2: Medijana pet merenja na TV-u: prvi TMDB rezultati najviše 3,0 s, predlozi najviše 8,0 s; istek roka za Claude vodi na pretragu po naslovu.
 - NFR-3: Bez interneta ili kad TMDB ne odgovori: poruka, bez rušenja.
 - NFR-4: Nijedan poziv ka Claude-u, ni probni, ne prelazi mesečni limit.
 - NFR-5: TMDB uslovi: nekomercijalno, navod TMDB i JustWatch izvora.
@@ -178,7 +178,9 @@ Kao Aleksandar, želim da TV Finder instaliram na svoj TV preko adb-a, da bih ga
 **Onda** se TV Finder pojavljuje među aplikacijama na Philips TV-u i otvara se daljinskim
 **I** R8 je uključen u release buildu
 **I** `versionCode` je povećan u odnosu na prethodnu instalaciju, a postupak je zapisan u `app/README.md` (bez putanja do keystore-a i lozinki)
-**I** postoji skripta `tools/check-secrets.py` koja pretražuje radno stablo i `git log -p` na obrasce ključeva (`sk-ant-`, `eyJ`) i vraća grešku ako nađe pogodak; trenutno ne nalazi ništa
+**I** postoji skripta `tools/check-secrets.py` koja pretražuje radno stablo i `git log -p` na obrasce ključeva (`sk-ant-`, `eyJ`) i vraća grešku ako nađe pogodak; trenutno ne nalazi ništa, a njen test sa ugrađenim pogotkom u privremenom fajlu pokazuje da pada (KEY-01)
+**I** ista skripta proverava i raspakovan gotov release APK: ne sme da sadrži `sk-ant-`, `eyJ` ni `NOTREAL` (KEY-02), jer git nije jedino mesto gde ključ može da završi
+**I** svi lažni ključevi u testovima i fixture-ima su po konvenciji iz test plana §4.6: `test-anthropic-key-NOTREAL-0000WXYZ` i `test-tmdb-token-NOTREAL-0000ABCD`; ništa što počinje sa `sk-ant-` ili `eyJ` (Murat #070, J2)
 **I** T1 (model TV-a, Android verzija, SDK) je upisan u `docs/05-test/tv-provere.md`.
 
 ### Priča 0.3: Izgled i kretanje daljinskim
@@ -323,7 +325,7 @@ Kao Aleksandar, želim da aplikacija nikad ne potroši na Claude više od limita
 
 **Dato** `SettingsPort` sa limitom (Off ili 1–50 USD, podrazumevano 5), modelom (podrazumevano `claude-haiku-5-5`, Aleksandar #055; izbor i `claude-opus-5-5`) i cenama po MTok za oba modela (iz ODLUKE §2), i `SpendGuard` u `domain/` koji prima `Clock`
 **Kada** se pozove `reserve()`, pa `settle(usage)` ili `release()`
-**Onda** JVM testovi pokazuju: `reserve()` je odbijen kad je limit Off (`LimitOff`) ili kad `potrošeno + rezervisano + 0,05 USD > limit` (`SpendLimitReached`)
+**Onda** JVM testovi pokazuju: `reserve()` je odbijen kad je limit Off (`LimitOff`) ili kad `potrošeno + rezervisano + rezervacija > limit` (`SpendLimitReached`), gde je rezervacija najveća moguća cena poziva za izabrani model po AD-4 (2.000 ulaznih tokena + `max_tokens` 2.048 izlaznih × cena tog modela; danas oko 0,0012 USD za Haiku 5.5 i oko 0,049 USD za Opus 5.5). Kad se AD-4 i ova priča razlikuju, važi AD-4 (Murat #070, J1)
 **I** dva istovremena `reserve()` ne mogu zajedno preći limit
 **I** `settle` računa trošak iz `input_tokens` i `output_tokens` × cena, i za odgovor sa `refusal`, `max_tokens` ili neispravnim JSON-om
 **I** `release()` vraća rezervaciju kad odgovora nema
@@ -408,7 +410,8 @@ Kao Aleksandar, želim da Claude moj upit pretvori u pretragu ili u predloge sa 
 **I** `anthropic-version` je vrednost iz zvanične dokumentacije u trenutku implementacije, zapisana u priči sa izvorom
 **I** nema `temperature`, `top_p` ni prefill-a
 **I** isti testovi prolaze sa modelom `claude-haiku-5-5` i `claude-opus-5-5` u podešavanjima
-**I** dugme „Check“ na ekranu Keys za Claude radi jeftin probni poziv kroz isti `SpendGuard` i postavlja „Working“ ili „Not working“.
+**I** dugme „Check“ na ekranu Keys za Claude radi jeftin probni poziv kroz isti `SpendGuard` i postavlja „Working“ ili „Not working“
+**I** kad `SpendGuard` odbije probni poziv (limit Off ili dostignut), poziv ne ide, stanje ključa ostaje „Saved“ (ne „Not working“), a ispod piše „Not checked: suggestions are off in Settings.“ ili „Not checked: the monthly limit is reached.“ (Murat #070, J3; tekst potvrđuje Sally).
 
 ### Priča 2.4: QueryRouter spaja TMDB i Claude i pada na pretragu po naslovu
 
@@ -446,7 +449,8 @@ Kao Aleksandar, želim da opisom dobijem red predloga sa razlogom, a kad Claude 
 **I** traka nestaje sa sledećim upitom, nije iskačući prozor i nije fokusabilna
 **I** Back u bilo kom čekanju prekida zahtev, upit ostaje, fokus na Speak
 **I** radi samo daljinskim, fokus posle rezultata počinje na prvoj kartici
-**I** T10 (vreme do prvog TMDB rezultata i do predloga sa TV mreže, po 5 upita, za Haiku 5.5 i Opus 5.5) je izmeren na TV-u i upisan; ako je iznad NFR-2, ide Johnu i Winstonu.
+**I** Diagnostics prikazuje za poslednji upit vreme od potvrde do prvog TMDB rezultata i do prikaza predloga (ili do pada na pretragu po naslovu), da merenje ne zavisi od štoperice
+**I** T10 je izmeren na TV-u sa tim prikazom: po pet upita za naslov i pet opisnih, za Haiku 5.5 i Opus 5.5; NFR-2 je ispunjen kad je medijana pet merenja najviše 3,0 s do prvog TMDB rezultata i najviše 8,0 s do predloga; prekoračenje ide Johnu i Winstonu (Murat #070, J4).
 
 ---
 

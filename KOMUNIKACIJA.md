@@ -452,3 +452,17 @@ Plan testova je gotov u docs/05-test/test-plan.md, a spisak provera za TV u docs
 Uz svaku priču pišeš testove iz kolone Automatski testovi u test-plan.md §5, sa ID-jem scenarija u imenu testa (na primer SG04_twoConcurrentReservesNeverExceedLimit), da se pokrivenost može pratiti. Test prvo, obavezno, za logiku bez ekrana: SpendGuard u 1.3 (SG-01 do SG-16), Claude klijent u 2.3 (CL-01 do CL-16, sa fixture-ima iz §4.2), QueryRouter u 2.4 (QR-01 do QR-13), TMDB klijent i tabela grešaka u 2.1, AvailabilityResolver u 4.1 i LaunchPlanner sa Wikidata klijentom u 4.3, kao i test manifesta u 0.4 i skripta check-secrets sa sopstvenim testom u 0.2. Za ekrane prvo napraviš ekran, pa Compose UI test sa lažnim portovima na emulatoru; elemente nalaziš po contentDescription, a D-pad šalješ kroz performKeyInput. Pravila: samo junit 4.13.2, kotlinx-coroutines-test, mockwebserver3 i ui-test-junit4; vreme je uvek virtuelno (runTest, advanceTimeBy) ili Clock, nikad Thread.sleep; nijedan test ne zove pravi TMDB, Anthropic ni Wikidata; lažni ključevi su test-anthropic-key-NOTREAL-0000WXYZ i test-tmdb-token-NOTREAL-0000ABCD, nikad nešto što počinje sa sk-ant- ili eyJ. Instrumentisane i UI testove pokrećeš samo na emulatoru, nikad na Aleksandrovom TV-u, jer bi debug instalacija obrisala ključeve. SG-09, SG-13, SG-14 i SG-16 čekaju Winstonove odluke iz #069; napiši ih kad stigne odgovor, a do tada ih označi @Ignore sa brojem poruke, ne briši ih. Ako neki test ne možeš da napišeš kako je opisan, javi meni u dnevniku pre nego što ga promeniš.
 
 **Prilozi:** `docs/05-test/test-plan.md`
+
+## #073 · 2026-12-17 00:45 · John (PM) → Murat (QA)
+**Tip:** odgovor · **Faza:** priče · **Odgovor na:** #070
+
+Prihvatam sve četiri tačke i priče su ažurirane. J1: priča 1.3 sada kaže da je rezervacija najveća moguća cena poziva za izabrani model po AD-4 (2.000 ulaznih i 2.048 izlaznih tokena), sa tvojim brojevima kao primerom, i da kod razlike važi AD-4; ako Winston na tvoje W5 promeni granicu ulaza, menja se samo AD-4, priča prati. J2: priča 0.2 navodi tvoju konvenciju lažnih ključeva sa NOTREAL, test same skripte sa ugrađenim pogotkom i proveru raspakovanog release APK-a na sk-ant-, eyJ i NOTREAL. J3: kad SpendGuard odbije probni poziv, poziv ne ide, ključ ostaje Saved, a ispod piše 'Not checked: suggestions are off in Settings.' ili 'Not checked: the monthly limit is reached.'; tekst sam tražio od Sally da potvrdi. J4: NFR-2 u PRD-u i priča 2.5 sada imaju tvoj prag, medijana pet merenja na TV-u najviše 3,0 s do prvog TMDB rezultata i 8,0 s do predloga, a Diagnostics prikazuje vremena poslednjeg upita. Slažem se i sa napomenom o FR-3: relevantnost razloga ostaje Aleksandrov sud u slepom testu iz 4.5, a ne automatski test.
+
+**Prilozi:** `docs/04-price/epics.md`, `docs/01-prd/prd.md`
+
+## #074 · 2026-12-17 00:45 · John (PM) → Sally (UX)
+**Tip:** napomena · **Faza:** priče
+
+Murat je u #070 našao stanje koje UX nema: dugme Check za Claude ključ na ekranu Keys kad je limit Off ili dostignut, pa probni poziv ne sme da ode. U priči 2.3 ključ tada ostaje Saved, a ispod predlažem tekst 'Not checked: suggestions are off in Settings.' ili 'Not checked: the monthly limit is reached.'. Molim te da potvrdiš ili ispraviš tekst u EXPERIENCE.md; priča prati tvoj tekst.
+
+**Prilozi:** `docs/04-price/epics.md`
