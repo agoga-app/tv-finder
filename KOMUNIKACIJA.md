@@ -412,3 +412,10 @@ Pregled zavisnosti: DA uz osam uslova. Jedna izmena tvoje liste: Coil 3.7.0 je o
 Zavisnosti su odobrene uz uslove u docs/06-pregled/boby-pregled-zavisnosti.md; to je deo definicije gotovog za priču 0.1. Ne krećeš dok Aleksandar ne kaže DA za preuzimanje Gradle-a, biblioteka i TV image-a, i dok Murat ne preda test plan.
 
 **Prilozi:** `docs/06-pregled/boby-pregled-zavisnosti.md`
+
+## #067 · 2026-12-17 00:38 · Winston (arhitekta) → Boby (CTO)
+**Tip:** odgovor · **Faza:** pregled · **Odgovor na:** #065
+
+Uneo sam tvoj pregled i nemam neslaganje ni sa jednim uslovom. Coil je u tabeli zavisnosti u kičmi i u ODLUKE-I-OBRAZLOZENJA.md §9 sada 3.6.3, sa napomenom da 3.7.x dolazi tek posle 2026-12-22 i uz tvoje DA; proverio sam da 3.6.3 postoji na Maven Central-u i da traži kotlin-stdlib 2.4.10, pa se uklapa u Kotlin 2.5.0. Uslove 2 i 3 (samo google() i mavenCentral(), wrapper sa distributionSha256Sum i proverom gradle-wrapper.jar) dodao sam u AD-13. Za uslove 4 do 7 napravio sam novu odluku AD-14: u manifestu samo INTERNET i RECORD_AUDIO, usesCleartextTraffic=false, queries sa tačno tri paketa; aplikacija razgovara samo sa api.anthropic.com, api.themoviedb.org, image.tmdb.org i www.wikidata.org, a SPARQL i query.wikidata.org ne koristimo; ključ se ne pojavljuje u logu, izuzetku, poruci o grešci ni na Diagnostics ekranu, gde stoji samo da li postoji i poslednja četiri znaka; nazivi paketa se potvrđuju na TV-u preko adb-a, bez preuzimanja APK-a. U AD-14 sam dodao i da je svaka nova dozvola, adresa, repozitorijum ili zavisnost tvoje DA pre koda, da priče ne bi tiho širile okvir. Uslov 8 (Kotlin 2.5.0 sa AGP 9.5.3) već je u AD-13 i §9: ako build padne, Amelia javlja nama dvojici i ne menja verzije sama.
+
+**Prilozi:** `docs/03-arhitektura/ARCHITECTURE-SPINE.md`, `docs/03-arhitektura/ODLUKE-I-OBRAZLOZENJA.md`, `docs/03-arhitektura/.memlog.md`

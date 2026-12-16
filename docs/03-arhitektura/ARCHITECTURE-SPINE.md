@@ -127,7 +127,13 @@ Strelica znači „zavisi od“. `domain` zavisi samo od Kotlin standardne bibli
 
 - **Binds:** NFR-6, FR-11, operativni okvir
 - **Prevents:** reinstalacija koja briše ključeve i potrošnju; ključ u backup-u; dva načina da aplikacija stigne na TV.
-- **Rule:** Na TV ide samo potpisan `release` build (R8 uključen), potpisan jednim lokalnim keystore-om van repozitorijuma; `debug` build samo za emulator. `android:allowBackup="false"`. `versionCode` se ručno povećava pri svakoj instalaciji na TV (`adb install -r`). Verzije zavisnosti postoje samo u `gradle/libs.versions.toml`. Kotlin plugini (`compose`, `serialization`) se pinuju na 2.5.0 u korenom `plugins {}` bloku; `org.jetbrains.kotlin.android` se ne primenjuje (AGP 9 ugrađeni Kotlin). Ekran `Diagnostics` je poslednji red u Settings i koristi iste portove kao ostatak aplikacije.
+- **Rule:** Na TV ide samo potpisan `release` build (R8 uključen), potpisan jednim lokalnim keystore-om van repozitorijuma; `debug` build samo za emulator. `android:allowBackup="false"`. `versionCode` se ručno povećava pri svakoj instalaciji na TV (`adb install -r`). Verzije zavisnosti postoje samo u `gradle/libs.versions.toml`. Repozitorijumi su samo `google()` i `mavenCentral()` (`gradlePluginPortal()` samo u `pluginManagement` ako zatreba); bez JitPack-a i drugih. `gradle-wrapper.properties` nosi `distributionSha256Sum` za Gradle 9.6.1 sa gradle.org, a `gradle-wrapper.jar` se proverava protiv zvaničnog checksuma. Kotlin plugini (`compose`, `serialization`) se pinuju na 2.5.0 u korenom `plugins {}` bloku; `org.jetbrains.kotlin.android` se ne primenjuje (AGP 9 ugrađeni Kotlin). Ekran `Diagnostics` je poslednji red u Settings i koristi iste portove kao ostatak aplikacije.
+
+### AD-14 — Bezbednosni okvir: dozvole, adrese, ključevi u logu
+
+- **Binds:** FR-11, NFR-6, Bobyjev pregled zavisnosti (#065, uslovi 2–7)
+- **Prevents:** tiho proširenje dozvola ili mrežnih adresa kroz neku priču; ključ u Logcat-u, poruci o grešci ili na Diagnostics ekranu.
+- **Rule:** Manifest traži samo `INTERNET` i `RECORD_AUDIO`; `<queries>` ima tačno tri paketa iz `ServiceCatalog`-a, bez `QUERY_ALL_PACKAGES`; `android:usesCleartextTraffic="false"`. Aplikacija razgovara samo sa `api.anthropic.com`, `api.themoviedb.org`, `image.tmdb.org` i `www.wikidata.org` (SPARQL i `query.wikidata.org` se ne koriste). Bazne adrese su konstante u `di/AppContainer` i u testovima se proverava da ih nema više. Nova dozvola, adresa, repozitorijum ili zavisnost traži Bobyjevo DA u dnevniku pre koda. Ključ se ne pojavljuje u logu, izuzetku, poruci o grešci ni na Diagnostics ekranu, koji prikazuje samo „postoji / ne postoji“ i poslednja 4 znaka (AD-1). Nazivi paketa u katalogu potvrđuju se na TV-u sa `adb shell pm list packages`; nijedan APK se ne preuzima sa apkmirror ili sličnih sajtova.
 
 ## Konvencije doslednosti
 
@@ -162,7 +168,7 @@ Strelica znači „zavisi od“. `domain` zavisi samo od Kotlin standardne bibli
 | kotlinx-coroutines-android | 1.11.0 |
 | kotlinx-serialization-json | 1.13.0 |
 | com.squareup.okhttp3:okhttp | 5.5.1 |
-| io.coil-kt.coil3: coil-compose, coil-network-okhttp | 3.7.0 |
+| io.coil-kt.coil3: coil-compose, coil-network-okhttp | 3.6.3 (3.7.x tek posle 2026-12-22 i uz Bobyjevo DA, #065) |
 | Claude model (podešavanje) | podrazumevano `claude-haiku-5-5` (#055), izbor `claude-opus-5-5`; oba sa effort `low` |
 | Test: junit | 4.13.2 |
 | Test: kotlinx-coroutines-test | 1.11.0 |
@@ -249,7 +255,8 @@ tv-finder/
 | FR-13 glas | `platform/speech`, `ui/search` | AD-9 |
 | NFR-4 trošak, limit u Settings | `SpendGuard`, `data/settings`, `ui/settings` | AD-4 |
 | NFR-5 TMDB uslovi | `ui/title`, `ui/settings` | AD-5 |
-| NFR-6 instalacija | build, manifest | AD-13 |
+| NFR-6 instalacija | build, manifest | AD-13, AD-14 |
+| Bezbednost (Boby #065) | manifest, `di/AppContainer`, `data/keys` | AD-1, AD-14 |
 
 ## Odloženo
 

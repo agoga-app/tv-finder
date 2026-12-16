@@ -199,15 +199,17 @@ Sve verzije biblioteka proverene 2026-12-17 na Google Maven (`dl.google.com/andr
 | org.jetbrains.kotlinx:kotlinx-coroutines-android | 1.11.0 | Apache-2.0 | asinhronost | app |
 | org.jetbrains.kotlinx:kotlinx-serialization-json | 1.13.0 | Apache-2.0 | JSON za TMDB, Claude, Wikidata | app |
 | com.squareup.okhttp3:okhttp | 5.5.1 | Apache-2.0 | HTTP klijent | app |
-| io.coil-kt.coil3:coil-compose, coil-network-okhttp | 3.7.0 | Apache-2.0 | posteri iz TMDB-a, preko istog OkHttp-a | app |
+| io.coil-kt.coil3:coil-compose, coil-network-okhttp | 3.6.3 | Apache-2.0 | posteri iz TMDB-a, preko istog OkHttp-a; 3.7.0 (2026-12-08) odbijen po pravilu od dve nedelje (Boby #065) | app |
 | junit:junit | 4.13.2 | EPL-1.0 | JVM testovi | test |
 | org.jetbrains.kotlinx:kotlinx-coroutines-test | 1.11.0 | Apache-2.0 | testovi coroutines | test |
 | com.squareup.okhttp3:mockwebserver3 | 5.5.1 | Apache-2.0 | lažni TMDB/Claude/Wikidata server u testovima | test |
 | androidx.compose.ui:ui-test-junit4 | iz BOM-a | Apache-2.0 | Compose testovi na uređaju | androidTest |
 
+**Bobyjev pregled (#065, `docs/06-pregled/boby-pregled-zavisnosti.md`): DA uz uslove**, uneti u kičmu kao AD-13 i AD-14: Coil 3.6.3; samo `google()` i `mavenCentral()`; wrapper sa `distributionSha256Sum`; dozvole samo `INTERNET` i `RECORD_AUDIO`, bez cleartext saobraćaja; samo četiri adrese (`api.anthropic.com`, `api.themoviedb.org`, `image.tmdb.org`, `www.wikidata.org`); ključ se nikad ne loguje; nazivi paketa se potvrđuju na TV-u preko adb-a. Kotlin 2.5.0 i Compose BOM 2026.12.00 prolaze na granici (15 dana).
+
 Svesno izostavljeno (manje za pregled): Retrofit (za ~6 endpointa tanak omotač nad OkHttp-om je dovoljan), Hilt/Koin (ručno spajanje u `AppContainer`), navigation-compose, DataStore (dovoljni `SharedPreferences`), `androidx.security:security-crypto` (Jetpack ga je označio kao zastareo; Keystore se koristi direktno), Room (nema baze u v1), zvanični `com.anthropic:anthropic-java` 3.24.0 (Apache-2.0; README ne navodi Android, a uvodi Jackson, kotlin-reflect, jsonschema-generator i opentelemetry, oko 15 tranzitivnih zavisnosti i rizik sa R8 — za jedan endpoint ne isplati se).
 
-Napomena za build: AGP 9.5.3 nosi ugrađeni Kotlin (KGP 2.2.10, potvrđeno u POM-u). Kotlin 2.5.0 je nužan (Coil 3.7.0 traži kotlin-stdlib 2.5.0, kotlinx-serialization 1.13.0 traži 2.4.10). Pinuje se tako što se plugini `org.jetbrains.kotlin.plugin.compose` i `…plugin.serialization` deklarišu na 2.5.0 u korenom `plugins {}` bloku; `kotlin-android` se ne primenjuje (AGP 9 ugrađeni Kotlin, https://developer.android.com/build/migrate-to-built-in-kotlin). JetBrains navodi KGP 2.5.0 kao testiran sa AGP do 9.4.1 (https://kotlinlang.org/docs/gradle-configure-project.html), pa je AGP 9.5.3 van testiranog opsega: **rizik, potvrđuje Amelia u prvoj priči** (`gradlew buildEnvironment` + prazan build). Ako ne prođe, Amelia javlja Winstonu i Bobyju pre bilo kakve promene verzije.
+Napomena za build: AGP 9.5.3 nosi ugrađeni Kotlin (KGP 2.2.10, potvrđeno u POM-u). Kotlin 2.5.0 je nužan (kotlinx-serialization 1.13.0 traži kotlin-stdlib 2.4.10; Coil 3.7.0, koji je tražio 2.5.0, zamenjen je sa 3.6.3). Pinuje se tako što se plugini `org.jetbrains.kotlin.plugin.compose` i `…plugin.serialization` deklarišu na 2.5.0 u korenom `plugins {}` bloku; `kotlin-android` se ne primenjuje (AGP 9 ugrađeni Kotlin, https://developer.android.com/build/migrate-to-built-in-kotlin). JetBrains navodi KGP 2.5.0 kao testiran sa AGP do 9.4.1 (https://kotlinlang.org/docs/gradle-configure-project.html), pa je AGP 9.5.3 van testiranog opsega: **rizik, potvrđuje Amelia u prvoj priči** (`gradlew buildEnvironment` + prazan build). Ako ne prođe, Amelia javlja Winstonu i Bobyju pre bilo kakve promene verzije.
 
 ## 10. Struktura projekta
 
