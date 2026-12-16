@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>TV Finder — ključni ekrani (skica, Sally UX)</title>
+<style>
+  /* Platno 960x540 dp prikazano kao 960x540 px. Tokeni iz DESIGN.md. */
+  :root{
+    --bg:#0E1116; --surface:#1A1F27; --raised:#242B35; --focus-surface:#2E3744;
+    --ink:#F2F4F7; --ink2:#B4BCC8; --muted:#8A94A3; --accent:#FFC94D; --on-accent:#0E1116;
+    --warn:#FFB86B; --scrim:rgba(14,17,22,.9);
+  }
+  body{margin:0;padding:24px;background:#000;color:#ddd;font-family:Roboto,Arial,sans-serif}
+  h2{font-weight:500;font-size:16px;color:#aaa;margin:32px 0 8px}
+  .tv{position:relative;width:960px;height:540px;background:var(--bg);color:var(--ink);overflow:hidden;
+      box-sizing:border-box;padding:27px 48px;outline:1px dashed #333}
+  .bar{display:flex;align-items:center;gap:16px;height:64px;background:var(--surface);border-radius:10px;padding:0 12px}
+  .mic{width:48px;height:48px;border-radius:9999px;background:var(--raised);display:grid;place-items:center;font-size:20px}
+  .btn{height:48px;padding:0 20px;border-radius:10px;background:var(--raised);display:flex;align-items:center;font-size:16px;color:var(--ink2)}
+  .q{flex:1;font-size:26px;font-weight:600}
+  .q.empty{color:var(--muted);font-weight:400}
+  .gear{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;color:var(--ink2)}
+  .f{outline:3px solid var(--accent);transform:scale(1.06)}
+  .btn.f,.mic.f{background:var(--accent);color:var(--on-accent)}
+  .sec{display:flex;justify-content:space-between;align-items:center;margin:24px 0 12px;font-size:20px;font-weight:600}
+  .row{display:flex;gap:16px}
+  .card{width:130px}
+  .poster{width:130px;height:195px;border-radius:6px;background:linear-gradient(160deg,#3a4a5e,#1c2430);display:grid;place-items:center;
+          font-size:20px;font-weight:600;text-align:center;color:var(--ink2)}
+  .card .t{font-size:16px;font-weight:500;margin-top:8px;color:var(--ink2)}
+  .card .m{font-size:14px;color:var(--muted)}
+  .card.f .poster{outline:3px solid var(--accent)}
+  .card.f{outline:none}
+  .card.f .t{color:var(--ink)}
+  .reason{margin-top:14px;font-size:18px;color:var(--ink);max-width:760px}
+  .banner{background:var(--raised);border-radius:10px;padding:10px 16px;font-size:18px;margin-top:16px}
+  .banner b{color:var(--warn)}
+  .overlay{position:absolute;inset:0;background:var(--scrim);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center}
+  .display{font-size:34px;font-weight:700}
+  .body{font-size:18px;color:var(--ink2)}
+  .bigmic{width:96px;height:96px;border-radius:9999px;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;font-size:40px;
+          box-shadow:0 0 0 12px rgba(255,201,77,.15)}
+  .det{display:flex;gap:32px}
+  .det .poster{width:220px;height:330px}
+  .watch{display:flex;flex-direction:column;gap:12px;margin-top:20px;width:340px}
+  .wbtn{height:56px;border-radius:10px;background:var(--raised);display:flex;flex-direction:column;justify-content:center;padding:0 20px;font-size:20px;font-weight:600}
+  .wbtn small{font-size:16px;font-weight:500;color:var(--ink2)}
+  .wbtn.f{background:var(--accent);color:var(--on-accent)} .wbtn.f small{color:var(--on-accent)}
+  .lbl{font-size:18px;color:var(--ink2);margin-top:6px}
+</style>
+</head>
+<body>
+<p>Skica, ne dizajn piksel po piksel. Važe DESIGN.md i EXPERIENCE.md. Žuti okvir = fokus. Tekst na ekranu je na engleskom (#033).</p>
+
+<h2>E1 Search — prvo otvaranje (fokus na Speak)</h2>
+<div class="tv">
+  <div class="bar"><div class="mic f">🎤</div><div class="btn">Type</div><div class="q empty">Say or type what you want to watch</div><div class="gear">⚙</div></div>
+  <div class="body" style="margin-top:40px">Try: “Shogun” or “nešto kao Dark, ali kraće”</div>
+</div>
+
+<h2>S1 Listening</h2>
+<div class="tv">
+  <div class="bar"><div class="mic">🎤</div><div class="btn">Type</div><div class="q empty"></div><div class="gear">⚙</div></div>
+  <div class="overlay">
+    <div class="bigmic">🎤</div>
+    <div class="body">Listening…</div>
+    <div class="display">“nešto kao Dark, ali kraće, može i film”</div>
+    <div class="body" style="font-size:16px">Press Back to cancel</div>
+  </div>
+</div>
+
+<h2>E1 Suggestions (razlog samo ispod fokusirane kartice)</h2>
+<div class="tv">
+  <div class="bar"><div class="mic">🎤</div><div class="btn">Type</div><div class="q">“nešto kao Dark, ali kraće”</div><div class="gear">⚙</div></div>
+  <div class="sec"><span>Suggestions</span><span class="btn">Search as title</span></div>
+  <div class="row">
+    <div class="card f"><div class="poster">1899</div><div class="t">1899</div><div class="m">2022 · Series</div></div>
+    <div class="card"><div class="poster">Coherence</div><div class="t">Coherence</div><div class="m">2013 · Movie</div></div>
+    <div class="card"><div class="poster">Devs</div><div class="t">Devs</div><div class="m">2020 · Series</div></div>
+    <div class="card"><div class="poster">Primer</div><div class="t">Primer</div><div class="m">2004 · Movie</div></div>
+    <div class="card"><div class="poster">Travelers</div><div class="t">Travelers</div><div class="m">2016 · Series</div></div>
+  </div>
+  <div class="reason">“Same time-loop mystery, but only one season.”</div>
+</div>
+
+<h2>E1 Pad na pretragu po naslovu (Claude ne odgovara)</h2>
+<div class="tv">
+  <div class="bar"><div class="mic">🎤</div><div class="btn">Type</div><div class="q">“shogun”</div><div class="gear">⚙</div></div>
+  <div class="banner"><b>⚠</b> Suggestions aren’t working right now, so here are title matches.</div>
+  <div class="sec"><span>Titles</span></div>
+  <div class="row">
+    <div class="card f"><div class="poster">Shōgun</div><div class="t">Shōgun</div><div class="m">2024 · Series</div></div>
+    <div class="card"><div class="poster">Shōgun</div><div class="t">Shōgun</div><div class="m">1980 · Series</div></div>
+    <div class="card"><div class="poster">Shogun Assassin</div><div class="t">Shogun Assassin</div><div class="m">1980 · Movie</div></div>
+  </div>
+</div>
+
+<h2>E2 Title — dugmad samo za instalirane usluge</h2>
+<div class="tv">
+  <div class="det">
+    <div class="poster">Shōgun</div>
+    <div>
+      <div style="font-size:26px;font-weight:600">Shōgun</div>
+      <div class="lbl">2024 · Series · 2 seasons</div>
+      <div style="font-size:18px;margin-top:12px;max-width:540px;line-height:1.4">Japan, 1600. A shipwrecked English navigator is caught in a power struggle between rival lords. Overview is limited to three lines…</div>
+      <div class="watch">
+        <div class="wbtn f">Watch on Disney+</div>
+        <div class="wbtn" style="height:64px">Open Max<small>You’ll search for it in Max</small></div>
+      </div>
+      <div class="lbl" style="margin-top:16px">Also on: Netflix (not installed on this TV)</div>
+      <div class="lbl">Rent: Apple TV, Google Play</div>
+    </div>
+  </div>
+</div>
+
+<h2>E3 Search in app</h2>
+<div class="tv">
+  <div class="overlay">
+    <div class="body">Max opens on its home screen. Search there for:</div>
+    <div class="display" style="font-size:44px">SHŌGUN</div>
+    <div class="body">type: Shogun · 2024 · Series</div>
+    <div style="display:flex;gap:16px;margin-top:16px"><div class="btn f" style="font-size:20px;height:56px">Open Max</div><div class="btn">Back</div></div>
+  </div>
+</div>
+
+<h2>E4 Settings (fokus na limitu)</h2>
+<div class="tv">
+  <div style="font-size:26px;font-weight:600;margin-bottom:24px">Settings</div>
+  <div style="display:grid;grid-template-columns:300px 1fr;row-gap:14px;font-size:18px;align-items:center">
+    <div>Monthly Claude limit</div><div><span class="btn f" style="display:inline-flex;font-size:20px">◀&nbsp;&nbsp;$5&nbsp;&nbsp;▶</span></div>
+    <div class="lbl">Used this month</div><div>$1.20 of $5.00</div>
+    <div class="lbl">TMDB key</div><div>Working</div>
+    <div class="lbl">Claude key</div><div>Working</div>
+    <div class="lbl">Apps on this TV</div><div>Netflix ✓&nbsp;&nbsp; Max ✓&nbsp;&nbsp; Disney+ — not found</div>
+  </div>
+  <div class="btn" style="display:inline-flex;margin-top:24px">Check again</div>
+  <div style="position:absolute;left:48px;right:48px;bottom:27px;font-size:14px;color:var(--muted);display:flex;justify-content:space-between">
+    <span>[TMDB logo] This product uses the TMDB API but is not endorsed or certified by TMDB.</span><span>v1.0.0</span></div>
+</div>
+
+<h2>E2 Title — nije dostupno u Srbiji</h2>
+<div class="tv">
+  <div class="det">
+    <div class="poster">The Bear</div>
+    <div>
+      <div style="font-size:26px;font-weight:600">The Bear</div>
+      <div class="lbl">2022 · Series · 3 seasons</div>
+      <div style="font-size:20px;margin-top:28px">Not available in Serbia.</div>
+      <div class="watch"><div class="wbtn f" style="font-size:18px">Back to results</div></div>
+    </div>
+  </div>
+</div>
+</body>
+</html>
