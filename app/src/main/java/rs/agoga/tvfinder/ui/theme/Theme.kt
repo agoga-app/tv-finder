@@ -28,6 +28,10 @@ object AppColors {
     val inkMuted = Color(DesignTokens.Colors.INK_MUTED)
     val accent = Color(DesignTokens.Colors.ACCENT)
     val onAccent = Color(DesignTokens.Colors.ON_ACCENT)
+    val ok = Color(DesignTokens.Colors.OK)
+    val warn = Color(DesignTokens.Colors.WARN)
+    val error = Color(DesignTokens.Colors.ERROR)
+    val scrim = Color(DesignTokens.Colors.SCRIM)
     val transparent = Color.Transparent
     val showcasePosterTop = Color(DesignTokens.ShowcasePoster.TOP)
     val showcasePosterBottom = Color(DesignTokens.ShowcasePoster.BOTTOM)
@@ -99,6 +103,10 @@ object AppDimens {
     val buttonPrimaryMinWidth: Dp = DesignTokens.ButtonPrimary.MIN_WIDTH_DP.dp
     val buttonSecondaryHeight: Dp = DesignTokens.ButtonSecondary.HEIGHT_DP.dp
     val posterWidth: Dp = DesignTokens.PosterCard.WIDTH_DP.dp
+    val queryBarHeight: Dp = DesignTokens.QueryBar.HEIGHT_DP.dp
+    val s1: Dp = DesignTokens.Spacing.S1.dp
+    val detailPosterWidth: Dp = (DesignTokens.PosterCard.WIDTH_DP * 2).dp
+    val textFieldWidth: Dp = DesignTokens.QueryBar.FIELD_WIDTH_DP.dp
 }
 
 @Composable

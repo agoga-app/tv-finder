@@ -99,6 +99,12 @@ object DesignTokens {
         const val ASPECT = 2f / 3f
     }
 
+    /** `query-bar` iz DESIGN.md: visina 64 dp. Širina polja je izbor prototipa (Amelia-UI), nije u DESIGN.md. */
+    object QueryBar {
+        const val HEIGHT_DP = 64
+        const val FIELD_WIDTH_DP = 520
+    }
+
     /** Samo ekran za probu iz 0.3: lažni plakat (prelaz dve boje). Nije deo DESIGN.md; „plakat nosi boju“. */
     object ShowcasePoster {
         const val TOP = 0xFF2B5876

@@ -28,9 +28,11 @@ fun <K> FocusHost(
     grid: FocusGrid<K>,
     remembered: K?,
     modifier: Modifier = Modifier,
+    focusTarget: FocusTarget<K>? = null,
+    onArrow: (K, Direction) -> Boolean = { _, _ -> false },
     content: @Composable BoxScope.(requesterFor: (K) -> FocusRequester, focused: (K) -> Unit) -> Unit,
 ) {
-    val requesters = remember(grid) { mutableMapOf<K, FocusRequester>() }
+    val requesters = remember { mutableMapOf<K, FocusRequester>() }
     val requesterFor: (K) -> FocusRequester = { key -> requesters.getOrPut(key) { FocusRequester() } }
     var current by remember { mutableStateOf<K?>(null) }
     val splashActive = !LocalFocusEnabled.current
@@ -39,12 +41,21 @@ fun <K> FocusHost(
         InitialFocus.target(splashActive, remembered, grid)?.let { requesterFor(it).requestFocus() }
     }
 
+    // Prototip: ekran može da pomeri fokus kad stigne novo stanje (npr. rezultati posle Search, EXPERIENCE.md E1).
+    // Ključ je ceo FocusTarget, pa isti element može da se traži ponovo novim [FocusTarget.seq]. Ne pre kraja splasha.
+    LaunchedEffect(focusTarget, splashActive) {
+        val target = focusTarget?.key ?: return@LaunchedEffect
+        if (!splashActive && target in grid) requesterFor(target).requestFocus()
+    }
+
     Box(
         modifier = modifier.onPreviewKeyEvent { event ->
             val direction = Direction.fromKeyCode(event.nativeKeyEvent.keyCode) ?: return@onPreviewKeyEvent false
             val from = current ?: return@onPreviewKeyEvent true
             if (event.type == KeyEventType.KeyDown) {
-                val to = grid.move(from, direction)
+                if (onArrow(from, direction)) return@onPreviewKeyEvent true
+                // Mreža se menja sa stanjem ekrana; element koji je nestao vraća fokus na početni.
+                val to = if (from in grid) grid.move(from, direction) else grid.first
                 if (to != from) requesterFor(to).requestFocus()
             }
             true
@@ -53,3 +64,6 @@ fun <K> FocusHost(
         content(requesterFor) { key -> current = key }
     }
 }
+
+/** Zahtev ekrana da fokus pređe na [key]; [seq] razlikuje dva zahteva za isti element. */
+data class FocusTarget<K>(val key: K, val seq: Long = 0)

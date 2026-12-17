@@ -5,26 +5,37 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import rs.agoga.tvfinder.ui.pending.ServiceId
+import rs.agoga.tvfinder.ui.pending.TitleCard
 
-/** Ekrani aplikacije (AD-11). U 0.3 samo ekran za probu i drugi ekran na koji se sa njega ide. */
+/** Ekrani aplikacije (AD-11, EXPERIENCE.md). */
 sealed interface Screen {
-    /** Ekran za probu iz 0.3: dva dugmeta i dve kartice. */
-    data object Showcase : Screen
+    /** E1, koren. */
+    data object Search : Screen
 
-    /** Drugi ekran na steku; [item] je ključ elementa sa kog se došlo. */
-    data class ShowcaseDetail(val item: String) : Screen
+    /** E2; [card] je ono što je bilo na kartici, da se ekran otvori odmah (EXPERIENCE.md, Čekanje). */
+    data class Title(val card: TitleCard) : Screen
+
+    /** E3: usluga se otvara na početnom ekranu, Aleksandar vidi koji naziv da potraži. */
+    data class SearchInApp(val service: ServiceId, val title: String, val originalTitle: String?, val yearAndType: String) : Screen
+
+    /** E4. */
+    data object Settings : Screen
+
+    /** Unos ključeva (AD-1), ulaz iz Settings i iz poruke na E1. */
+    data object Keys : Screen
 }
 
-/** Ekran na steku i ključ elementa koji je na njemu poslednji imao fokus (UX-DR5). */
-data class BackStackEntry(val screen: Screen, val focusKey: String? = null)
+/** Ekran na steku, ključ elementa koji je na njemu poslednji imao fokus (UX-DR5) i [id] za njegov ViewModelStore. */
+data class BackStackEntry(val screen: Screen, val focusKey: String? = null, val id: Long = 0)
 
 /**
- * Navigacija stekom bez navigation biblioteke (AD-11). Stek nikad nije prazan: koren je
- * [Screen.Showcase] dok priča 2.2 ne uvede E1. Back skida jedan ekran; na korenu Back ne radi
- * ništa ovde i ide sistemu (izlaz bez dijaloga, UX-DR4).
+ * Navigacija stekom bez navigation biblioteke (AD-11). Stek nikad nije prazan: koren je E1 Search.
+ * [deps] su portovi za ViewModel-e ekrana (AppRoot ih predaje fabrikama). Back skida jedan ekran; na korenu Back ne radi ništa ovde i ide sistemu (izlaz bez dijaloga, UX-DR4).
  */
-class AppViewModel(root: Screen = Screen.Showcase) : ViewModel() {
+class AppViewModel(val deps: UiDeps, root: Screen = Screen.Search) : ViewModel() {
 
+    private var nextId = 1L
     private val _stack = MutableStateFlow(listOf(BackStackEntry(root)))
     val stack: StateFlow<List<BackStackEntry>> = _stack.asStateFlow()
 
@@ -39,7 +50,7 @@ class AppViewModel(root: Screen = Screen.Showcase) : ViewModel() {
 
     /** Otvara [screen]; ekran sa kog se ide pamti [fromFocus], da Back vrati fokus tačno tu. */
     fun navigate(screen: Screen, fromFocus: String) {
-        _stack.update { it.dropLast(1) + it.last().copy(focusKey = fromFocus) + BackStackEntry(screen) }
+        _stack.update { it.dropLast(1) + it.last().copy(focusKey = fromFocus) + BackStackEntry(screen, id = nextId++) }
     }
 
     /** Jedan korak nazad. Vraća false na korenu (tada Back pripada sistemu). */

@@ -1,0 +1,90 @@
+package rs.agoga.tvfinder.ui.keys
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.tv.material3.Text
+import rs.agoga.tvfinder.R
+import rs.agoga.tvfinder.ui.components.PrimaryButton
+import rs.agoga.tvfinder.ui.components.TextInput
+import rs.agoga.tvfinder.ui.focus.FocusGrid
+import rs.agoga.tvfinder.ui.focus.FocusHost
+import rs.agoga.tvfinder.ui.pending.ApiKey
+import rs.agoga.tvfinder.ui.pending.KeyState
+import rs.agoga.tvfinder.ui.pending.KeyStatus
+import rs.agoga.tvfinder.ui.theme.AppColors
+import rs.agoga.tvfinder.ui.theme.AppDimens
+import rs.agoga.tvfinder.ui.theme.AppType
+
+private const val TMDB = "tmdb"
+private const val ANTHROPIC = "anthropic"
+private const val SAVE = "save"
+private val KeysGrid = FocusGrid(listOf(listOf(TMDB), listOf(ANTHROPIC), listOf(SAVE)))
+
+/** Ekran Keys (AD-1). Polja kriju tekst; stanje pokazuje najviše poslednja 4 znaka. */
+@Composable
+fun KeysScreen(viewModel: KeysViewModel, rememberedFocus: String?, onFocusChanged: (String) -> Unit) {
+    val state by viewModel.state.collectAsState()
+    FocusHost(
+        grid = KeysGrid,
+        remembered = rememberedFocus,
+        modifier = Modifier.fillMaxSize().padding(horizontal = AppDimens.safeX, vertical = AppDimens.safeY),
+    ) { requesterFor, focused ->
+        val focus: (String) -> Unit = { key ->
+            focused(key)
+            onFocusChanged(key)
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(AppDimens.s5)) {
+            Text(text = stringResource(R.string.keys_title), style = AppType.headline, color = AppColors.inkPrimary)
+            Text(text = stringResource(R.string.keys_hint), style = AppType.body, color = AppColors.inkSecondary)
+            for ((which, key) in listOf(ApiKey.TMDB to TMDB, ApiKey.ANTHROPIC to ANTHROPIC)) {
+                val label = stringResource(if (which == ApiKey.TMDB) R.string.keys_tmdb else R.string.keys_anthropic)
+                Row(horizontalArrangement = Arrangement.spacedBy(AppDimens.s4), verticalAlignment = Alignment.CenterVertically) {
+                    Column(modifier = Modifier.width(AppDimens.textFieldWidth / 2)) {
+                        Text(text = label, style = AppType.body, color = AppColors.inkPrimary)
+                        KeyStateText(state.status[which])
+                    }
+                    TextInput(
+                        value = if (which == ApiKey.TMDB) state.tmdbInput else state.anthropicInput,
+                        onValueChange = { viewModel.onInput(which, it) },
+                        placeholder = stringResource(R.string.keys_field_placeholder),
+                        contentDescription = stringResource(R.string.keys_field_description, label),
+                        focusRequester = requesterFor(key),
+                        onFocused = { focus(key) },
+                        onSubmit = viewModel::save,
+                        secret = true,
+                        maxLength = KeysViewModel.MAX_KEY,
+                        style = AppType.body,
+                        modifier = Modifier.width(AppDimens.textFieldWidth),
+                    )
+                }
+            }
+            PrimaryButton(
+                text = stringResource(R.string.keys_save),
+                contentDescription = stringResource(R.string.keys_save),
+                focusRequester = requesterFor(SAVE),
+                onFocused = { focus(SAVE) },
+                onClick = viewModel::save,
+            )
+        }
+    }
+}
+
+@Composable
+private fun KeyStateText(status: KeyStatus?) {
+    val (text, color) = when (status?.state ?: KeyState.Missing) {
+        KeyState.Missing -> stringResource(R.string.keys_state_missing) to AppColors.warn
+        KeyState.Saved -> (status?.lastFour?.let { stringResource(R.string.keys_state_saved, it) } ?: stringResource(R.string.keys_state_saved_plain)) to AppColors.ok
+        KeyState.Rejected -> stringResource(R.string.keys_state_rejected) to AppColors.error
+    }
+    Text(text = text, style = AppType.label, color = color)
+}

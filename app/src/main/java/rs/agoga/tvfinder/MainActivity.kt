@@ -12,6 +12,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import rs.agoga.tvfinder.ui.AppRoot
 import rs.agoga.tvfinder.ui.AppViewModel
+import rs.agoga.tvfinder.ui.UiDeps
 import rs.agoga.tvfinder.ui.theme.TvFinderTheme
 
 /**
@@ -34,7 +35,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val restored = savedInstanceState != null
         splashActive = !restored
-        val appViewModel = ViewModelProvider(this, viewModelFactory { initializer { AppViewModel() } })[AppViewModel::class.java]
+        val appViewModel = ViewModelProvider(this, viewModelFactory { initializer { AppViewModel(uiDeps()) } })[AppViewModel::class.java]
         setContent {
             TvFinderTheme {
                 SplashHost(restored = restored, onSplashActive = { splashActive = it }) {
@@ -43,6 +44,9 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
+
+    /** Prototip: lažni portovi dok se ne spoji proto-data; posle spajanja ovde dolazi AppContainer. */
+    private fun uiDeps(): UiDeps = UiDeps.fake()
 
     // Odluka je u SplashTiming.dispatchKey (pod JVM testom): super se zove samo za taster koji se ne guta.
     // Back nije u skupu koji se guta, pa ga splash nikad ne zadržava.
