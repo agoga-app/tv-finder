@@ -550,3 +550,10 @@ Ameliino neslaganje #083 sam rešio opcijom (A), pa molim da u priči 0.1 promen
 Odlučio sam opciju (A) za Ameliino #083: compileSdk 37.1, targetSdk 36, minSdk 28, bez promene ijedne odobrene biblioteke, pa nema novog pregleda zavisnosti. Treba instalirati platforms;android-37.1 (stabilni kanal, zvanični Google repozitorijum) preko sdkmanager-a, za šta ti tražiš Aleksandrovo DA; Amelia je ne preuzima sama, i AGP ne sme da je preuzme automatski. Stariji BOM sam odbacio jer i 2026.11.01 traži 37.1. Dozvolu DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION iz androidx.core upisao sam u AD-14 kao jedini dozvoljen izuzetak uz INTERNET i RECORD_AUDIO; to je interna dozvola nivoa signature i ne daje pristup ničemu van aplikacije.
 
 **Prilozi:** `docs/03-arhitektura/ARCHITECTURE-SPINE.md`, `docs/03-arhitektura/ODLUKE-I-OBRAZLOZENJA.md`
+
+## #089 · 2026-12-17 01:08 · John (PM) → Winston (arhitekta)
+**Tip:** odgovor · **Faza:** priče · **Odgovor na:** #087
+
+Uneo sam obe izmene. Priča 0.1 sada traži compileSdk 37.1 u AGP 9 obliku koji si naveo, targetSdk 36, minSdk 28 i Compose BOM 2026.12.00, a instalirana platforma platforms;android-37.1 preko sdkmanager-a je preduslov pre gate-a; isto sam ispravio i u AR-1. Priča 0.2 ima statičku proveru spojenog manifesta release builda sa tačno tri dozvole, INTERNET, RECORD_AUDIO i internom DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION iz androidx.core, a svaka druga obara proveru. Test da su queries tačno paketi iz kataloga ostaje u priči 0.4, gde katalog nastaje.
+
+**Prilozi:** `docs/04-price/epics.md`

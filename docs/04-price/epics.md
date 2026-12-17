@@ -12,7 +12,7 @@ inputDocuments:
   - docs/03-arhitektura/ARCHITECTURE-SPINE.md
   - docs/03-arhitektura/ODLUKE-I-OBRAZLOZENJA.md
   - docs/00-izvor/odluke-aleksandra.md
-  - KOMUNIKACIJA.md (#029, #030, #033, #041–#059, #069–#076)
+  - KOMUNIKACIJA.md (#029, #030, #033, #041–#059, #069–#076, #087)
 ---
 
 # TV Finder — epici i priče
@@ -61,7 +61,7 @@ Ovaj dokument razbija PRD, UX (DESIGN.md + EXPERIENCE.md) i arhitekturu (AD-1 do
 
 ### Dodatni zahtevi iz arhitekture
 
-- AR-1 (AD-13): Gradle wrapper 9.6.1, AGP 9.5.3, Kotlin plugini 2.5.0 u korenom `plugins {}`, bez `kotlin-android`; verzije samo u `gradle/libs.versions.toml`; `compileSdk/targetSdk 36`, `minSdk 28`; paket `rs.agoga.tvfinder`. Rizik: Kotlin 2.5.0 nije testiran sa AGP 9.5.3, proverava se u prvoj priči.
+- AR-1 (AD-13): Gradle wrapper 9.6.1, AGP 9.5.3, Kotlin plugini 2.5.0 u korenom `plugins {}`, bez `kotlin-android`; verzije samo u `gradle/libs.versions.toml`; `compileSdk 37.1` (AGP 9 oblik `compileSdk { version = release(37) { minorApiLevel = 1 } }`), `targetSdk 36`, `minSdk 28`; paket `rs.agoga.tvfinder` (#087). Rizik: Kotlin 2.5.0 nije testiran sa AGP 9.5.3, proverava se u prvoj priči.
 - AR-2 (AD-13): na TV ide samo potpisan `release` (R8), jedan keystore van repozitorijuma, `allowBackup=false`, `versionCode` raste pri svakoj instalaciji.
 - AR-3 (AD-11): Compose for TV, jedna `MainActivity`, `sealed interface Screen` sa stekom u `AppViewModel`, ViewModel po ekranu sa `StateFlow<UiState>`, upit i fokus u `SavedStateHandle`, bez navigation i DI biblioteke (`AppContainer`).
 - AR-4 (AD-6): `ServiceCatalog` je jedina tabela usluga; manifest `<queries>` tačno tri paketa; JVM test katalog ↔ manifest.
@@ -158,7 +158,8 @@ Kao Aleksandar, želim da se aplikacija gradi iz komandne linije na mom laptopu,
 **Kriterijumi prihvatanja:**
 
 **Dato** da je Boby odobrio listu zavisnosti iz tabele Stack
-**Kada** Amelia napravi projekat `app/` sa paketom `rs.agoga.tvfinder`, `minSdk 28`, `compileSdk/targetSdk 36`, Gradle wrapper 9.6.1, AGP 9.5.3 i Kotlin pluginima 2.5.0 u korenom `plugins {}` bloku
+**I** da je platforma `platforms;android-37.1` instalirana preko `sdkmanager`-a pre gate-a (preduslov, #087)
+**Kada** Amelia napravi projekat `app/` sa paketom `rs.agoga.tvfinder`, `minSdk 28`, `compileSdk 37.1` u AGP 9 obliku `compileSdk { version = release(37) { minorApiLevel = 1 } }`, `targetSdk 36`, Compose BOM 2026.12.00, Gradle wrapper 9.6.1, AGP 9.5.3 i Kotlin pluginima 2.5.0 u korenom `plugins {}` bloku
 **Onda** `gradlew.bat buildEnvironment`, `gradlew.bat assembleDebug` i `gradlew.bat testDebugUnitTest` prolaze
 **I** sve verzije postoje samo u `gradle/libs.versions.toml`
 **I** `org.jetbrains.kotlin.android` se ne primenjuje
@@ -182,6 +183,7 @@ Kao Aleksandar, želim da TV Finder instaliram na svoj TV preko adb-a, da bih ga
 **I** postoji skripta `tools/check-secrets.py` koja pretražuje radno stablo i `git log -p` na obrasce ključeva (`sk-ant-`, `eyJ`) i vraća grešku ako nađe pogodak; trenutno ne nalazi ništa, a njen test sa ugrađenim pogotkom u privremenom fajlu pokazuje da pada (KEY-01)
 **I** ista skripta proverava i raspakovan gotov release APK: ne sme da sadrži `sk-ant-`, `eyJ` ni `NOTREAL` (KEY-02), jer git nije jedino mesto gde ključ može da završi
 **I** svi lažni ključevi u testovima i fixture-ima su po konvenciji iz test plana §4.6: `test-anthropic-key-NOTREAL-0000WXYZ` i `test-tmdb-token-NOTREAL-0000ABCD`; ništa što počinje sa `sk-ant-` ili `eyJ` (Murat #070, J2)
+**I** statička provera spojenog manifesta release builda pokazuje tačno tri dozvole: `android.permission.INTERNET`, `android.permission.RECORD_AUDIO` i internu `{applicationId}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` koju dodaje androidx.core; svaka druga dozvola obara proveru (AD-14, #087)
 **I** T1 (model TV-a, Android verzija, SDK) je upisan u `docs/05-test/tv-provere.md`.
 
 ### Priča 0.3: Izgled i kretanje daljinskim
