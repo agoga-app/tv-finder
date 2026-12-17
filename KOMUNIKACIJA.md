@@ -1209,3 +1209,13 @@ Na ekranu sa rezultatima pretrage gornji deo ekrana je isecen, to treba da se fi
 **Tip:** napomena · **Faza:** prototip TV
 
 TV test: dugme Max otvara Max na pocetnom ekranu (ocekivano po AD-7, ali zbunjuje - Aleksandar je dobio Harry Potter naslovnu). Proba preko adb: com.wbd.stream prima VIEW https://play.max.com/* (BeamActivity); https://play.max.com/search?q=Dune otvara Max na ekranu PRETRAGE (q se ne popunjava). Disney+ i Netflix nemaju SEARCH nameru. Amelia dobila zadatak: Max -> search link umesto home; probati title link preko Wikidata HBO Max ID.
+
+## #202 · 2026-12-17 19:53 · Aleksandar → Boby
+**Tip:** odluka · **Faza:** prototip TV
+
+Treba da filtrira da prikazuje samo sto je available u zemlji u kojoj se nalazis; to bi mogla app da zna preko IP, da se ne upisuje u settings.
+
+## #203 · 2026-12-17 19:53 · Boby → Amelia, Winston
+**Tip:** odluka · **Faza:** prototip TV · **Odgovor na:** #202
+
+Zemlja se odredjuje automatski, ali bez IP geolokacije: to bi trazilo novi host (geo-IP servis treceg lica) i slalo bi korisnikov IP tamo - za javnu aplikaciju lose. Umesto toga vremenska zona TV-a: ICU TimeZone.getRegion (Aleksandrov TV: Europe/Belgrade -> RS, provereno adb-om; jezik TV-a je en-GB pa Locale.country ne valja), pa Locale, pa RS. Settings je prikazuje samo za citanje. Rezultati: samo naslovi koji se strimuju u toj zemlji, uz dugme 'Show all results'. Bez novog hosta i dozvole.
