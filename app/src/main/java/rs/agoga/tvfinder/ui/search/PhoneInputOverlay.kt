@@ -27,6 +27,7 @@ import androidx.tv.material3.Text
 import rs.agoga.tvfinder.R
 import rs.agoga.tvfinder.ui.components.PrimaryButton
 import rs.agoga.tvfinder.ui.components.QrImage
+import rs.agoga.tvfinder.ui.components.QrPicture
 import rs.agoga.tvfinder.ui.focus.FocusGrid
 import rs.agoga.tvfinder.ui.focus.FocusHost
 import rs.agoga.tvfinder.ui.theme.AppColors
@@ -59,12 +60,13 @@ fun PhoneInputOverlay(phone: PhoneInputUi, onClose: () -> Unit) {
             modifier = Modifier.fillMaxSize(),
         ) {
             if (phone is PhoneInputUi.Showing) {
-                val code = remember(phone.url) { QrCode.encodeText(phone.url) }
+                // N7: QR se pravi jednom po adresi i ne crta ponovo na svaki tik odbrojavanja (QrPicture je @Immutable).
+                val picture = remember(phone.url) { QrPicture(QrCode.encodeText(phone.url)) }
                 Box(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier.size(AppDimens.qrCard).background(AppColors.qrLight, RoundedCornerShape(AppDimens.roundedXl)),
                 ) {
-                    QrImage(code = code, contentDescription = stringResource(R.string.phone_qr_description), modifier = Modifier.size(AppDimens.qrSize))
+                    QrImage(picture = picture, contentDescription = stringResource(R.string.phone_qr_description), modifier = Modifier.size(AppDimens.qrSize))
                 }
             }
             Column(verticalArrangement = Arrangement.spacedBy(AppDimens.s4)) {

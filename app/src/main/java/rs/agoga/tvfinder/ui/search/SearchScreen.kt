@@ -4,7 +4,9 @@ import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.BringIntoViewSpec
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -134,6 +136,20 @@ fun searchRedirect(state: SearchUiState, from: String, direction: Direction): St
     return if (rows.getOrNull(queryRow + 1)?.contains(from) == true) SearchFocus.QUERY else null
 }
 
+/**
+ * N7 (pregled 5.1): redovi kartica su LazyRow, pa kartica van ekrana nije komponovana i fokus ne može na nju.
+ * Gore/dole u red kartica zato ide na najbližu karticu koja se u tom redu VIDI ([visible] su indeksi potpuno vidljivih,
+ * null ako red još nije izmeren). Čist Kotlin, pod JVM testom.
+ */
+fun clampToVisible(rail: List<String>, wanted: String, visible: IntRange?): String {
+    val i = rail.indexOf(wanted)
+    if (i < 0 || visible == null || visible.isEmpty()) return wanted
+    return rail[i.coerceIn(visible.first, visible.last.coerceAtMost(rail.lastIndex))]
+}
+
+/** Početni indeks reda: zapamćena kartica (povratak sa E2) mora biti komponovana da bi dobila fokus. */
+fun initialRailIndex(rail: List<String>, remembered: String?): Int = rail.indexOf(remembered).coerceAtLeast(0)
+
 /** Back na E1 (#200): ako ima rezultata (ili poruke) i fokus nije u polju upita, prvi Back vraća fokus u polje. */
 fun searchConsumesBack(state: SearchUiState, focusedKey: String?): Boolean =
     focusedKey != SearchFocus.QUERY && state.phase !is SearchPhase.Idle && state.phase !is SearchPhase.Loading
@@ -210,13 +226,16 @@ fun SearchScreen(
     }
 
     val results = state.phase as? SearchPhase.Results
+    val rails = rememberRails(results, state.resultsSeq, rememberedFocus)
     Box(modifier = Modifier.fillMaxSize()) {
         if (results != null) SearchBackdrop(results, panelKey)
         FocusHost(
             grid = grid,
             remembered = rememberedFocus,
             focusTarget = target,
-            redirect = { from, direction -> searchRedirect(state, from, direction) },
+            redirect = { from, direction ->
+                searchRedirect(state, from, direction) ?: rails.redirect(grid, from, direction)
+            },
             modifier = Modifier.fillMaxSize().padding(top = AppDimens.safeY),
         ) { requesterFor, focused ->
             val focus: (String) -> Unit = { key ->
@@ -249,7 +268,7 @@ fun SearchScreen(
                 if (results != null) {
                     TitlePanel(results, panelKey, state.installed, country)
                     Column(modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll)) {
-                        Rails(results, state, viewModel, country, requesterFor, focus, onOpenTitle)
+                        Rails(results, state, viewModel, country, rails, requesterFor, focus, onOpenTitle)
                     }
                 } else {
                     Column(
@@ -376,17 +395,17 @@ private fun ColumnScope.Rails(
     state: SearchUiState,
     viewModel: SearchViewModel,
     country: String,
+    rails: RailStates,
     requesterFor: (String) -> FocusRequester,
     focus: (String) -> Unit,
     onOpenTitle: (TitleCard, String) -> Unit,
 ) {
     results.notice?.let { NoticeBanner(text = noticeText(it), modifier = Modifier.padding(horizontal = AppDimens.safeX, vertical = AppDimens.s2)) }
     if (results.suggestions.isNotEmpty()) {
-        RailBlock(stringResource(R.string.search_suggestions_header), null) {
-            results.suggestions.forEach { s ->
-                val key = cardKey(SearchFocus.SUGGESTION, s.card)
-                ResultCard(s.card, stringResource(R.string.search_suggestion_description, cardDescription(s.card), s.reason), key, results, state.installed, country, requesterFor, focus, onOpenTitle)
-            }
+        RailBlock(stringResource(R.string.search_suggestions_header), null, rails.suggestionKeys, rails.suggestions) { i ->
+            val s = results.suggestions[i]
+            val key = rails.suggestionKeys[i]
+            ResultCard(s.card, stringResource(R.string.search_suggestion_description, cardDescription(s.card), s.reason), key, results, state.installed, country, requesterFor, focus, onOpenTitle)
         }
     } else if (results.claudePending) {
         Text(
@@ -397,10 +416,9 @@ private fun ColumnScope.Rails(
         )
     }
     if (results.titles.isNotEmpty()) {
-        RailBlock(stringResource(R.string.search_titles_header), stringResource(R.string.search_titles_count, results.titles.size)) {
-            results.titles.forEach { c ->
-                ResultCard(c, cardDescription(c), cardKey(SearchFocus.TITLE, c), results, state.installed, country, requesterFor, focus, onOpenTitle)
-            }
+        RailBlock(stringResource(R.string.search_titles_header), stringResource(R.string.search_titles_count, results.titles.size), rails.titleKeys, rails.titles) { i ->
+            val c = results.titles[i]
+            ResultCard(c, cardDescription(c), rails.titleKeys[i], results, state.installed, country, requesterFor, focus, onOpenTitle)
         }
     }
     if (results.hiddenCount > 0 && !state.showAll) {
@@ -414,8 +432,51 @@ private fun ColumnScope.Rails(
     }
 }
 
+/**
+ * Stanja dva reda kartica (N7). Novo stanje (na početak) za svaki nov skup rezultata ([resultsSeq]); pri prvom
+ * crtanju ekrana red počinje od zapamćene kartice, da povratak sa E2 ima komponovanu karticu za fokus.
+ */
+private class RailStates(
+    val suggestionKeys: List<String>,
+    val titleKeys: List<String>,
+    val suggestions: LazyListState,
+    val titles: LazyListState,
+) {
+    private fun visible(state: LazyListState): IntRange? {
+        val info = state.layoutInfo
+        val items = info.visibleItemsInfo
+        if (items.isEmpty()) return null
+        val full = items.filter { it.offset >= info.viewportStartOffset && it.offset + it.size <= info.viewportEndOffset }
+        val use = full.ifEmpty { items }
+        return use.first().index..use.last().index
+    }
+
+    /** Gore/dole u red kartica: na vidljivu karticu tog reda (vidi [clampToVisible]). */
+    fun redirect(grid: FocusGrid<String>, from: String, direction: Direction): String? {
+        if (direction != Direction.UP && direction != Direction.DOWN) return null
+        if (from !in grid) return null
+        val to = grid.move(from, direction)
+        return when (to) {
+            in suggestionKeys -> clampToVisible(suggestionKeys, to, visible(suggestions))
+            in titleKeys -> clampToVisible(titleKeys, to, visible(titles))
+            else -> null
+        }
+    }
+}
+
 @Composable
-private fun RailBlock(title: String, count: String?, cards: @Composable () -> Unit) {
+private fun rememberRails(results: SearchPhase.Results?, resultsSeq: Long, remembered: String?): RailStates {
+    val suggestionKeys = results?.suggestions.orEmpty().map { cardKey(SearchFocus.SUGGESTION, it.card) }
+    val titleKeys = results?.titles.orEmpty().map { cardKey(SearchFocus.TITLE, it) }
+    val firstSeq = remember { resultsSeq }
+    val restore = remembered.takeIf { resultsSeq == firstSeq }
+    val suggestions = remember(resultsSeq) { LazyListState(initialRailIndex(suggestionKeys, restore)) }
+    val titles = remember(resultsSeq) { LazyListState(initialRailIndex(titleKeys, restore)) }
+    return RailStates(suggestionKeys, titleKeys, suggestions, titles)
+}
+
+@Composable
+private fun RailBlock(title: String, count: String?, keys: List<String>, listState: LazyListState, card: @Composable (Int) -> Unit) {
     val requester = remember { BringIntoViewRequester() }
     val scope = rememberCoroutineScope()
     val padPx = with(LocalDensity.current) { AppDimens.safeX.toPx() }
@@ -434,15 +495,15 @@ private fun RailBlock(title: String, count: String?, cards: @Composable () -> Un
             Text(text = title, style = AppType.label, color = AppColors.inkPrimary)
             count?.let { Text(text = it, style = AppType.label, color = AppColors.inkMuted) }
         }
+        // N7: LazyRow komponuje i traži plakate samo za kartice koje se vide (i jednu koja viri), ne za svih ~26.
         CompositionLocalProvider(LocalBringIntoViewSpec provides spec) {
-            Row(
+            LazyRow(
+                state = listState,
                 horizontalArrangement = Arrangement.spacedBy(AppDimens.cardGap),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
-                    .padding(start = AppDimens.safeX, end = AppDimens.safeX, top = AppDimens.s4, bottom = AppDimens.safeY),
+                contentPadding = PaddingValues(start = AppDimens.safeX, end = AppDimens.safeX, top = AppDimens.s4, bottom = AppDimens.safeY),
+                modifier = Modifier.fillMaxWidth(),
             ) {
-                cards()
+                items(count = keys.size, key = { keys[it] }) { i -> card(i) }
             }
         }
     }

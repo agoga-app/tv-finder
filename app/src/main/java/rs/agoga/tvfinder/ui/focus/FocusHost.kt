@@ -40,14 +40,14 @@ fun <K> FocusHost(
     val splashActive = !LocalFocusEnabled.current
 
     LaunchedEffect(splashActive) {
-        InitialFocus.target(splashActive, remembered, grid)?.let { requesterFor(it).requestFocus() }
+        InitialFocus.target(splashActive, remembered, grid)?.let { requesterFor(it).tryFocus() }
     }
 
     // Prototip: ekran može da pomeri fokus kad stigne novo stanje (npr. rezultati posle Search, EXPERIENCE.md E1).
     // Ključ je ceo FocusTarget, pa isti element može da se traži ponovo novim [FocusTarget.seq]. Ne pre kraja splasha.
     LaunchedEffect(focusTarget, splashActive) {
         val target = focusTarget?.key ?: return@LaunchedEffect
-        if (!splashActive && target in grid) requesterFor(target).requestFocus()
+        if (!splashActive && target in grid) requesterFor(target).tryFocus()
     }
 
     Box(
@@ -59,13 +59,21 @@ fun <K> FocusHost(
                 // Mreža se menja sa stanjem ekrana; element koji je nestao vraća fokus na početni.
                 val to = redirect(from, direction)?.takeIf { it in grid }
                     ?: if (from in grid) grid.move(from, direction) else grid.first
-                if (to != from) requesterFor(to).requestFocus()
+                if (to != from) requesterFor(to).tryFocus()
             }
             true
         },
     ) {
         content(requesterFor) { key -> current = key }
     }
+}
+
+/**
+ * N7 (pregled 5.1): u LazyRow kartica van ekrana nije komponovana, pa njen FocusRequester nije vezan; zahtev tada
+ * ne sme da obori aplikaciju, fokus samo ostaje gde je.
+ */
+internal fun FocusRequester.tryFocus() {
+    runCatching { requestFocus() }
 }
 
 /** Zahtev ekrana da fokus pređe na [key]; [seq] razlikuje dva zahteva za isti element. */

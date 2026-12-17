@@ -94,4 +94,24 @@ class FocusOrderTest {
     fun story03_gridRejectsDuplicates() {
         FocusGrid(listOf(listOf("a"), listOf("a")))
     }
+
+    // ---- N7 (pregled 5.1): LazyRow redovi ----
+
+    @Test
+    fun n7_verticalMoveIntoALazyRailLandsOnAVisibleCard() {
+        val rail = (0 until 20).map { "t:$it" }
+        assertEquals("kolona 12 nije komponovana: najbliža vidljiva", "t:5", rs.agoga.tvfinder.ui.search.clampToVisible(rail, "t:12", 0..5))
+        assertEquals("t:8", rs.agoga.tvfinder.ui.search.clampToVisible(rail, "t:2", 8..13))
+        assertEquals("vidljiva ostaje", "t:3", rs.agoga.tvfinder.ui.search.clampToVisible(rail, "t:3", 0..5))
+        assertEquals("red još nije izmeren", "t:12", rs.agoga.tvfinder.ui.search.clampToVisible(rail, "t:12", null))
+        assertEquals("nije u redu", "query", rs.agoga.tvfinder.ui.search.clampToVisible(rail, "query", 0..5))
+    }
+
+    @Test
+    fun n7_railStartsAtTheRememberedCardSoBackFromTitleCanFocusIt() {
+        val rail = (0 until 20).map { "t:$it" }
+        assertEquals(14, rs.agoga.tvfinder.ui.search.initialRailIndex(rail, "t:14"))
+        assertEquals(0, rs.agoga.tvfinder.ui.search.initialRailIndex(rail, "query"))
+        assertEquals(0, rs.agoga.tvfinder.ui.search.initialRailIndex(rail, null))
+    }
 }
