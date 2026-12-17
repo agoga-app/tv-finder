@@ -112,3 +112,61 @@ Splash ima dva sloja. Sistemski ostaje da nema belog bleska pre prvog kadra; Com
 3. `mipmap-anydpi-v26/ic_launcher.xml` sa background (crna boja), foreground (PNG po gustinama) i monochrome; legacy `mipmap-*/ic_launcher.png` iz kvadrata.
 4. Splash prema odeljku „Splash“; podnožje Settings sa logom prema odeljku 3 (priča 1.4).
 5. Skripta za skicu je [mockups/brand/napravi_pregled.py](mockups/brand/napravi_pregled.py). Možeš je uzeti kao početak, ali ona pravi skicu, ne konačni resurs (font i gustine proveri sama).
+
+## Animirani splash (4.6)
+
+**Ko i zašto:** Sally, 2026-12-17. Aleksandar za pilot traži „seksi“ splash (#205); priča 4.6 se zato povlači napred (prototip/pilot, #187). Ovaj odeljak **zamenjuje izgled i vreme sloja 2** iz 0.1b. Sloj 1 (sistemski splash) ostaje bajt po bajt isti.
+
+**Ideja:** na čistoj crnoj tanka bela linija, kao pero, iscrta spartansku (korintsku) kacigu iz profila; ispod nje se ispiše AGOGA; preko slova jednom pređe zlatni odsjaj; kratko zastane; nestane u aplikaciju. Filmski, tiho, bez crtaćkog izgleda. Skica završnog kadra: [splash-4.6-zavrsni-kadar.png](mockups/brand/splash-4.6-zavrsni-kadar.png).
+
+### Izgled
+
+| Šta | Odluka |
+|---|---|
+| Pozadina | ceo ekran `#000000` (DNA: čista crna samo uz znak). |
+| Kaciga | korintska kaciga **iz profila, okrenuta udesno**: luk perjanice sa kosim vlasima, kupola, obrva iznad oka, bademasti otvor oka, štitnik za nos, obrazni štitnik do brade, urez kod uha, štitnik za vrat koji se širi nazad. Samo linije, bez ispune. Crta se u kodu kao vektorske putanje (Compose `Path`), ne kao slika. |
+| Veličina kacige | visina oko **40 % visine ekrana** (na 1080p oko 432 px), vodoravno centrirana. |
+| Linija | bela. Obris kacige **2 dp**; detalji (perjanica, oko, obrva, slepoočnica, obraz) **1,25 dp**; vlasi perjanice 1 dp sa providnošću 55 %. Okrugli krajevi i spojevi. |
+| Vrh pera | dok se linija crta, na njenom vrhu je mala meka bela tačka (sjaj oko 6 dp, providnost do 60 %), da se vidi da „pero“ crta. Nestaje kad se ta linija završi. |
+| Znak AGOGA | postojeći `splash_icon` (beli znak širine **150 dp**, isti kao sistemski splash), ispod kacige, razmak **28 dp**. Slova se **ne crtaju ponovo**: znak se otkriva maskom. Ceo par kaciga + znak je vertikalno centriran. |
+| Kamera | ceo par se tokom animacije neprimetno približi: razmera 0,96 → 1,00 (sporo, bez trzaja). |
+| Zlatni odsjaj | DNA ima zlato (`#BFA36D`, svetlije `#D5BF8A`), pa je dozvoljen **jedan** prolaz uske dijagonalne trake samo preko slova znaka (ne preko kacige, ne preko crne). Traka je providna → zlatna → providna. Zlatna se ovde ne meša sa žutim fokusom, jer splash nema fokus. Van splasha pravilo iz odeljka 3 važi: zlata u aplikaciji nema. |
+| Kraj | ceo sloj (crna, kaciga, znak) bledi 1 → 0, ispod je već iscrtan prvi ekran na `{colors.bg}` `#0E1116`. Nikad beo ni siv kadar. |
+
+### Vreme (ukupno 4,0 s, Aleksandrova odluka #206; meri se od prvog iscrtanog kadra, kao u 0.1b)
+
+| ms | Šta se dešava | Kriva |
+|---|---|---|
+| 0–100 | samo crna (preuzimanje od sistemskog splasha) | — |
+| 100–1500 | obris kacige se iscrtava | brzo pa sporo (FastOutSlowIn) |
+| 300–1600 | perjanica: unutrašnji i spoljni luk | brzo pa sporo |
+| 800–1750 | oko, obrva, slepoočnica, obraz | brzo pa sporo |
+| 1100–1900 | vlasi perjanice, jedna za drugom sleva nadesno | linearno po vlasi |
+| 1800–2800 | znak AGOGA se otkriva sleva nadesno, maska sa mekom ivicom (oko 25 % širine znaka) | sporo na kraju (LinearOutSlowIn) |
+| 2400–3100 | zlatni odsjaj prelazi preko slova | brzo pa sporo |
+| 0–3500 | približavanje 0,96 → 1,00 | brzo pa sporo |
+| 2800–3500 | mirno držanje celog kadra (0,7 s) | — |
+| 3500–4000 | nestajanje 1 → 0 u aplikaciju (0,5 s) | linearno |
+
+Crtanje kacige traje oko 1,8 s (100–1900), znak 1,0 s, držanje 0,7 s, nestajanje 0,5 s. Sva trajanja su imenovane konstante na jednom mestu (`SplashTiming.kt`); ako Aleksandar na TV-u traži drugačiji ritam, menjaju se samo brojevi tamo. Ukupno tačno **4000 ms**; OK ga uvek skraćuje.
+
+### Daljinski
+
+| Taster | Ponašanje |
+|---|---|
+| **OK** (DPAD_CENTER, ENTER, NUMPAD_ENTER, BUTTON_A) | **preskače**: splash se gasi na sledećem kadru, bez nestajanja, i odmah je tu prvi ekran. Taj pritisak (i njegovo otpuštanje i ponavljanja dok se drži) **ne stiže** do prvog ekrana, pa ništa ispod ne aktivira. Ovo menja pravilo iz 0.1b „OK ne preskače“: 4 s je dovoljno dugo da neko poželi da preskoči. |
+| D-pad (gore, dole, levo, desno i dijagonale) | guta se kao u 0.1b; ne preskače, ne pomera fokus. |
+| Back | kao u 0.1b: izlazi odmah, splash ne registruje svoj Back. |
+| Jačina zvuka, mediji | prolaze. |
+
+Fokus dobija prvi ekran tek kad splash nestane (kao u 0.1b).
+
+### Kad se prikazuje
+
+Nepromenjeno iz 0.1b: samo kad Activity nastane bez sačuvanog stanja (`savedInstanceState == null`). Ne pri povratku iz pozadine, posle promene konfiguracije ni posle ponovnog pravljenja iz sačuvanog stanja.
+
+### Pristupačnost
+
+Splash nije fokusabilan, nema teksta za čitač (`contentDescription = null`): ukras, ime aplikacije TalkBack već čita. Ako sistem ima isključene animacije, splash i dalje traje svoje vreme (koristi sat kadrova, ne sistemsku skalu animacija); preskače se sa OK.
+
+**Ne:** Lottie ili bilo koja nova biblioteka, zvuk, crtani stil, popunjena kaciga, teal, gradijent preko cele pozadine, više od jednog zlatnog odsjaja, tekst „Učitavanje“, ponovni splash pri vraćanju u aplikaciju.
