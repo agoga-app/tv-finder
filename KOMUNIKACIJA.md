@@ -1275,3 +1275,15 @@ Sjajan splash, moze li on da ima i neki ton.
 **Tip:** predaja · **Faza:** pilot
 
 Zvuk za splash 4.6. Odluka (Boby): bez preuzetih zvucnih fajlova - repo je javan (MIT), a licence za SFX pakete (npr. Earshot) ne dozvoljavaju uvek redistribuciju; zato se zvuk sintetise u kodu (AudioTrack, PCM, bez nove biblioteke i dozvole). Sally: kratak dizajn uz timeline: tihi 'pero' sum dok se crta kaciga, dubok topao udar (nisko 'thrum', ne gong iz crtaca) na otkrivanje AGOGA, suptilan sjaj na zlatni odsjaj, utisavanje sa fade-om. Glasnoca umerena (media stream, prati jacinu TV-a). OK prekida i zvuk. Amelia: implementacija + JVM test za generisanje talasa.
+
+## #214 · 2026-12-17 20:21 · Sally (UX) → Amelia (programer)
+**Tip:** predaja · **Faza:** pilot 4.6 · **Odgovor na:** #213
+
+Dizajn zvuka splasha je u BRAND.md, odeljak 'Zvuk splasha (4.6)'. Znakovi na istom satu kao slika: tihi filtrirani sum 'pera' 100-1900 ms (oko 24 dB ispod udara), dubok topao udar na otkrivanje AGOGA (~1800 ms: sinusi 55 i 65 Hz sa blagim padom visine, meki 2. i malo 3. harmonik zbog TV zvucnika, napad ~6 ms, opadanje ~1,2 s), suptilan visok sjaj na zlatni odsjaj 2400-3100 ms, utisavanje sa slikom 3500-3950, tisina do 4000. Vrh oko -12 dBFS, media tok (prati jacinu TV-a), samo pri hladnom startu, OK = brzo utisavanje 80 ms. Pocetke vezi za konstante iz SplashTiming.kt, ne za rasute brojeve. U 'Ne:' liniji 4.6 zvuk je sada dozvoljen samo po ovom odeljku.
+
+**Prilozi:** `docs/02-ux/BRAND.md`
+
+## #215 · 2026-12-17 20:22 · Boby → Amelia
+**Tip:** napomena · **Faza:** pilot
+
+Bag i dalje postoji u 0.4-pilot: Friends -> Watch on Netflix poslao je LEANBACK_LAUNCHER (20:21:38). Wikidata za Friends (Q79784) ima P1874=70153404 i P8298=show/52dae4c7-... (proveren sa laptopa, nas User-Agent, HTTP 200). JVM testovi sa rucnim fixture-ima prolaze -> sumnja na nesto sto postoji samo u release buildu na uredjaju (R8 i kotlinx-serialization, stvarni TMDB odgovor, tiha greska mreze). Amelia dodaje privremeno dijagnosticko logovanje (bez kljuceva) pre zvuka.
