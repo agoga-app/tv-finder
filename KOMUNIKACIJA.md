@@ -1526,3 +1526,10 @@ Bez TV-a danas (do 19.12): zavrsiti Epik 5 sto moze bez uredjaja (UI testovi na 
 **Tip:** odluka · **Faza:** prosirenja
 
 Za EON mozda moze i pretraga putem AI, pogotovo sto imamo 7 dana unazad, cime nam se broj dostupnih filmova drasticno povecava.
+
+## #259 · 2026-12-18 00:38 · Winston → Boby, John, Amelia
+**Tip:** predaja · **Faza:** prosirenja · **Odgovor na:** #257
+
+Istrazivanje za Prime Video, Apple TV i EON je u docs/03-arhitektura/prosirenje-usluga.md, uz dopunu za EON arhivu 7 dana (#258). Apple TV: link na naslov preko Wikidata P9751/P9586 (dobra pokrivenost, Severance i Ted Lasso provereni), ali JustWatch za RS ne navodi Apple TV, pa kljucem proveriti da li TMDB vraca 350 za RS; ako ne, usluga se po FR-10 nikad ne prikazuje. Prime Video: TMDB 9/119/2100 (RS naveden na JustWatch-u), za pocetak samo pocetni ekran; link app.primevideo.com/detail?gti= preko P14462 samo posle TV provere, pokrivenost je slaba (originali nemaju GTI) i izbor profila moze da ponisti link. EON: nema TMDB ni Wikidata, samo pocetni ekran, i ne moze kroz postojeci TMDB tok, sto je promena obima za Johna. EON arhiva: izvodljivo uz ogranicenja; EON uslovi od 1.4.2026 zabranjuju automatski pristup servisu, pa EPG samo iz javnog izvora sa dozvolom (TvProfil XMLTV je kandidat), uparivanje TMDB pretragom pa Claude Haiku kao rezerva (~0,005 USD dnevno), kes na disku jednom dnevno; MVP je red Na EON-u u poslednjih 7 dana. Nijedan EON pristupni podatak ne prolazi kroz nasu aplikaciju. Boby: tacne adb komande za sutra su u §6 (P0-P6). Amelia: nista od ovoga ne ide u kod pre TV provere i Johnove odluke za EON.
+
+**Prilozi:** `docs/03-arhitektura/prosirenje-usluga.md`
