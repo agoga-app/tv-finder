@@ -5,3 +5,8 @@ local.properties
 .idea/
 *.apk
 secrets.*
+*.jks
+*.aab
+.kotlin/
+keystore.properties
+signing.properties

@@ -37,6 +37,22 @@ android {
     }
 }
 
+// Story01BuildContractTest čita ove fajlove preko File; deklarisani su kao ulazi, pa izmena bilo kog
+// od njih ponovo pokreće testove i bez clean (Murat #102, N1).
+tasks.withType<Test>().configureEach {
+    inputs.files(
+        "src/main/AndroidManifest.xml",
+        "src/main/res/values/strings.xml",
+        "src/debug/res/values/strings.xml",
+        "src/main/res/xml/data_extraction_rules.xml",
+        "build.gradle.kts",
+        rootProject.file("build.gradle.kts"),
+        rootProject.file("settings.gradle.kts"),
+        rootProject.file("gradle.properties"),
+        rootProject.file("gradle/libs.versions.toml"),
+    ).withPropertyName("story01ContractFiles").withPathSensitivity(PathSensitivity.RELATIVE)
+}
+
 dependencies {
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)

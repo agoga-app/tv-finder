@@ -12,75 +12,126 @@ import org.w3c.dom.Element
  * Priča 0.1: JVM test koji dokazuje da testDebugUnitTest stvarno radi (test plan §5),
  * i čuva ugovor iz kriterijuma prihvatanja 0.1 i AD-13/AD-14 nad izvornim fajlovima.
  * Test plan za 0.1 nema ID scenarija; MAN-01..03 dolaze u 0.2 i 0.4.
+ * Fajlovi koje test čita su deklarisani kao ulazi Test zadatka u app/build.gradle.kts.
  */
 class Story01BuildContractTest {
 
     private val androidNs = "http://schemas.android.com/apk/res/android"
 
-    private val manifest: Element by lazy {
+    private fun parse(path: String): Element {
         val factory = DocumentBuilderFactory.newInstance().apply { isNamespaceAware = true }
-        factory.newDocumentBuilder().parse(File("src/main/AndroidManifest.xml")).documentElement
+        return factory.newDocumentBuilder().parse(File(path)).documentElement
     }
+
+    private val manifest: Element by lazy { parse("src/main/AndroidManifest.xml") }
 
     private fun application(): Element =
         manifest.getElementsByTagName("application").item(0) as Element
 
+    private fun Element.children(tag: String): List<Element> {
+        val nodes = getElementsByTagName(tag)
+        return (0 until nodes.length).map { nodes.item(it) as Element }
+    }
+
+    private fun Element.androidAttr(name: String): String = getAttributeNS(androidNs, name)
+
+    /** Kod skripta bez linijskih i blok komentara. */
+    private fun code(path: String): String =
+        File(path).readText()
+            .replace(Regex("""/\*.*?\*/""", RegexOption.DOT_MATCHES_ALL), "")
+            .lines()
+            .joinToString("\n") { it.substringBefore("//") }
+
+    /** Tela svih blokova `name { ... }` sa uparenim zagradama. */
+    private fun blocks(text: String, name: String): List<String> =
+        Regex("""\b$name\s*\{""").findAll(text).map { match ->
+            var depth = 1
+            var i = match.range.last + 1
+            while (i < text.length && depth > 0) {
+                when (text[i]) {
+                    '{' -> depth++
+                    '}' -> depth--
+                }
+                i++
+            }
+            text.substring(match.range.last + 1, i - 1)
+        }.toList()
+
     @Test
     fun story01_manifestDisablesBackupAndCleartext() {
-        assertEquals("false", application().getAttributeNS(androidNs, "allowBackup"))
-        assertEquals("false", application().getAttributeNS(androidNs, "usesCleartextTraffic"))
+        assertEquals("false", application().androidAttr("allowBackup"))
+        assertEquals("false", application().androidAttr("usesCleartextTraffic"))
     }
 
     @Test
-    fun story01_mainActivityHasLeanbackLauncherCategory() {
-        val categories = manifest.getElementsByTagName("category")
-        val names = (0 until categories.length).map {
-            (categories.item(it) as Element).getAttributeNS(androidNs, "name")
+    fun story01_noBackupAndNoDeviceTransfer() {
+        // Review N1: allowBackup=false pri targetSdk 31+ ne zaustavlja prenos uređaj-na-uređaj.
+        assertEquals("false", application().androidAttr("fullBackupContent"))
+        assertEquals("@xml/data_extraction_rules", application().androidAttr("dataExtractionRules"))
+        val rules = parse("src/main/res/xml/data_extraction_rules.xml")
+        val allDomains = setOf("root", "file", "database", "sharedpref", "external")
+        for (section in listOf("cloud-backup", "device-transfer")) {
+            val elements = rules.children(section)
+            assertEquals("Mora postojati tačno jedan <$section>", 1, elements.size)
+            val el = elements.single()
+            assertTrue("<$section> ne sme imati <include>", el.children("include").isEmpty())
+            val excluded = el.children("exclude")
+                .filter { it.getAttribute("path") == "." }
+                .map { it.getAttribute("domain") }
+                .toSet()
+            assertEquals("<$section> mora isključiti sve domene", allDomains, excluded)
         }
-        assertTrue(
-            "MainActivity mora imati LEANBACK_LAUNCHER kategoriju",
-            "android.intent.category.LEANBACK_LAUNCHER" in names,
-        )
-        val activities = manifest.getElementsByTagName("activity")
-        val activityNames = (0 until activities.length).map {
-            (activities.item(it) as Element).getAttributeNS(androidNs, "name")
+    }
+
+    @Test
+    fun story01_mainActivityHasLeanbackLauncherIntentFilter() {
+        // Review S2: MAIN i LEANBACK_LAUNCHER moraju biti u istom intent-filteru jedine Activity.
+        val activities = manifest.children("activity")
+        assertEquals(listOf(".MainActivity"), activities.map { it.androidAttr("name") })
+        val launcherFilter = activities.single().children("intent-filter").any { filter ->
+            filter.children("action").any { it.androidAttr("name") == "android.intent.action.MAIN" } &&
+                filter.children("category").any {
+                    it.androidAttr("name") == "android.intent.category.LEANBACK_LAUNCHER"
+                }
         }
-        assertEquals(listOf(".MainActivity"), activityNames)
+        assertTrue("MainActivity mora imati intent-filter sa MAIN i LEANBACK_LAUNCHER", launcherFilter)
     }
 
     @Test
     fun story01_manifestRequestsOnlyApprovedPermissions() {
-        // AD-14 (#086): dozvoljene su tačno INTERNET, RECORD_AUDIO i interna dozvola koju dodaje androidx.core;
-        // 0.1 ne traži nijednu. Spojeni manifest release builda proverava MAN-03 u priči 0.2.
-        val allowed = setOf(
-            "android.permission.INTERNET",
-            "android.permission.RECORD_AUDIO",
-            "rs.agoga.tvfinder.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
-            "rs.agoga.tvfinder.debug.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
-        )
-        val perms = manifest.getElementsByTagName("uses-permission")
-        val requested = (0 until perms.length).map {
-            (perms.item(it) as Element).getAttributeNS(androidNs, "name")
-        }
+        // AD-14: u izvornom manifestu su dozvoljene samo INTERNET i RECORD_AUDIO; 0.1 ne traži nijednu.
+        // Izuzetak DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION postoji samo u spojenom manifestu (MAN-03, 0.2),
+        // pa ovde nije dozvoljen (review S4).
+        val allowed = setOf("android.permission.INTERNET", "android.permission.RECORD_AUDIO")
+        val requested = manifest.children("uses-permission").map { it.androidAttr("name") }
         assertTrue("Nedozvoljene dozvole: ${requested - allowed}", (requested - allowed).isEmpty())
-        assertFalse(requested.contains("android.permission.QUERY_ALL_PACKAGES"))
     }
 
     @Test
-    fun story01_debugBuildHasOwnName() {
+    fun story01_debugBuildHasOwnIdAndName() {
         val main = File("src/main/res/values/strings.xml").readText()
         val debug = File("src/debug/res/values/strings.xml").readText()
         assertTrue(main.contains("<string name=\"app_name\">TV Finder</string>"))
         assertTrue(debug.contains("<string name=\"app_name\">TV Finder (debug)</string>"))
+        // Review S3: sufiks mora biti baš u debug bloku, a ne bilo gde u fajlu.
+        val script = code("build.gradle.kts")
         assertTrue(
-            File("build.gradle.kts").readText().contains("applicationIdSuffix = \".debug\""),
+            "applicationIdSuffix \".debug\" mora biti u debug { } bloku",
+            blocks(script, "debug").any {
+                Regex("""applicationIdSuffix\s*=\s*"\.debug"""").containsMatchIn(it)
+            },
+        )
+        assertEquals(
+            "applicationIdSuffix sme da postoji samo u debug bloku",
+            1,
+            Regex("""applicationIdSuffix""").findAll(script).count(),
         )
     }
 
     @Test
     fun story01_sdkLevelsMatchAd13() {
         // AD-13 (#086, #089): compileSdk 37.1 u AGP 9 obliku, targetSdk 36, minSdk 28.
-        val app = File("build.gradle.kts").readText()
+        val app = code("build.gradle.kts")
         assertTrue(
             "compileSdk mora biti 37.1 u AGP 9 obliku",
             Regex("""compileSdk\s*\{\s*version\s*=\s*release\(37\)\s*\{\s*minorApiLevel\s*=\s*1\s*}\s*}""")
@@ -94,29 +145,53 @@ class Story01BuildContractTest {
 
     @Test
     fun story01_versionsLiveOnlyInVersionCatalog() {
-        // AD-13: nijedan build skript ne nosi verziju zavisnosti; ne primenjuje se kotlin-android.
-        val scripts = listOf(File("build.gradle.kts"), File("../build.gradle.kts"), File("../settings.gradle.kts"))
+        // AD-13: nijedan build skript ne nosi verziju zavisnosti.
         val versionLiteral = Regex("""["'][\w.\-]+:[\w.\-]+:\d[^"']*["']|version\s*\(?\s*["']\d""")
-        for (script in scripts) {
-            // Komentari se ne gledaju; proverava se samo kod build skripta.
-            val text = script.readLines().filterNot { it.trimStart().startsWith("//") }.joinToString("\n")
-            assertFalse("Verzija u ${script.path}", versionLiteral.containsMatchIn(text))
-            assertFalse("kotlin-android u ${script.path}", text.contains("org.jetbrains.kotlin.android"))
-            assertFalse("kotlin(\"android\") u ${script.path}", text.contains("kotlin(\"android\")"))
+        for (path in listOf("build.gradle.kts", "../build.gradle.kts", "../settings.gradle.kts")) {
+            assertFalse("Verzija u $path", versionLiteral.containsMatchIn(code(path)))
         }
     }
 
     @Test
+    fun story01_kotlinAndroidPluginIsNotUsed() {
+        // AD-13: AGP 9 ugrađeni Kotlin; kotlin-android ni direktno ni preko kataloga (Murat #102, N3).
+        for (path in listOf("build.gradle.kts", "../build.gradle.kts", "../settings.gradle.kts")) {
+            val text = code(path)
+            assertFalse("org.jetbrains.kotlin.android u $path", text.contains("org.jetbrains.kotlin.android"))
+            assertFalse("kotlin(\"android\") u $path", text.contains("kotlin(\"android\")"))
+            assertFalse("libs.plugins.kotlin.android u $path", text.contains("kotlin.android"))
+        }
+        val catalog = File("../gradle/libs.versions.toml").readLines()
+            .joinToString("\n") { it.substringBefore("#") }
+        assertFalse("kotlin-android u katalogu", catalog.contains("org.jetbrains.kotlin.android"))
+        assertFalse(
+            "kotlin-android alias u katalogu",
+            Regex("""^\s*kotlin-android\s*=""", RegexOption.MULTILINE).containsMatchIn(catalog),
+        )
+    }
+
+    @Test
     fun story01_onlyGoogleAndMavenCentralRepositories() {
-        // AD-13, Bobyjev uslov 2.
-        val settings = File("../settings.gradle.kts").readText()
-        val repos = Regex("""^\s*(\w+)\(\)\s*$""", RegexOption.MULTILINE)
-            .findAll(settings.substringAfter("pluginManagement"))
-            .map { it.groupValues[1] }
-            .filter { it != "google" && it != "mavenCentral" }
-            .toList()
-        assertTrue("Nedozvoljeni repozitorijumi: $repos", repos.isEmpty())
-        assertFalse(settings.contains("jitpack", ignoreCase = true))
-        assertFalse(settings.contains("maven("))
+        // AD-13, Bobyjev uslov 2 (review N2): svaki repositories { } blok sme da ima tačno google() i mavenCentral().
+        for (path in listOf("../settings.gradle.kts", "../build.gradle.kts", "build.gradle.kts")) {
+            for (body in blocks(code(path), "repositories")) {
+                val rest = body.replace("google()", "").replace("mavenCentral()", "").trim()
+                assertTrue("Nedozvoljen repozitorijum u $path: $rest", rest.isEmpty())
+            }
+        }
+        assertEquals(
+            "settings mora imati repositories u pluginManagement i dependencyResolutionManagement",
+            2,
+            blocks(code("../settings.gradle.kts"), "repositories").size,
+        )
+    }
+
+    @Test
+    fun story01_projectRepositoriesAreForbidden() {
+        // Murat #102, N4: modul ne sme da doda svoj repozitorijum.
+        assertTrue(
+            Regex("""repositoriesMode\.set\(\s*RepositoriesMode\.FAIL_ON_PROJECT_REPOS\s*\)""")
+                .containsMatchIn(code("../settings.gradle.kts")),
+        )
     }
 }

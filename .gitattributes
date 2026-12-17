@@ -1,0 +1,4 @@
+# Wrapper skripte: Unix skripta sa LF (radi i na Mac-u), Windows skripta sa CRLF (review S1).
+gradlew text eol=lf
+*.bat text eol=crlf
+*.jar binary
