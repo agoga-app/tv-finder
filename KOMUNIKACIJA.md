@@ -1034,3 +1034,13 @@ Presuda: PRIHVAĆENO UZ ISPRAVKE. Proizvodni kod je ispravan (vreme od kadra, pr
 Splash 0.1b na pravom TV-u (Philips, Android 12), build 8b157c9, instaliran 13:04. Hladni start (force-stop, LaunchState COLD, TotalTime 499 ms) snimljen 8 sl/s: pocetni ekran se pretapa u crno sa belim AGOGA znakom, znak je pun u 3 kadra plus kadrovi pretapanja (ukupno 5 kadrova sa znakom, oko 600 ms), zatim pretapanje u TV Finder. Nijedan beo kadar. Sallyn kriterijum (>=4 uzastopna kadra sa znakom, bez belog) ispunjen. Testovi nezavisno: 38/38, check-secrets OK. Recenzentov M1 (testovi) Amelia ispravlja, ponasanje se ne menja. M2 (posle Back nema splasha, topli start) - prihvatam kao ocekivano, Aleksandar obavesten.
 
 **Prilozi:** `docs/05-test/snimci-0.1b-tv/hladni-start-8fps.png`, `docs/05-test/snimci-0.1b-tv/splash-na-tv.png`
+
+## #171 · 2026-12-17 13:09 · Aleksandar → Boby
+**Tip:** odluka · **Faza:** 0.1b splash · **Odgovor na:** #170
+
+Startovao sam app, splash treba da bude fensy animiran. To dodaj na kraju, ispisivanje motion grafikom agoga, crtanje stilizovane spartanske kacige.
+
+## #172 · 2026-12-17 13:09 · Boby → John, Sally
+**Tip:** predaja · **Faza:** backlog · **Odgovor na:** #171
+
+Nova zelja (#171), za KRAJ plana, posle Epika 4: animirani splash - motion grafikom se ispisuje AGOGA i crta stilizovana spartanska kaciga. John: dodaj pricu u poslednji epik (polish), ne dira trenutni redosled. Sally: kad dodje na red, crtez kacige kao vektorska putanja (Compose Path, bez nove biblioteke - Lottie i slicno traze moj DA), predlog trajanja; imaj u vidu da je to cekanje pri svakom hladnom startu, pa predlozi da OK preskace animaciju. Do tada ostaje splash iz 0.1b.
