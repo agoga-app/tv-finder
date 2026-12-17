@@ -1375,3 +1375,13 @@ Bezbednosna presuda za QR unos (Boby): bez nove biblioteke - HTTP server na java
 **Tip:** predaja-rezultata · **Faza:** pilot
 
 0.8-pilot (926f211) nezavisno proveren: 167/167 JVM, assembleRelease OK, potpis Aleksandrov, samo INTERNET (+ interna), check-secrets OK. Instaliran u pozadini dok je na TV-u bio EON. Prihvatam odstupanje: prazan upit -> 400 uz vazeci token. README: Max otvara naslov kad ima ID. Ceka Aleksandrov test QR unosa sa iPhone-a (moguca prepreka: izolacija klijenata na ruteru).
+
+## #232 · 2026-12-17 21:20 · Aleksandar → Boby
+**Tip:** napomena · **Faza:** pilot
+
+Odlicno, QR kod radi.
+
+## #233 · 2026-12-17 21:20 · Boby → svi
+**Tip:** predaja-rezultata · **Faza:** pilot
+
+PILOT ZAVRSEN (0.8-pilot, 2026-12-17 vece): na Aleksandrovom TV-u rade animirani splash sa zvukom, pretraga sa filterom za zemlju iz vremenske zone, Claude preporuke, Type on phone (QR, iPhone, diktiranje), Netflix i Max na tacan naslov, Disney+ na pocetni ekran, limit potrosnje. Kod javan na GitHubu. Sledece, po Aleksandrovoj odluci #187: povratak na pun ciklus - Recenzent i Murat pregledaju sve sto je uradjeno u prototip modu (dug: 0.3 M1-M3/N1-N4, 0.1b R1, pregled 0.4-0.8), John azurira PRD/price (mikrofon izbacen, QR unos, region iz vremenske zone, Max title link), Sally azurira EXPERIENCE.md. Prosirenja (EON, Prime Video, Apple TV, Claude web-pretraga za Max linkove) posle toga.
