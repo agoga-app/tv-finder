@@ -1,0 +1,2 @@
+# Alati tima za resurse i testove (ne idu u APK). Pillow: Boby DA #147.
+Pillow==13.0.0

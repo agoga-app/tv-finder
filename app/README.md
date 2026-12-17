@@ -76,14 +76,18 @@ Resursi se prave samo iz zvaničnih fajlova u `docs/00-izvor/brand`, po `docs/02
 | `mipmap-*/ic_launcher_foreground.png` (i monochrome) | `logo-agoga-belo.png` | platno 108 dp, znak 56 dp širine u centru | providno; background je boja `#000000` |
 | `mipmap-*/ic_launcher.png` (legacy) | `logo-agoga-kvadrat.png` | 48 dp (48–192 px) | zvanični kvadrat, bez dodataka |
 | `drawable-*/logo_agoga.png` | `logo-agoga-belo.png` | visina 20 dp (podnožje Settings, priča 1.4) | providno |
+| `drawable-{mdpi,hdpi,xhdpi}/splash_icon.png` | `logo-agoga-belo.png` | platno 288 dp, znak 150 dp u krugu od 192 dp (Android 12+ splash); gušće gustine se ne prave, da se znak ne uvećava | providno; pozadina splasha `#000000` |
 
 Ponovno pravljenje (posle promene brenda; skripta staje ako izvor nije zvanični fajl, po SHA-256):
 
 ```
+python -m pip install -r tools/requirements.txt
 python tools/make_brand_assets.py
 python -m unittest discover -s tools/tests
 ```
 
+Natpis na baneru je Segoe UI sa Windows-a (font ne ide u repozitorijum zbog licence). Skripta proverava SHA-256 fonta; ako font fali ili je drugačiji (npr. na Mac-u), baner se ne pravi i ostaje onaj iz repozitorijuma, a test ponovljivosti banera se preskače uz razlog. Svi ostali resursi i testovi rade i tada.
+
 Ako se zvanični fajlovi promene, Sally prvo potvrđuje novi izgled; tek onda se ažuriraju SHA-256 vrednosti u skripti i testu. Pregled iz gotovog APK-a za Sally: `tools/brand_preview_from_apk.py`.
 
-Splash je bez dodatne biblioteke: na Androidu 12+ sistemski SplashScreen (`values-v31/themes.xml`), a ispod 12 početna tema sa crnom pozadinom i znakom. `MainActivity` vraća glavnu temu pre `super.onCreate`, pa se splash ne zadržava.
+Splash je bez dodatne biblioteke: na Androidu 12+ sistemski SplashScreen (`values-v31/themes.xml`, ikona `splash_icon`), a ispod 12 početna tema sa crnom pozadinom i znakom. `MainActivity` vraća glavnu temu pre `super.onCreate`, pa se splash ne zadržava. Glavna tema ima pozadinu `#0E1116` ({colors.bg} iz DESIGN.md), a privremeni ekran tamnu šemu, pa posle crnog splasha nema belog bleska; konačna tema je u priči 0.3.

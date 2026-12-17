@@ -9,6 +9,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+import PIL
 from PIL import Image, ImageChops
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -23,6 +24,10 @@ OFFICIAL_SHA256 = {
 }
 DENSITY = {"mdpi": 1.0, "hdpi": 1.5, "xhdpi": 2.0, "xxhdpi": 3.0, "xxxhdpi": 4.0}
 MARK_RATIO = 418 / 81  # znak obrezan na ivicu providnog dela
+MARK_SOURCE_WIDTH = 418
+# Splash za Android 12+ (Recenzent #145 N1): platno 288 dp, vidljiv krug 192 dp; znak 150 dp (pretpostavka, Sally #152).
+SPLASH_DENSITIES = {"mdpi": 1.0, "hdpi": 1.5, "xhdpi": 2.0}
+SPLASH_CANVAS_DP, SPLASH_CIRCLE_DP, SPLASH_MARK_DP = 288, 192, 150
 
 
 def load_script():
@@ -54,19 +59,71 @@ class BrandAssetsTest(unittest.TestCase):
         for name, digest in OFFICIAL_SHA256.items():
             self.assertEqual(digest, hashlib.sha256((BRAND / name).read_bytes()).hexdigest(), name)
 
-    def test_generator_reproduces_committed_resources(self):
-        # Ponovljivost (kriterijum 0.1a): skripta iz zvaničnih fajlova pravi tačno iste piksele kao u repozitorijumu.
+    def test_pillow_is_pinned_version(self):
+        # Recenzent #145 N2, Boby #147: drugi Pillow može da promeni piksele; verzija je u tools/requirements.txt.
+        pin = (ROOT / "tools" / "requirements.txt").read_text(encoding="utf-8")
+        self.assertIn("Pillow==13.0.0", pin)
+        self.assertEqual("13.0.0", PIL.__version__, "instaliraj: python -m pip install -r tools/requirements.txt")
+
+    def _compare(self, written, tmp):
+        for rel in written:
+            committed = RES / rel
+            self.assertTrue(committed.is_file(), f"nema {rel} u app/src/main/res")
+            a = Image.open(Path(tmp) / rel).convert("RGBA")
+            b = Image.open(committed).convert("RGBA")
+            self.assertEqual(a.size, b.size, rel)
+            self.assertIsNone(ImageChops.difference(a, b).getbbox(alpha_only=False), f"{rel} se razlikuje od izlaza skripte")
+
+    def test_generator_reproduces_committed_resources_except_banner(self):
+        # Ponovljivost (kriterijum 0.1a) za sve što ne zavisi od fonta; radi i bez Segoe UI (npr. na Mac-u).
         mod = load_script()
         with tempfile.TemporaryDirectory() as tmp:
-            written = mod.build(BRAND, Path(tmp))
-            self.assertTrue(written)
-            for rel in written:
-                committed = RES / rel
-                self.assertTrue(committed.is_file(), f"nema {rel} u app/src/main/res")
-                a = Image.open(Path(tmp) / rel).convert("RGBA")
-                b = Image.open(committed).convert("RGBA")
-                self.assertEqual(a.size, b.size, rel)
-                self.assertIsNone(ImageChops.difference(a, b).getbbox(alpha_only=False), f"{rel} se razlikuje od izlaza skripte")
+            result = mod.build(BRAND, Path(tmp), banner=False)
+            self.assertNotIn(mod.BANNER_REL, result.written)
+            self.assertGreaterEqual(len(result.written), 15)
+            self._compare(result.written, tmp)
+
+    def test_generator_reproduces_committed_banner(self):
+        mod = load_script()
+        reason = mod.font_problem()
+        if reason:
+            self.skipTest(f"provera banera preskočena: {reason}")
+        with tempfile.TemporaryDirectory() as tmp:
+            result = mod.build(BRAND, Path(tmp))
+            self.assertIn(mod.BANNER_REL, result.written)
+            self._compare([mod.BANNER_REL], tmp)
+
+    def test_missing_or_different_font_skips_only_banner(self):
+        mod = load_script()
+        with tempfile.TemporaryDirectory() as tmp:
+            fake_font = Path(tmp) / "nije-segoeui.ttf"
+            fake_font.write_bytes(b"nije pravi font")
+            for font in (Path(tmp) / "nema.ttf", fake_font):
+                mod.FONT = font
+                result = mod.build(BRAND, Path(tmp) / font.stem)
+                self.assertNotIn(mod.BANNER_REL, result.written)
+                self.assertIn(mod.BANNER_REL, result.skipped)
+                self.assertTrue(result.skipped[mod.BANNER_REL])
+                self.assertIn("mipmap-xhdpi/ic_launcher_foreground.png", result.written)
+
+    def test_splash_icon_for_android12_only_downscaled_inside_circle(self):
+        for density, scale in DENSITY.items():
+            path = RES / f"drawable-{density}" / "splash_icon.png"
+            if density not in SPLASH_DENSITIES:
+                self.assertFalse(path.exists(), f"{density}: splash_icon bi tražio uvećanje izvora")
+                continue
+            icon = Image.open(path)
+            canvas = round(SPLASH_CANVAS_DP * scale)
+            self.assertEqual((canvas, canvas), icon.size, density)
+            self.assertEqual(0, icon.getpixel((0, 0))[3], f"{density}: platno mora biti providno")
+            left, top, right, bottom = white_bbox(icon)
+            self.assertAlmostEqual(SPLASH_MARK_DP * scale, right - left, delta=2, msg=density)
+            self.assertLessEqual(right - left, MARK_SOURCE_WIDTH, f"{density}: znak se ne sme uvećati")
+            self.assertAlmostEqual(MARK_RATIO, (right - left) / (bottom - top), delta=0.25, msg=density)
+            c, r = canvas / 2, SPLASH_CIRCLE_DP / 2 * scale
+            for (x, y) in [(left, top), (right, top), (left, bottom), (right, bottom)]:
+                self.assertLessEqual(((x - c) ** 2 + (y - c) ** 2) ** 0.5, r, f"{density}: ugao znaka van kruga od 192 dp")
+            self.assertTrue(is_grayscale(icon), density)
 
     def test_banner_is_320x180_black_with_mark_208px(self):
         banner = Image.open(RES / "drawable-xhdpi" / "banner.png")
@@ -124,7 +181,7 @@ class BrandAssetsTest(unittest.TestCase):
             with Image.open(src / "logo-agoga-belo.png") as im:
                 im.convert("RGBA").transpose(Image.FLIP_LEFT_RIGHT).save(src / "logo-agoga-belo.png")
             with self.assertRaises(SystemExit):
-                mod.build(src, Path(tmp) / "out")
+                mod.build(src, Path(tmp) / "out", banner=False)
 
 
 if __name__ == "__main__":

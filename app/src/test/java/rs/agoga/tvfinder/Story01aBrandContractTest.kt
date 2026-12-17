@@ -92,7 +92,13 @@ class Story01aBrandContractTest {
         assertTrue(themes.contains("@drawable/splash_background"))
         val v31 = File("src/main/res/values-v31/themes.xml").readText()
         assertTrue(v31.contains("""<item name="android:windowSplashScreenBackground">@color/splash_background</item>"""))
-        assertTrue(v31.contains("""<item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_foreground</item>"""))
+        // Recenzent #145 N1: poseban splash_icon (288 dp platno), ne foreground od 108 dp koji bi sistem uvećao.
+        assertTrue(v31.contains("""<item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_icon</item>"""))
+        for (density in listOf("mdpi", "hdpi", "xhdpi")) {
+            val scale = densities.getValue(density)
+            val icon = File("src/main/res/drawable-$density/splash_icon.png")
+            assertEquals(density, Math.round(288 * scale).toInt().let { it to it }, pngSize(icon))
+        }
         val activityCode = File("src/main/java/rs/agoga/tvfinder/MainActivity.kt").readText()
         val setTheme = activityCode.indexOf("setTheme(R.style.Theme_TvFinder)")
         val superCall = activityCode.indexOf("super.onCreate(")
@@ -100,6 +106,25 @@ class Story01aBrandContractTest {
         assertFalse("splash se ne zadržava veštački", activityCode.contains("setKeepOnScreenCondition"))
         val catalog = File("../gradle/libs.versions.toml").readText()
         assertFalse("bez core-splashscreen biblioteke", catalog.contains("splashscreen"))
+    }
+
+    @Test
+    fun story01a_noWhiteFlashAfterSplash() {
+        // Murat #149 N1: posle crnog splasha prvi ekran je tamna pozadina iz DESIGN.md ({colors.bg} #0E1116), ne bela.
+        val colors = File("src/main/res/values/colors.xml").readText()
+        assertTrue(colors.contains("""<color name="app_background">#FF0E1116</color>"""))
+        for (path in listOf("src/main/res/values/themes.xml", "src/main/res/values-v31/themes.xml")) {
+            val themes = File(path).readText()
+            val main = Regex("""<style name="Theme\.TvFinder"[^>]*>(.*?)</style>""", RegexOption.DOT_MATCHES_ALL).find(themes)
+            assertTrue("$path: Theme.TvFinder mora imati telo sa pozadinom", main != null)
+            assertTrue(path, main!!.groupValues[1].contains("""<item name="android:windowBackground">@color/app_background</item>"""))
+        }
+        val activity = File("src/main/java/rs/agoga/tvfinder/MainActivity.kt").readText()
+        assertTrue("privremeni ekran mora koristiti tamnu šemu", Regex("""MaterialTheme\(\s*colorScheme\s*=""").containsMatchIn(activity))
+        assertTrue(activity.contains("darkColorScheme("))
+        assertTrue(Regex("""background\s*=\s*Color\(0xFF0E1116\)""").containsMatchIn(activity))
+        assertTrue(Regex("""surface\s*=\s*Color\(0xFF0E1116\)""").containsMatchIn(activity))
+        assertFalse("bez nove zavisnosti", File("../gradle/libs.versions.toml").readText().contains("material3\""))
     }
 
     @Test

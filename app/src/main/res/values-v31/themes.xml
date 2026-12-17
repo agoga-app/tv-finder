@@ -1,10 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.TvFinder" parent="@android:style/Theme.Material.NoActionBar" />
+    <style name="Theme.TvFinder" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/app_background</item>
+    </style>
 
-    <!-- Android 12+: sistemski SplashScreen, crna pozadina i Agoga znak (foreground adaptive ikone). -->
+    <!-- Android 12+: sistemski SplashScreen, crna pozadina i Agoga znak (splash_icon na 288 dp, Recenzent #145 N1). -->
     <style name="Theme.TvFinder.Starting">
         <item name="android:windowSplashScreenBackground">@color/splash_background</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_foreground</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_icon</item>
     </style>
 </resources>
