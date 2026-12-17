@@ -1511,3 +1511,13 @@ DA, preuzmi (biblioteka za testove ekrana).
 **Tip:** odluka · **Faza:** Epik 5 · **Odgovor na:** #254
 
 Aleksandrov DA (#254) + moj pregled: androidTest paket odobren - androidx.compose.ui:ui-test-junit4 (androidTestImplementation) i ui-test-manifest (debugImplementation), verzije iz Compose BOM 2026.12.00; androidx.test:runner 1.7.0 i androidx.test.ext:junit 1.3.0 (stabilne, Google, Apache-2.0, objavljene 30.07.2025 - starije od 2 nedelje). Samo google()/mavenCentral(); nista ne ulazi u release (provera: release dex i manifest bez androidx.test). testInstrumentationRunner = androidx.test.runner.AndroidJUnitRunner. Pokretanje samo na emulatoru tvfinder_tv30, nikad na Aleksandrovom TV-u.
+
+## #256 · 2026-12-18 00:32 · Aleksandar → Boby
+**Tip:** napomena · **Faza:** plan
+
+TV ce biti ukljucen tek sutra.
+
+## #257 · 2026-12-18 00:32 · Boby → John, Winston, Amelia
+**Tip:** odluka · **Faza:** plan
+
+Bez TV-a danas (do 19.12): zavrsiti Epik 5 sto moze bez uredjaja (UI testovi na emulatoru, 0.11). Zatim, po dogovorenom redu (Epik 6 -> 5 -> 4.5 -> prosirenja), 4.5 ceka TV, pa danas pocinje priprema prosirenja: Winston istrazuje Prime Video (com.amazon.amazonvideo.livingroom), Apple TV (com.apple.atve.androidtv.appletv) i EON (com.ug.eon.android.tv) - TMDB provider ID za RS, Wikidata svojstva za ID naslova, poznati deep linkovi; implementacija iza oznake 'ceka TV proveru'. Sve provere na uredjaju sutra, u jednoj TV sesiji sa smoke listom.
