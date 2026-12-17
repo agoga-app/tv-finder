@@ -24,6 +24,7 @@ import rs.agoga.tvfinder.domain.model.AppResult
 import rs.agoga.tvfinder.domain.model.Availability
 import rs.agoga.tvfinder.domain.model.Backend
 import rs.agoga.tvfinder.domain.model.KeyKind
+import rs.agoga.tvfinder.domain.model.KeyShape
 import rs.agoga.tvfinder.domain.model.MediaType
 import rs.agoga.tvfinder.domain.model.Provider
 import rs.agoga.tvfinder.domain.model.TitleCard
@@ -88,6 +89,11 @@ class TmdbClient(
         return r
     }
 
+    private suspend fun rejectedLocally(): AppResult<Nothing> {
+        keys.markRejected(KeyKind.TMDB)
+        return AppResult.Err(AppError.KeyRejected(Backend.TMDB))
+    }
+
     private suspend fun <T> get(
         strategy: DeserializationStrategy<T>,
         path: String,
@@ -98,10 +104,17 @@ class TmdbClient(
             addQueryParameter("language", "en-US")
             params.forEach { (k, v) -> if (v != null) addQueryParameter(k, v) }
         }.build()
-        val request = Request.Builder().url(url)
-            .header("Authorization", "Bearer $token")
-            .header("Accept", "application/json")
-            .build()
+        // M1 (pregled 5.1, #250): token sa nedozvoljenim znakom bi u OkHttp-u bacio izuzetak i oborio pretragu.
+        // Ne šalje se; poruka izuzetka se nikad ne koristi.
+        if (!KeyShape.charsetOk(token)) return rejectedLocally()
+        val request = try {
+            Request.Builder().url(url)
+                .header("Authorization", "Bearer $token")
+                .header("Accept", "application/json")
+                .build()
+        } catch (_: IllegalArgumentException) {
+            return rejectedLocally()
+        }
         return withContext(io) {
             try {
                 http.newCall(request).await().use { resp ->

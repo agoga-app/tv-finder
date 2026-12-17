@@ -1,11 +1,12 @@
 package rs.agoga.tvfinder.proto200
 
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withTimeout
 import mockwebserver3.Dispatcher
 import mockwebserver3.MockResponse
@@ -111,40 +112,40 @@ class TitleLinkFixturesTest {
 
     /** Uzrok sa TV-a: Wikidata nije stigla u roku dok se ekran crtao -> Home. Pritisak dugmeta pita ponovo i otvara link. */
     @Test fun pressRetry_slowWikidataStillOpensTitleLink() {
+        // 5.2 §4: virtuelno vreme i rokovi iz LaunchPlanner-a (5 s ekran, 8 s pritisak), ne stvarnih 500/50 ms.
         val details = (run { tmdb.details(TitleRef(MediaType.TV, 66732)) } as AppResult.Ok).value
-        var calls = 0
-        val slowFirst = object : NetflixIdPort {
-            override suspend fun netflixId(wikidataId: String): String {
-                calls++
-                if (calls == 1) delay(500)
-                return "80057281"
+        runTest {
+            var calls = 0
+            val slowFirst = object : NetflixIdPort {
+                override suspend fun netflixId(wikidataId: String): String {
+                    calls++
+                    if (calls == 1) delay(LaunchPlanner.SCREEN_DEADLINE_MS + 1_000)
+                    return "80057281"
+                }
             }
-        }
-        val launched = mutableListOf<LaunchPlan>()
-        val installed = object : InstalledAppsPort {
-            override val installed: StateFlow<Set<ServiceId>> = MutableStateFlow(setOf(ServiceId.NETFLIX))
-            override fun refresh() = Unit
-        }
-        val vm = runBlocking {
-            TitleViewModel(
+            val launched = mutableListOf<LaunchPlan>()
+            val installed = object : InstalledAppsPort {
+                override val installed: StateFlow<Set<ServiceId>> = MutableStateFlow(setOf(ServiceId.NETFLIX))
+                override fun refresh() = Unit
+            }
+            // Detalji su već u kešu TmdbClient-a, pa ViewModel ne ide na mrežu i sve teče po virtuelnom satu.
+            val vm = TitleViewModel(
                 details.card,
                 object : rs.agoga.tvfinder.domain.port.TmdbPort by tmdb {},
                 installed,
-                LaunchPlanner(slowFirst, wikidataDeadlineMs = 50),
+                LaunchPlanner(slowFirst),
                 object : LauncherPort { override fun launch(plan: LaunchPlan): LaunchOutcome { launched += plan; return LaunchOutcome.OpenedTitle } },
-                CoroutineScope(Dispatchers.Default),
+                backgroundScope,
             )
+            advanceTimeBy(LaunchPlanner.SCREEN_DEADLINE_MS + 1)
+            val where = vm.state.value.where as WhereToWatch.Buttons
+            assertTrue("prvi plan je Home zbog roka", where.buttons.single().plan is LaunchPlan.Home)
+            vm.watch(where.buttons.single())
+            advanceTimeBy(LaunchPlanner.PRESS_DEADLINE_MS)
+            runCurrent()
+            assertEquals("https://www.netflix.com/title/80057281?source=30", (launched.single() as LaunchPlan.TitleLink).uri)
+            assertEquals(null, vm.state.value.nav)
         }
-        val where = run {
-            var w = vm.state.value.where
-            while (w !is WhereToWatch.Buttons) { delay(20); w = vm.state.value.where }
-            w
-        }
-        assertTrue("prvi plan je Home zbog roka", where.buttons.single().plan is LaunchPlan.Home)
-        vm.watch(where.buttons.single())
-        run { while (launched.isEmpty()) delay(20) }
-        assertEquals("https://www.netflix.com/title/80057281?source=30", (launched.single() as LaunchPlan.TitleLink).uri)
-        assertEquals(null, vm.state.value.nav)
     }
 
     private companion object {

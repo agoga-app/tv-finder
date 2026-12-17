@@ -4,7 +4,17 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import rs.agoga.tvfinder.data.KeyLeakTest
+import rs.agoga.tvfinder.domain.port.MaxIdPort
+import rs.agoga.tvfinder.ui.search.SearchFailure
+import rs.agoga.tvfinder.ui.title.OtherOffer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -143,5 +153,134 @@ class ScreenViewModelsTest {
         assertEquals(fake, keys.saved[KeyKind.ANTHROPIC])
         assertEquals("", vm.state.value.anthropicInput)
         assertEquals(KeyState.Saved("abcd"), vm.state.value.status[KeyKind.ANTHROPIC])
+    }
+
+    /** ViewModel živi u backgroundScope (beskonačni kolektori), a advanceUntilIdle ne gura pozadinske poslove. */
+    private fun TestScope.idle() {
+        advanceTimeBy(60_000)
+        runCurrent()
+    }
+
+    // ---- M1 (#250): izuzetak iz toka ne ruši aplikaciju ----
+
+    @Test
+    fun m1_flowExceptionGivesFailedAndNeverACrash() = runTest {
+        val secret = KeyLeakTest.GOOD_ANTHROPIC
+        val vm = SearchViewModel(
+            { q ->
+                flow {
+                    emit(QueryState(q.id, emptyList(), emptyList(), ClaudeStatus.Pending))
+                    throw IllegalArgumentException("Unexpected char 0x0a in x-api-key value: $secret")
+                }
+            },
+            Keys(KeyState.Saved("WXYZ")),
+            runLive = { flow { throw IllegalArgumentException(secret) } },
+            testScope = backgroundScope,
+        )
+        vm.onQueryChange("dark")
+        idle()
+        assertEquals("živa pretraga sa greškom ne menja ekran", SearchPhase.Idle, vm.state.value.phase)
+        vm.submit()
+        idle()
+        assertEquals(SearchPhase.Failed("dark", SearchFailure.TMDB_DOWN), vm.state.value.phase)
+        KeyLeakTest.assertNoLeak(vm.state.value.toString(), secret)
+    }
+
+    // ---- LP-05 (Murat #247, §3 #4) i N6 ----
+
+    private val darkOnBoth = TitleDetails(
+        dark, null, null,
+        Availability(flatrate = listOf(Provider(8, "Netflix", null), Provider(1899, "Max", null)), rent = emptyList(), buy = emptyList()),
+        wikidataId = "Q1",
+    )
+
+    private class CountingTmdb(val details: TitleDetails) : TmdbPort {
+        var detailsCalls = 0
+        override suspend fun searchMulti(query: String) = AppResult.Ok(emptyList<TitleCard>())
+        override suspend fun search(query: String, mediaType: MediaType?, year: Int?) = AppResult.Ok(emptyList<TitleCard>())
+        override suspend fun details(ref: TitleRef): AppResult<TitleDetails> {
+            detailsCalls++
+            return AppResult.Ok(details)
+        }
+        override suspend fun watchProviders(ref: TitleRef) = AppResult.Ok(details.availability)
+    }
+
+    private class Installed(initial: Set<ServiceId>) : InstalledAppsPort {
+        override val installed = MutableStateFlow(initial)
+        override fun refresh() = Unit
+    }
+
+    private class CountingLauncher : LauncherPort {
+        val launched = mutableListOf<LaunchPlan>()
+        override fun launch(plan: LaunchPlan): LaunchOutcome {
+            launched += plan
+            return LaunchOutcome.OpenedTitle
+        }
+    }
+
+    private val maxId = "movie/12345678-1234-1234-1234-123456789abc"
+
+    @Test
+    fun lp05_changeOfInstalledServicesRecomputesButtonsWithoutNewTmdbCall() = runTest {
+        val tmdb = CountingTmdb(darkOnBoth)
+        val installed = Installed(setOf(ServiceId.NETFLIX, ServiceId.MAX))
+        val planner = LaunchPlanner(
+            object : NetflixIdPort { override suspend fun netflixId(wikidataId: String) = "80100172" },
+            maxIds = object : MaxIdPort { override suspend fun maxId(wikidataId: String) = maxId },
+        )
+        val vm = TitleViewModel(dark, tmdb, installed, planner, CountingLauncher(), backgroundScope)
+        idle()
+        assertEquals(listOf(ServiceId.NETFLIX, ServiceId.MAX), (vm.state.value.where as WhereToWatch.Buttons).buttons.map { it.service })
+
+        installed.installed.value = setOf(ServiceId.NETFLIX)
+        idle()
+        val without = vm.state.value.where as WhereToWatch.Buttons
+        assertEquals(listOf(ServiceId.NETFLIX), without.buttons.map { it.service })
+        assertTrue(without.alsoOn.contains(OtherOffer("Max", notInstalled = true)))
+
+        installed.installed.value = setOf(ServiceId.NETFLIX, ServiceId.MAX)
+        idle()
+        val back = vm.state.value.where as WhereToWatch.Buttons
+        assertEquals(listOf(ServiceId.NETFLIX, ServiceId.MAX), back.buttons.map { it.service })
+        assertEquals(LaunchPlanner.maxTitleLink(maxId), back.buttons[1].plan)
+        assertEquals("bez novog TMDB poziva", 1, tmdb.detailsCalls)
+    }
+
+    @Test
+    fun n6_plansForServicesAreComputedConcurrently() = runTest {
+        val planner = LaunchPlanner(
+            object : NetflixIdPort { override suspend fun netflixId(wikidataId: String): String { delay(4_000); return "80100172" } },
+            maxIds = object : MaxIdPort { override suspend fun maxId(wikidataId: String): String { delay(4_000); return maxId } },
+        )
+        val vm = TitleViewModel(dark, CountingTmdb(darkOnBoth), Installed(setOf(ServiceId.NETFLIX, ServiceId.MAX)), planner, CountingLauncher(), backgroundScope)
+        advanceTimeBy(4_001)
+        val where = vm.state.value.where
+        assertTrue("posle 4 s oba plana su gotova (ne 8 s): $where", where is WhereToWatch.Buttons)
+        assertTrue((where as WhereToWatch.Buttons).buttons.all { it.plan is LaunchPlan.TitleLink })
+    }
+
+    @Test
+    fun n6_doubleOkOnHomeButtonLaunchesOnce() = runTest {
+        var calls = 0
+        val planner = LaunchPlanner(object : NetflixIdPort {
+            override suspend fun netflixId(wikidataId: String): String? {
+                calls++
+                if (calls == 1) return null // ekran: Wikidata nije stigla -> Home
+                delay(3_000)
+                return "80100172"
+            }
+        })
+        val launcher = CountingLauncher()
+        val details = darkOnBoth.copy(availability = Availability(listOf(Provider(8, "Netflix", null)), emptyList(), emptyList()))
+        val vm = TitleViewModel(dark, CountingTmdb(details), Installed(setOf(ServiceId.NETFLIX)), planner, launcher, backgroundScope)
+        idle()
+        val button = (vm.state.value.where as WhereToWatch.Buttons).buttons.single()
+        assertTrue(button.plan is LaunchPlan.Home)
+        vm.watch(button)
+        runCurrent()
+        vm.watch(button)
+        idle()
+        assertEquals(listOf(LaunchPlanner.netflixTitleLink("80100172")), launcher.launched)
+        assertEquals("jedno ponovno računanje", 2, calls)
     }
 }

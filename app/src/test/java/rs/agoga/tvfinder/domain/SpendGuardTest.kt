@@ -4,7 +4,8 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.test.currentTime
+import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -20,6 +21,7 @@ import rs.agoga.tvfinder.domain.model.SpendLimit
 import rs.agoga.tvfinder.domain.port.ClaudeReply
 import rs.agoga.tvfinder.domain.port.RecommendationPort
 import rs.agoga.tvfinder.domain.usecase.GuardedClaude
+import rs.agoga.tvfinder.domain.usecase.QueryRouter
 import rs.agoga.tvfinder.domain.usecase.SpendGuard
 import rs.agoga.tvfinder.domain.usecase.SpendGuard.ReserveResult
 import java.time.Instant
@@ -50,11 +52,23 @@ class SpendGuardTest {
         assertEquals(0L, guard.costMicros(ClaudeUsage(ClaudeModels.HAIKU, 0, 0)))
     }
 
-    @Test fun unknownModelInResponseUsesMostExpensivePriceAndIsReported() = runBlocking {
-        val r = granted(guard.reserve())
+    @Test fun n2_priceComesFromTheRequestedModelNotTheResponse() = runBlocking {
+        // Haiku zahtev, odgovor sa datumom u imenu: cena Haiku-a (1000 × 0,1 + 1000 × 0,5), ne Opusa (40 puta više).
+        val r = granted(guard.reserve(ClaudeModels.HAIKU))
         guard.settle(r, ClaudeUsage("claude-haiku-5-5-20261201", 1000, 1000))
+        assertEquals(600L, ledger.months[dec])
+        assertNull("oblik traženog modela nije nepoznat model", guard.status.value.unknownModelSeen)
+        // Odgovor sa sasvim drugim modelom: i dalje cena traženog, ali Settings to prijavljuje.
+        guard.settle(granted(guard.reserve(ClaudeModels.HAIKU)), ClaudeUsage("claude-other-9", 1000, 1000))
+        assertEquals(1_200L, ledger.months[dec])
+        assertEquals("claude-other-9", guard.status.value.unknownModelSeen)
+    }
+
+    @Test fun unknownRequestedModelUsesMostExpensivePriceAndIsReported() = runBlocking {
+        val r = granted(guard.reserve("claude-unknown"))
+        guard.settle(r, ClaudeUsage("claude-unknown", 1000, 1000))
         assertEquals(4_000L + 20_000L, ledger.months[dec])
-        assertEquals("claude-haiku-5-5-20261201", guard.status.value.unknownModelSeen)
+        assertEquals("claude-unknown", guard.status.value.unknownModelSeen)
     }
 
     @Test fun limitOffDenies() = runBlocking {
@@ -109,11 +123,12 @@ class SpendGuardTest {
 
     @Test fun bothModelsInSameMonth() = runBlocking {
         guard.settle(granted(guard.reserve()), ClaudeUsage(ClaudeModels.HAIKU, 1000, 1000))
-        guard.settle(granted(guard.reserve()), ClaudeUsage(ClaudeModels.OPUS, 1000, 1000))
+        guard.settle(granted(guard.reserve(ClaudeModels.OPUS)), ClaudeUsage(ClaudeModels.OPUS, 1000, 1000))
         assertEquals(600L + 24_000L, ledger.months[dec])
     }
 
-    @Test fun cancelledCallBooksFullReservation() = runBlocking {
+    @Test fun cancelledCallBooksFullReservation() = runTest {
+        // 5.2 §4: virtuelno vreme; rok upita iz koda (12 s), ne stvarnih 50 ms.
         val slow = object : RecommendationPort {
             override suspend fun ask(query: String, model: String): ClaudeReply {
                 delay(60_000)
@@ -121,7 +136,8 @@ class SpendGuardTest {
             }
         }
         val claude = GuardedClaude(slow, guard, settings)
-        withTimeout(5_000) { assertNull(withTimeoutOrNull(50) { claude.ask("dark") }) }
+        assertNull(withTimeoutOrNull(QueryRouter.CLAUDE_DEADLINE_MS) { claude.ask("dark") })
+        assertEquals(QueryRouter.CLAUDE_DEADLINE_MS, currentTime)
         assertEquals(1_324L, ledger.months[dec])
     }
 

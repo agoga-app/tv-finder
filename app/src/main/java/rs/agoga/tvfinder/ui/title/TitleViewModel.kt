@@ -2,6 +2,9 @@ package rs.agoga.tvfinder.ui.title
 
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -89,7 +92,10 @@ class TitleViewModel(
         val r = AvailabilityResolver.resolve(details.availability)
         val rent = r.rent.map { it.name }.distinct()
         val buy = r.buy.map { it.name }.distinct()
-        val buttons = r.subscription.filter { it in installed }.map { WatchButton(it, planner.plan(it, details)) }
+        // N6 (pregled 5.1): planovi za usluge se računaju istovremeno (svaki čeka Wikidata do 5 s), ne jedan za drugim.
+        val buttons = coroutineScope {
+            r.subscription.filter { it in installed }.map { async { WatchButton(it, planner.plan(it, details)) } }.awaitAll()
+        }
         val others = (
             r.subscription.filter { it !in installed }.map { OtherOffer(ServiceCatalog[it].displayName, notInstalled = true) } +
                 r.otherSubscription.map { OtherOffer(it.name, notInstalled = false) }
@@ -101,7 +107,11 @@ class TitleViewModel(
         }
     }
 
+    /** Ponovno računanje plana posle pritiska na Home dugme (N6: drugi OK dok ovo traje se zanemaruje). */
+    private var pressing: Job? = null
+
     fun watch(button: WatchButton) {
+        if (pressing?.isActive == true) return
         _state.update { it.copy(missingService = null) }
         when (button.plan) {
             // #202 item 8: plan je možda Home samo zato što Wikidata nije stigla u roku dok se ekran crtao
@@ -112,7 +122,7 @@ class TitleViewModel(
                     _state.update { it.copy(nav = TitleNav.SearchInApp(button.service)) }
                     return
                 }
-                scope.launch {
+                pressing = scope.launch {
                     when (val again = planner.plan(button.service, details, LaunchPlanner.PRESS_DEADLINE_MS)) {
                         is LaunchPlan.TitleLink -> launchLink(WatchButton(button.service, again))
                         is LaunchPlan.Home -> _state.update { it.copy(nav = TitleNav.SearchInApp(button.service)) }

@@ -38,6 +38,14 @@ object PhoneInputToken {
 class PhoneInputAdapter : PhoneInputPort {
     private val random = SecureRandom()
 
+    /** Poslednja otvorena sesija (N4 c): [closeOpen] je zatvara kad aplikacija ode u pozadinu. */
+    @Volatile private var open: PhoneInputSession? = null
+
+    override fun closeOpen() {
+        open?.close()
+        open = null
+    }
+
     override fun open(onQuery: (String) -> Unit, onClosed: (PhoneInputEnd) -> Unit): PhoneInputSession? {
         val address = LanAddress.find() ?: run {
             Log.i(TAG, "nema LAN IPv4 adrese")
@@ -53,7 +61,7 @@ class PhoneInputAdapter : PhoneInputPort {
                     clock = SystemClock::elapsedRealtime,
                     port = port,
                     log = { Log.i(TAG, it) },
-                ).start()
+                ).start().also { open = it }
             } catch (_: IOException) {
                 // port zauzet: sledeći
             }

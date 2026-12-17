@@ -97,13 +97,9 @@ class SplashSoundTest {
     }
 
     @Test
-    fun deterministicAndFast() {
+    fun deterministic() {
+        // 5.2 §4: bez stvarnog vremena; brzina pravljenja talasa je merenje performansi (meri se na TV-u), ne ispravnost.
         assertTrue("isti talas pri svakom pravljenju", pcm.contentEquals(SplashSound.pcm16()))
-        val t0 = System.nanoTime()
-        SplashSound.pcm16()
-        val ms = (System.nanoTime() - t0) / 1_000_000
-        println("SplashSound.pcm16 na JVM-u: $ms ms")
-        assertTrue("pravljenje na JVM-u ispod 1 s ($ms ms)", ms < 1_000)
     }
 
     @Test

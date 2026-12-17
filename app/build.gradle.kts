@@ -1,4 +1,7 @@
 import com.android.build.api.artifact.SingleArtifact
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import java.util.zip.ZipFile
 import javax.xml.parsers.DocumentBuilderFactory
 import org.w3c.dom.Element
 
@@ -76,8 +79,8 @@ android {
 }
 
 // MAN-03 (deo za dozvole i backup, priča 0.2): spojeni manifest release builda, sa dozvolama koje dodaju biblioteke.
-// Dozvoljene su samo INTERNET, RECORD_AUDIO i interna {applicationId}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
-// iz androidx.core (AD-14, #086); svaka druga obara build. Obara i networkSecurityConfig i debuggable=true.
+// Dozvoljene su samo INTERNET i interna {applicationId}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION iz androidx.core
+// (AD-14, #086); svaka druga obara build. RECORD_AUDIO je ponovo zabranjen: glas je odložen (#228, test-plan §12.0, MAN-03). Obara i networkSecurityConfig i debuggable=true.
 // <queries> se proverava od priče 0.4.
 abstract class CheckMergedManifestTask : DefaultTask() {
     @get:InputFile
@@ -101,7 +104,6 @@ abstract class CheckMergedManifestTask : DefaultTask() {
         }
         val allowed = setOf(
             "android.permission.INTERNET",
-            "android.permission.RECORD_AUDIO",
             "${applicationId.get()}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
         )
         val permissions = (elements("uses-permission") + elements("uses-permission-sdk-23"))
@@ -128,6 +130,68 @@ abstract class CheckMergedManifestTask : DefaultTask() {
     }
 }
 
+// M5 (pregled 5.1, Boby #250): release APK ne sme da poziva Log.v, Log.d ni Log.i (proguard-rules.pro ih uklanja).
+// Čita tabelu method_ids svakog classes*.dex u APK-u: R8 iz nje izbacuje metod na koji niko više ne poziva,
+// pa ako tu postoji Landroid/util/Log; sa imenom v, d ili i, neki poziv je ostao.
+abstract class CheckDexLoggingTask : DefaultTask() {
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val apkDir: DirectoryProperty
+
+    @get:OutputFile
+    abstract val report: RegularFileProperty
+
+    @TaskAction
+    fun verify() {
+        val apks = apkDir.get().asFile.walkTopDown().filter { it.isFile && it.name.endsWith(".apk") }.toList()
+        if (apks.isEmpty()) throw GradleException("checkReleaseDexLogging: nema release APK-a u ${apkDir.get().asFile}")
+        val found = sortedSetOf<String>()
+        var dexCount = 0
+        for (apk in apks) {
+            ZipFile(apk).use { zip ->
+                for (entry in zip.entries().asSequence().filter { Regex("""classes\d*\.dex""").matches(it.name) }) {
+                    dexCount++
+                    val dex = zip.getInputStream(entry).use { it.readBytes() }
+                    found += logMethods(dex).map { "${apk.name}!${entry.name}: Log.$it" }
+                }
+            }
+        }
+        report.get().asFile.writeText("dex: $dexCount\nLog.v/d/i: ${found.ifEmpty { setOf("nema") }.joinToString()}\n")
+        if (dexCount == 0) throw GradleException("checkReleaseDexLogging: APK nema classes.dex")
+        if (found.isNotEmpty()) throw GradleException("Release poziva dijagnostički log (M5): ${found.joinToString()}")
+    }
+
+    /** Imena metoda android.util.Log iz skupa {v, d, i} na koje dex upućuje (format dex: header, string/type/method ids). */
+    private fun logMethods(dex: ByteArray): List<String> {
+        val buf = ByteBuffer.wrap(dex).order(ByteOrder.LITTLE_ENDIAN)
+        val stringIdsOff = buf.getInt(0x3C)
+        val typeIdsOff = buf.getInt(0x44)
+        val methodIdsSize = buf.getInt(0x58)
+        val methodIdsOff = buf.getInt(0x5C)
+        fun string(idx: Int): String {
+            var pos = buf.getInt(stringIdsOff + 4 * idx)
+            var len = 0
+            var shift = 0
+            while (true) { // uleb128: broj UTF-16 jedinica
+                val b = dex[pos++].toInt() and 0xFF
+                len = len or ((b and 0x7F) shl shift)
+                if (b and 0x80 == 0) break
+                shift += 7
+            }
+            val end = (pos until dex.size).first { dex[it] == 0.toByte() }
+            return String(dex, pos, end - pos, Charsets.UTF_8)
+        }
+        fun type(idx: Int) = string(buf.getInt(typeIdsOff + 4 * idx))
+        return (0 until methodIdsSize).mapNotNull { m ->
+            val at = methodIdsOff + 8 * m
+            val cls = buf.getShort(at).toInt() and 0xFFFF
+            val name = buf.getInt(at + 4)
+            if (type(cls) != "Landroid/util/Log;") return@mapNotNull null
+            string(name).takeIf { it in setOf("v", "d", "i") }
+        }
+    }
+}
+
 androidComponents {
     onVariants(selector().withBuildType("release")) { variant ->
         val check = tasks.register<CheckMergedManifestTask>("checkReleaseMergedManifest") {
@@ -138,6 +202,13 @@ androidComponents {
             report.set(layout.buildDirectory.file("reports/manifest/release-merged-manifest.txt"))
         }
         tasks.matching { it.name in setOf("packageRelease", "bundleRelease", "check") }.configureEach { dependsOn(check) }
+        val dexLogging = tasks.register<CheckDexLoggingTask>("checkReleaseDexLogging") {
+            group = "verification"
+            description = "Proverava da release APK ne poziva Log.v, Log.d ni Log.i (M5, proguard-rules.pro)."
+            apkDir.set(variant.artifacts.get(SingleArtifact.APK))
+            report.set(layout.buildDirectory.file("reports/dex/release-log-calls.txt"))
+        }
+        tasks.matching { it.name in setOf("assembleRelease", "check") }.configureEach { dependsOn(dexLogging) }
     }
 
     // Murat #122 N4 i N5: release se potpisuje samo release ključem (ili ostaje nepotpisan) i nije debuggable.

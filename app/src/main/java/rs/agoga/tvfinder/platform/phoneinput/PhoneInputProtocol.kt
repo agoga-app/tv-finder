@@ -133,9 +133,13 @@ class PhoneInputProtocol(token: String) {
             }
         }
 
-        /** Bez kontrolnih znakova; razmaci sabijeni u jedan. */
+        /**
+         * Bez kontrolnih (Cc) i nevidljivih formatirajućih znakova (Cf: U+202E, U+200B…, N4 a); razmaci sabijeni u jedan.
+         * Nevidljivi se brišu (ne postaju razmak), da „Da\u200Brk“ ostane „Dark“.
+         */
         internal fun clean(text: String): String =
-            text.map { if (it.isISOControl()) ' ' else it }.joinToString("").replace(Regex("\\s+"), " ").trim()
+            text.filter { Character.getType(it) != Character.FORMAT.toInt() }
+                .map { if (it.isISOControl()) ' ' else it }.joinToString("").replace(Regex("\\s+"), " ").trim()
 
         private const val STYLE =
             "body{margin:0;padding:24px;background:#0C0E11;color:#F3F1EC;font:20px/1.4 -apple-system,system-ui,sans-serif}" +

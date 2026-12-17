@@ -6,6 +6,7 @@ import mockwebserver3.MockWebServer
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import rs.agoga.tvfinder.data.net.Http
 import rs.agoga.tvfinder.data.wikidata.WikidataClient
@@ -64,5 +65,54 @@ class WikidataClientTest {
         ).build())
         assertEquals("70153404", runBlocking { client.netflixId("Q79784") })
         assertEquals(2, server.requestCount)
+    }
+
+    // ---- M4 (pregled 5.1, #250): jedina zaštita između javno izmenljivog Wikidata i VIEW namere ----
+
+    private fun claims(property: String, vararg values: String) =
+        """{"claims":{"$property":[""" + values.joinToString(",") { v ->
+            """{"mainsnak":{"datavalue":{"value":${Http.json.encodeToString(kotlinx.serialization.json.JsonPrimitive(v))},"type":"string"}}}"""
+        } + "]}}"
+
+    private val uuid = "12345678-9abc-def0-1234-56789abcdef0"
+
+    @Test fun m4_maxIdAcceptsOnlyTheTwoKnownShapes() {
+        assertEquals("movie/$uuid", WikidataClient.parseMax(claims("P8298", "movie/$uuid")))
+        assertEquals("show/$uuid", WikidataClient.parseMax(claims("P8298", "show/$uuid")))
+        assertEquals("feature/urn:hbo:feature:GXdbR_gOXWJuAuwEAACVH", WikidataClient.parseMax(claims("P8298", "feature/urn:hbo:feature:GXdbR_gOXWJuAuwEAACVH")))
+        assertEquals("novi oblik ima prednost", "show/$uuid", WikidataClient.parseMax(claims("P8298", "series/urn:hbo:series:GVU2cggagzYNJjhsJATwo", "show/$uuid")))
+    }
+
+    @Test fun m4_maxIdRejectsAnythingElse() {
+        val bad = listOf(
+            "movie/../search",
+            "movie/$uuid?x=1",
+            "movie/$uuid/x",
+            "movie/$uuid#x",
+            "show/" + uuid.uppercase(),
+            "show/",
+            "movie/$uuid ",
+            " movie/$uuid",
+            "movie/$uuid\n",
+            "episode/$uuid",
+            "https://evil.example/movie/$uuid",
+            "movie/${uuid.dropLast(1)}",
+            "movie/${uuid}0",
+            "feature/urn:hbo:feature:abc",
+            "feature/urn:hbo:feature:GXdbR/../x",
+            "series/urn:hbo:series:" + "a".repeat(41),
+            "feature/urn:evil:feature:GXdbR_gOXWJuAuwEAACVH",
+        )
+        for (v in bad) assertNull(v, WikidataClient.parseMax(claims("P8298", v)))
+    }
+
+    @Test fun m4_netflixIdIsOnly3To12Digits() {
+        assertEquals("80192098", WikidataClient.parse(claims("P1874", "80192098")))
+        assertEquals("123", WikidataClient.parse(claims("P1874", "123")))
+        assertEquals("123456789012", WikidataClient.parse(claims("P1874", "123456789012")))
+        for (v in listOf("123abc", "12", "1234567890123", "80192098?x=1", "80192098/", " 80192098", "-1", "８０１９２０９８", "")) {
+            assertNull(v, WikidataClient.parse(claims("P1874", v)))
+        }
+        assertEquals("prvi ispravan", "80192098", WikidataClient.parse(claims("P1874", "abc", "80192098")))
     }
 }

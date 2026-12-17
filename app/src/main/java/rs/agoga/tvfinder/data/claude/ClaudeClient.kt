@@ -33,6 +33,7 @@ import rs.agoga.tvfinder.domain.model.ClaudeRecommendation
 import rs.agoga.tvfinder.domain.model.ClaudeSearchQuery
 import rs.agoga.tvfinder.domain.model.ClaudeUsage
 import rs.agoga.tvfinder.domain.model.KeyKind
+import rs.agoga.tvfinder.domain.model.KeyShape
 import rs.agoga.tvfinder.domain.model.MediaType
 import rs.agoga.tvfinder.domain.model.Query
 import rs.agoga.tvfinder.domain.port.ClaudeReply
@@ -57,12 +58,20 @@ class ClaudeClient(
     override suspend fun ask(query: String, model: String): ClaudeReply {
         val key = keys.read(KeyKind.ANTHROPIC)
             ?: return ClaudeReply.Failed(AppError.KeyMissing(Backend.ANTHROPIC), null, maybeReachedServer = false)
-        val request = Request.Builder().url(url)
-            .header("x-api-key", key)
-            .header("anthropic-version", ANTHROPIC_VERSION)
-            .header("content-type", "application/json")
-            .post(requestBody(query.trim().take(Query.MAX_LENGTH), model).toString().toRequestBody(JSON))
-            .build()
+        // M1 (pregled 5.1, #250): ključ sa nedozvoljenim znakom se ne šalje. OkHttp bi za takvo zaglavlje bacio
+        // IllegalArgumentException sa CELIM ključem u poruci; zato i provera ovde i pravljenje zahteva u try.
+        // Poruka izuzetka se nikad ne koristi; zahtev nije poslat, pa maybeReachedServer = false (release, bez troška).
+        if (!KeyShape.charsetOk(key)) return rejectedLocally()
+        val request = try {
+            Request.Builder().url(url)
+                .header("x-api-key", key)
+                .header("anthropic-version", ANTHROPIC_VERSION)
+                .header("content-type", "application/json")
+                .post(requestBody(query.trim().take(Query.MAX_LENGTH), model).toString().toRequestBody(JSON))
+                .build()
+        } catch (_: IllegalArgumentException) {
+            return rejectedLocally()
+        }
         return withContext(io) {
             try {
                 http.newCall(request).await().use { resp ->
@@ -78,6 +87,11 @@ class ClaudeClient(
                 ClaudeReply.Failed(ioError(e, Backend.ANTHROPIC), null, maybeReachedServer = !neverSent(e))
             }
         }
+    }
+
+    private suspend fun rejectedLocally(): ClaudeReply {
+        keys.markRejected(KeyKind.ANTHROPIC)
+        return ClaudeReply.Failed(AppError.KeyRejected(Backend.ANTHROPIC), null, maybeReachedServer = false)
     }
 
     companion object {

@@ -120,6 +120,24 @@ class Story02ReleaseContractTest {
     }
 
     @Test
+    fun m5_releaseStripsDiagnosticLogsAndChecksTheDex() {
+        // M5 (pregled 5.1, Murat 5.7, Boby #250): R8 uklanja Log.v/d/i; Log.w i Log.e ostaju.
+        val rules = File("proguard-rules.pro").readText()
+        val rule = Regex("""-assumenosideeffects\s+class\s+android\.util\.Log\s*\{([^}]*)}""").find(rules)
+        assertTrue("nema -assumenosideeffects za android.util.Log", rule != null)
+        val methods = Regex("""public\s+static\s+int\s+(\w+)\(\.\.\.\);""").findAll(rule!!.groupValues[1]).map { it.groupValues[1] }.toSet()
+        assertEquals(setOf("v", "d", "i"), methods)
+        assertFalse("zastareo komentar iz 0.1", rules.contains("dodaju priče koje uvode te biblioteke"))
+        // Pravilo se proverava i na stvarnom release APK-u: checkReleaseDexLogging uz assembleRelease i check.
+        assertTrue(script.contains("abstract class CheckDexLoggingTask"))
+        assertTrue(script.contains("\"Landroid/util/Log;\""))
+        assertTrue(
+            Regex("""tasks\.matching\s*\{\s*it\.name\s+in\s+setOf\(\s*"assembleRelease"\s*,\s*"check"\s*\)\s*}\s*\.configureEach\s*\{\s*dependsOn\(\s*dexLogging\s*\)\s*}""")
+                .containsMatchIn(script),
+        )
+    }
+
+    @Test
     fun story02_signingPasswordsAreAssignedOnlyFromProperties() {
         // Review S6: ni literal ni pomoćna promenljiva; samo vrednost pročitana iz Gradle svojstava.
         val assignments = Regex("""\b(storePassword|keyPassword|keyAlias|storeFile)\s*=\s*(.+)""").findAll(script).toList()

@@ -41,6 +41,12 @@ interface MaxIdPort {
  */
 interface PhoneInputPort {
     fun open(onQuery: (String) -> Unit, onClosed: (PhoneInputEnd) -> Unit): PhoneInputSession?
+
+    /**
+     * N4 (c), pregled 5.1: aplikacija ide u pozadinu (Activity.onStop) -> otvorena sesija se zatvara ([onClosed] sa
+     * CLOSED), da upit sa telefona ne troši Claude dok se aplikacija ne vidi.
+     */
+    fun closeOpen() = Unit
 }
 
 interface PhoneInputSession {

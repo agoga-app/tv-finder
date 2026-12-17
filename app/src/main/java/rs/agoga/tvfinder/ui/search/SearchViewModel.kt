@@ -12,7 +12,9 @@ import rs.agoga.tvfinder.ui.ScreenViewModel
 import rs.agoga.tvfinder.domain.model.Backend
 import rs.agoga.tvfinder.domain.model.KeyKind
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlin.coroutines.cancellation.CancellationException
 import rs.agoga.tvfinder.domain.model.AppError
 import rs.agoga.tvfinder.domain.model.ClaudeStatus
 import rs.agoga.tvfinder.domain.model.KeyState
@@ -129,7 +131,8 @@ class SearchViewModel(
         val query = Query(nextQueryId++, clipped.trim())
         running = scope.launch {
             delay(LIVE_DEBOUNCE_MS)
-            runLive(query).collect { qs ->
+            // M1 (#250): neočekivan izuzetak adaptera ne ruši aplikaciju; živa pretraga ga samo preskače.
+            runLive(query).catch { e -> if (e is CancellationException) throw e }.collect { qs ->
                 if (qs.queryId != query.id) return@collect
                 val phase = reduce(query.text, qs)
                 if (phase is SearchPhase.Results) {
@@ -148,7 +151,12 @@ class SearchViewModel(
         last = null
         _state.update { it.copy(phase = SearchPhase.Loading(text), showAll = false) }
         running = scope.launch {
-            runQuery(query).collect { qs ->
+            // M1 (#250): izuzetak iz toka (AD-10: ne bi smeo da izađe iz adaptera) daje Failed, ne pad procesa.
+            // Poruka izuzetka se ne čita ni ne loguje (može da nosi ključ).
+            runQuery(query).catch { e ->
+                if (e is CancellationException) throw e
+                _state.update { it.copy(phase = SearchPhase.Failed(text, SearchFailure.TMDB_DOWN)) }
+            }.collect { qs ->
                 if (qs.queryId != query.id) return@collect
                 last = text to qs
                 val phase = reduce(text, qs, _state.value.showAll)

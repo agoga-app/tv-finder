@@ -99,10 +99,10 @@ class Story01BuildContractTest {
 
     @Test
     fun story01_manifestRequestsOnlyApprovedPermissions() {
-        // AD-14: u izvornom manifestu su dozvoljene samo INTERNET i RECORD_AUDIO; 0.1 ne traži nijednu.
-        // Izuzetak DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION postoji samo u spojenom manifestu (MAN-03, 0.2),
-        // pa ovde nije dozvoljen (review S4).
-        val allowed = setOf("android.permission.INTERNET", "android.permission.RECORD_AUDIO")
+        // AD-14: u izvornom manifestu je dozvoljen samo INTERNET; RECORD_AUDIO je ponovo zabranjen (MAN-03, §12.0,
+        // glas odložen #228). Izuzetak DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION postoji samo u spojenom manifestu
+        // (MAN-03, 0.2), pa ovde nije dozvoljen (review S4).
+        val allowed = setOf("android.permission.INTERNET")
         val requested = manifest.children("uses-permission").map { it.androidAttr("name") }
         assertTrue("Nedozvoljene dozvole: ${requested - allowed}", (requested - allowed).isEmpty())
     }
@@ -193,5 +193,16 @@ class Story01BuildContractTest {
             Regex("""repositoriesMode\.set\(\s*RepositoriesMode\.FAIL_ON_PROJECT_REPOS\s*\)""")
                 .containsMatchIn(code("../settings.gradle.kts")),
         )
+    }
+
+    @Test
+    fun man03_mergedManifestCheckAllowsOnlyInternetAndTheInternalReceiverPermission() {
+        // MAN-03 (Murat #247 §3 #9, Boby #250): provera spojenog manifesta ponovo obara RECORD_AUDIO.
+        val script = code("build.gradle.kts")
+        val task = script.substringAfter("abstract class CheckMergedManifestTask").substringBefore("androidComponents {")
+        val allowedBlock = Regex("""val allowed = setOf\((.*?)\n\s*\)""", RegexOption.DOT_MATCHES_ALL).find(task)!!.groupValues[1]
+        val allowed = Regex(""""([^"]+)"""").findAll(allowedBlock).map { it.groupValues[1] }.toSet()
+        assertEquals(setOf("android.permission.INTERNET", "\${applicationId.get()}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"), allowed)
+        assertFalse("RECORD_AUDIO se ne sme dozvoliti nigde u proveri", task.contains("RECORD_AUDIO"))
     }
 }

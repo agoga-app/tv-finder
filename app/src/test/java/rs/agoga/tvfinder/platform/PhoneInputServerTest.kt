@@ -145,14 +145,30 @@ class PhoneInputServerTest {
     private val closed = CountDownLatch(1)
     private var server: PhoneInputServer? = null
 
-    private fun start(): PhoneInputServer = PhoneInputServer(
+    private fun start(clockFn: () -> Long = clock::get, onQueryFn: (String) -> Unit = { queries += it }): PhoneInputServer = PhoneInputServer(
         loopback, token,
-        onQuery = { queries += it },
+        onQuery = onQueryFn,
         onClosed = { ends += it; closed.countDown() },
-        clock = clock::get,
+        clock = clockFn,
         pollMs = 20,
         log = { logs += it },
+        readSliceMs = 20,
     ).start().also { server = it }
+
+    /** Čeka (najviše 5 s stvarnog vremena) da server prihvati vezu; bez slepog spavanja. */
+    private fun awaitServing(s: PhoneInputServer) {
+        val until = System.nanoTime() + TimeUnit.SECONDS.toNanos(5)
+        while (!s.servingConnection) {
+            assertTrue("server nije prihvatio vezu", System.nanoTime() < until)
+            Thread.onSpinWait()
+        }
+    }
+
+    /** Spora veza: pošalje početak zahteva i ćuti (napadač ili prazna „preconnect“ veza). */
+    private fun slowClient(port: Int, prefix: String = "P"): Socket = Socket(loopback, port).also {
+        it.getOutputStream().write(prefix.toByteArray())
+        it.getOutputStream().flush()
+    }
 
     @After fun tearDown() {
         server?.close()
@@ -195,8 +211,9 @@ class PhoneInputServerTest {
         val s = start()
         clock.addAndGet(PhoneInputServer.LIFETIME_MS - 1)
         assertEquals(1, s.remainingMs())
-        Thread.sleep(100)
-        assertTrue("još nije isteklo", s.isRunning)
+        // 5.2 §4: bez Thread.sleep; da server još radi i token važi dokazuje pravi odgovor 200.
+        assertTrue("još nije isteklo", http(s.port, "GET /t/$token HTTP/1.1\r\n\r\n").startsWith("HTTP/1.1 200"))
+        assertTrue(s.isRunning)
         clock.addAndGet(1)
         assertTrue(closed.await(5, TimeUnit.SECONDS))
         assertEquals(listOf(PhoneInputEnd.TIMEOUT), ends)
@@ -227,5 +244,87 @@ class PhoneInputServerTest {
         } catch (_: IOException) {
         }
         assertTrue(queries.isEmpty())
+    }
+
+    // ---- M3 (pregled 5.1, #250): rok za ceo zahtev, zatvaranje prihvaćene veze ----
+
+    @Test fun m3_slowConnectionDoesNotStopAnotherFromSubmitting() {
+        val s = start()
+        slowClient(s.port).use {
+            awaitServing(s)
+            Socket(loopback, s.port).use { phone ->
+                phone.soTimeout = 5_000
+                phone.getOutputStream().write(post(form("Dark")).toByteArray(Charsets.UTF_8))
+                phone.getOutputStream().flush()
+                // Sat servera ide po 500 ms; spora veza mora da ispadne posle roka od 3 s, pre 120 s.
+                var ticks = 0
+                while (!closed.await(20, TimeUnit.MILLISECONDS) && ticks < 200) {
+                    clock.addAndGet(500)
+                    ticks++
+                }
+                assertEquals(listOf("Dark"), queries)
+                assertEquals(listOf(PhoneInputEnd.SUBMITTED), ends)
+                assertTrue(phone.getInputStream().readBytes().toString(Charsets.UTF_8).startsWith("HTTP/1.1 200"))
+            }
+        }
+    }
+
+    @Test fun m3_serverStopsAt120sEvenWhileAConnectionHangs() {
+        val s = start()
+        slowClient(s.port, "GET /t/$token HTTP/1.1\r\n").use { slow ->
+            awaitServing(s)
+            clock.addAndGet(PhoneInputServer.LIFETIME_MS)
+            assertTrue("server mora da stane i dok veza visi", closed.await(5, TimeUnit.SECONDS))
+            assertEquals(listOf(PhoneInputEnd.TIMEOUT), ends)
+            assertClosedByServer(slow)
+        }
+        s.join(2_000)
+        assertFalse(s.isRunning)
+    }
+
+    @Test fun m3_closeAlsoClosesTheAcceptedConnection() {
+        val s = start()
+        slowClient(s.port).use { slow ->
+            awaitServing(s)
+            s.close()
+            assertTrue(closed.await(5, TimeUnit.SECONDS))
+            assertEquals(listOf(PhoneInputEnd.CLOSED), ends)
+            assertClosedByServer(slow)
+        }
+    }
+
+    /** Server je zatvorio vezu: čitanje daje kraj toka ili reset, ne istek od 5 s. */
+    private fun assertClosedByServer(client: Socket) {
+        client.soTimeout = 5_000
+        try {
+            assertEquals("server ne odgovara na nedovršen zahtev, samo zatvara", -1, client.getInputStream().read())
+        } catch (e: java.net.SocketTimeoutException) {
+            fail("server nije zatvorio prihvaćenu vezu")
+        } catch (_: IOException) {
+            // reset: zatvorena
+        }
+    }
+
+    // ---- N4 ----
+
+    @Test fun n4_invisibleFormatCharsAreStripped() {
+        assertEquals("Dark", PhoneInputProtocol.clean("Da\u200Brk"))
+        assertEquals("evil txt", PhoneInputProtocol.clean("\u202Eevil\u2066 txt\uFEFF"))
+        assertEquals(Exchange.Submitted("Dark"), exchange(post(form("\u202ADa\u200Drk"))).first)
+    }
+
+    @Test fun n4_unexpectedRuntimeExceptionEndsTheServerWithOnClosed() {
+        val boom = java.util.concurrent.atomic.AtomicBoolean(false)
+        start(clockFn = { if (boom.get()) throw IllegalStateException("sat") else clock.get() })
+        boom.set(true)
+        assertTrue(closed.await(5, TimeUnit.SECONDS))
+        assertEquals(listOf(PhoneInputEnd.FAILED), ends)
+    }
+
+    @Test fun n4_onQueryThatThrowsStillReportsOnClosed() {
+        val s = start(onQueryFn = { throw IllegalStateException("UI") })
+        http(s.port, post(form("Dark")))
+        assertTrue(closed.await(5, TimeUnit.SECONDS))
+        assertEquals(listOf(PhoneInputEnd.SUBMITTED), ends)
     }
 }

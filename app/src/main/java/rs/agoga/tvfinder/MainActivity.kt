@@ -83,6 +83,8 @@ class MainActivity : ComponentActivity() {
     /** Zvuk splasha ne sme da nadživi Activity (Home, Back ili druga aplikacija preko nje). */
     override fun onStop() {
         stopSplashSound(fade = false)
+        // N4 (c): QR server ne radi dok je aplikacija u pozadini; SearchViewModel zatvara QR na onClosed.
+        (application as TvFinderApp).container.phoneInput.closeOpen()
         super.onStop()
     }
 
