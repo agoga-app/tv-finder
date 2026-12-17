@@ -24,3 +24,4 @@
 - TV system image za emulator nije instaliran (proveriti pre testa).
 | 2026-12-17 | Pilot (#205) | Pilot = animirani („seksi“) splash (priča 4.6 se izvlači napred) + izbor naslova koji radi do kraja (pretraga, filter za zemlju, otvaranje usluge). Nove usluge (EON, Prime Video, Apple TV) posle pilota. |
 | 2026-12-17 | Glas i QR (#228) | Mikrofon se izbacuje kao opcija za sada (TV i zamenski daljinski nemaju mikrofon; dugme Speak se uklanja, epik 3 odlozen). Pravi se „Type on phone“: QR kod na TV-u, iPhone otvara malu lokalnu stranicu za kucanje/diktiranje upita. |
+| 2026-12-17 | Premium dizajn (#239) | Sallyn predlog (#237) usvojen u celini, ukljucujuci tri otvorene odluke: zlatni fokus #E3C27A umesto zutog, bez teksta ispod plakata (panel fokusiranog naslova iznad reda), kadar iz filma iza teksta na ekranu naslova. Prvo implementacija, pa pun ciklus. |

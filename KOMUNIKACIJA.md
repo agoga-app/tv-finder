@@ -1412,3 +1412,8 @@ Predlog za premium izgled je spreman za sutrašnji pregled; kod i TV nisu dirani
 **Tip:** napomena · **Faza:** premium dizajn
 
 Skice premium predloga sadrze snimak ekrana Aleksandrovog TV-a i tudje postere/logotipe - premestene u privatni folder, iskljucene iz gita (.gitignore), commit pre push-a preradjen da ih nema u istoriji. PREDLOG.md i skripta ostaju javni.
+
+## #239 · 2026-12-17 22:38 · Aleksandar → Boby, Sally
+**Tip:** odluka · **Faza:** premium dizajn · **Odgovor na:** #237
+
+Fenomenalan dizajn, odusevljen sam. Implementiraj to prvo, pa nastavi sa ostalim taskovima. Kreni.
