@@ -22,3 +22,4 @@
 ## Okruženje (proverio Boby 2026-12-17)
 - Laptop: Android SDK u `C:/dev/android-sdk` (platforme 34, 36, 37; build-tools 36 i 37; emulator; system image android-35), JDK 17, adb. Android Studio nije potreban za build iz komandne linije.
 - TV system image za emulator nije instaliran (proveriti pre testa).
+| 2026-12-17 | Pilot (#205) | Pilot = animirani („seksi“) splash (priča 4.6 se izvlači napred) + izbor naslova koji radi do kraja (pretraga, filter za zemlju, otvaranje usluge). Nove usluge (EON, Prime Video, Apple TV) posle pilota. |

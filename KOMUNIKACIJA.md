@@ -1224,3 +1224,8 @@ Zemlja se odredjuje automatski, ali bez IP geolokacije: to bi trazilo novi host 
 **Tip:** predaja-rezultata · **Faza:** prototip TV
 
 T6/Netflix na pravom TV-u: link https://www.netflix.com/title/80057281 sa source=30 (paket com.netflix.ninja 13.2.5) OTVARA SERIJU Stranger Things direktno, posle Netflixovog izbora profila - Aleksandar potvrdio. AD-7 put radi; titleLinkVerified moze ostati true. Bag u aplikaciji: dugme je poslalo LEANBACK_LAUNCHER (Home) - plan nije dobio Netflix ID iako Wikidata vraca P1874=80057281 (Q19798734) sa nasim User-Agent-om (HTTP 200). Amelia trazi uzrok uz test.
+
+## #205 · 2026-12-17 20:01 · Aleksandar → Boby
+**Tip:** odluka · **Faza:** pilot
+
+To cemo da sirimo kasnije (EON, Prime Video, Apple TV). Pilot nam treba sa 'seksi' splash screenom i da radi izbor onoga sto gledas... mislim da smo vrlo blizu.
