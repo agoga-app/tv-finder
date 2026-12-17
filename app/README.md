@@ -65,3 +65,25 @@ Poznate granice `check-secrets.py` (zapisane i u samoj skripti): ne hvata ključ
 ## Debug build
 
 Debug je druga aplikacija (`rs.agoga.tvfinder.debug`, naziv „TV Finder (debug)“), sa svojim podacima. Ide samo na emulator; na TV samo uz Bobyjevo DA za tu sesiju (AD-13).
+
+## Agoga logo: baner, ikona, splash (priča 0.1a)
+
+Resursi se prave samo iz zvaničnih fajlova u `docs/00-izvor/brand`, po `docs/02-ux/BRAND.md`. Znak se obreže na ivicu providnog dela (418x81) i samo proporcionalno smanji (LANCZOS); ne menja se ni boja ni oblik.
+
+| Resurs | Izvor | Ciljna veličina | Podloga |
+|---|---|---|---|
+| `drawable-xhdpi/banner.png` | `logo-agoga-belo.png` | 320x180; znak 208 px širine na y=50, ispod „TV Finder“ (Segoe UI 26 px, `#E2E3E2`) | crna `#000000` |
+| `mipmap-*/ic_launcher_foreground.png` (i monochrome) | `logo-agoga-belo.png` | platno 108 dp, znak 56 dp širine u centru | providno; background je boja `#000000` |
+| `mipmap-*/ic_launcher.png` (legacy) | `logo-agoga-kvadrat.png` | 48 dp (48–192 px) | zvanični kvadrat, bez dodataka |
+| `drawable-*/logo_agoga.png` | `logo-agoga-belo.png` | visina 20 dp (podnožje Settings, priča 1.4) | providno |
+
+Ponovno pravljenje (posle promene brenda; skripta staje ako izvor nije zvanični fajl, po SHA-256):
+
+```
+python tools/make_brand_assets.py
+python -m unittest discover -s tools/tests
+```
+
+Ako se zvanični fajlovi promene, Sally prvo potvrđuje novi izgled; tek onda se ažuriraju SHA-256 vrednosti u skripti i testu. Pregled iz gotovog APK-a za Sally: `tools/brand_preview_from_apk.py`.
+
+Splash je bez dodatne biblioteke: na Androidu 12+ sistemski SplashScreen (`values-v31/themes.xml`), a ispod 12 početna tema sa crnom pozadinom i znakom. `MainActivity` vraća glavnu temu pre `super.onCreate`, pa se splash ne zadržava.

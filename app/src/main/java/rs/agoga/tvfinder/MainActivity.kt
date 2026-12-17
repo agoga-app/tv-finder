@@ -16,6 +16,9 @@ import androidx.tv.material3.Text
 /** Jedina Activity (AD-11). U 0.1 prikazuje jedan Compose for TV ekran sa tekstom „TV Finder“. */
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Splash (priča 0.1a) je početna tema iz manifesta; glavna tema se vraća pre super.onCreate,
+        // pa splash nestaje čim se prvi ekran iscrta. Bez core-splashscreen biblioteke.
+        setTheme(R.style.Theme_TvFinder)
         super.onCreate(savedInstanceState)
         setContent {
             MaterialTheme {

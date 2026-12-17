@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Glavna tema aplikacije. -->
+    <style name="Theme.TvFinder" parent="@android:style/Theme.Material.NoActionBar" />
+
+    <!-- Početna tema (splash pri hladnom pokretanju, BRAND.md §3). MainActivity je zameni
+         glavnom temom pre super.onCreate, pa splash traje samo dok se prvi ekran ne iscrta. -->
+    <style name="Theme.TvFinder.Starting">
+        <item name="android:windowBackground">@drawable/splash_background</item>
+    </style>
+</resources>

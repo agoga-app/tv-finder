@@ -160,6 +160,8 @@ tasks.withType<Test>().configureEach {
         "src/main/res/values/strings.xml",
         "src/debug/res/values/strings.xml",
         "src/main/res/xml/data_extraction_rules.xml",
+        "src/main/res",
+        "src/main/java/rs/agoga/tvfinder/MainActivity.kt",
         "build.gradle.kts",
         "proguard-rules.pro",
         "README.md",
