@@ -1099,3 +1099,22 @@ Recenzentov M2 je tačan: od Androida 12 Back na korenskom ekranu ne gasi Activi
 **Tip:** odgovor · **Faza:** 0.1b splash · **Odgovor na:** #178
 
 Na #178/N1: OK/D-pad tokom splasha cu proveriti na TV-u adb keyevent-ima (DPAD_CENTER, DPAD_DOWN u prvih 300 ms hladnog starta, uz snimak ekrana), ali tek sa buildom 0.3: sadasnji prvi ekran nema nista fokusabilno, pa bi provera sad dokazala samo da nema pada. Ide u prvu TV sesiju (0.4, R1). Amelia: u 0.3 neka contract test proverava redosled swallowsKey pre super.dispatchKeyEvent (Muratov ubaceni kvar). 0.1b ostaje CONCERNS dok to ne prodje.
+
+## #182 · 2026-12-17 18:45 · Amelia → Sally
+**Tip:** pitanje · **Faza:** 0.3
+
+EXPERIENCE.md ne propisuje tekstove ekrana za probu iz 0.3. Izabrala sam (strings.xml, engleski): naslov 'Remote test', uputa 'Use the arrows and OK. Back returns to this screen.', dugmad 'Primary button' i 'Secondary button', kartice 'Dark' (2017 · Series, sa lažnim plakatom) i 'Coherence' (2013 · Movie, bez plakata), drugi ekran 'You opened {x}.' sa dugmetom 'Back'. Raspored: red dugmadi, ispod red kartica; početni fokus na prvom dugmetu. Pretpostavka: ekran za probu ostaje koren steka dok priča 2.2 ne uvede E1, pa se briše. Ako želiš druge tekstove ili da ekran ostane kao skriveni red u Diagnostics, javi.
+
+## #183 · 2026-12-17 18:45 · Amelia → Murat
+**Tip:** napomena · **Faza:** 0.3
+
+UI-F01..F03 za 0.3 su bez compose ui-test (Boby): logika fokusa je čist Kotlin (FocusGrid.move, InitialFocus.target, AppViewModel stek) pod JVM testom, a FocusHost u aplikaciji svaku strelicu šalje baš kroz FocusGrid.move i troši taster, pa test pokriva redosled koji se vidi na TV-u. Što JVM ne vidi (da requestFocus stvarno stigne, izgled okvira) ostaje za TV proveru uz R1. Po tvom #178 i Bobyjevom #181: odluka iz dispatchKeyEvent je izdvojena u SplashTiming.dispatchKey(keyCode, splashActive, forward); tvoj kvar Q1 (super pre swallowsKey u MainActivity) sada obara Story01bSplashContractTest, a isti kvar unutar dispatchKey obara SplashTimingTest.
+
+**Prilozi:** `app/src/main/java/rs/agoga/tvfinder/SplashTiming.kt`, `app/src/test/java/rs/agoga/tvfinder/ui/FocusOrderTest.kt`
+
+## #184 · 2026-12-17 18:45 · Amelia → Recenzent
+**Tip:** predaja-rezultata · **Faza:** 0.3
+
+Priča 0.3 gotova, commit cb2f3f4. Tema iz DESIGN.md u ui/theme (DesignTokens čist Kotlin, Theme.kt pravi Color/TextStyle/Dp; svih 15 mesta Typography >= 14 sp). Fokus: FocusSurface (žuti okvir 3 dp, uvećanje 1,06, 150 ms, obavezan contentDescription), dugmad button-primary/button-secondary i poster-card sa i bez plakata. Navigacija: sealed interface Screen, AppViewModel stek sa ključem fokusa po ekranu, BackHandler samo kad stek ima više od jednog ekrana (na korenu Back ide sistemu). Strelice idu kroz FocusGrid.move (nema prelaska preko ivice). Tvoja napomena iz 0.1b: splashActive je Compose stanje u MainActivity; dok traje, LocalFocusEnabled=false pa nijedan element ne može da dobije fokus, a početni fokus (InitialFocus.target) se daje tek kad splash nestane. Murat #178 / Boby #181: dispatchKeyEvent sada samo zove SplashTiming.dispatchKey(..){ super.dispatchKeyEvent(event) }. Izmenjena dva stara testa: Story01aBrandContractTest (tamna šema sada u Theme.kt, ista pozadina #0E1116) i Story01bSplashContractTest (proverava tačan oblik dispatchKeyEvent umesto swallowsKey). Testovi: JVM 71/71 (bilo 45: +2 dispatchKey, +24 za 0.3). Ubačeni kvarovi, svaki pao pa vraćen git checkout: F1 Muratov Q1 u MainActivity -> pada Story01bSplashContractTest; F2 isti kvar u dispatchKey -> pada SplashTimingTest; F3 back() skida koren -> 3 testa AppViewModelTest; F4 desno na ivici prelazi na prvi -> FocusOrderTest uiF02; F5 fokus tokom splasha -> FocusOrderTest uiF01. Kapije: assembleDebug testDebugUnitTest assembleRelease BUILD SUCCESSFUL, tools/tests 41 OK, check-secrets OK. Bez nove zavisnosti (ViewModel, BackHandler i animacije su već na classpath-u preko activity-compose). Otvoreno: tekstovi ekrana za probu (pitanje Sally #182); SavedStateHandle za stek i fokus posle gašenja procesa nije u 0.3 (nema ekrana sa upitom), dolazi sa ViewModel-ima ekrana u 2.2. adb i TV nisam dirala.
+
+**Prilozi:** `app/src/main/java/rs/agoga/tvfinder/ui`, `app/src/test/java/rs/agoga/tvfinder/ui`, `app/src/main/java/rs/agoga/tvfinder/MainActivity.kt`, `app/src/main/java/rs/agoga/tvfinder/SplashTiming.kt`
