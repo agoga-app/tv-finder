@@ -1521,3 +1521,8 @@ TV ce biti ukljucen tek sutra.
 **Tip:** odluka · **Faza:** plan
 
 Bez TV-a danas (do 19.12): zavrsiti Epik 5 sto moze bez uredjaja (UI testovi na emulatoru, 0.11). Zatim, po dogovorenom redu (Epik 6 -> 5 -> 4.5 -> prosirenja), 4.5 ceka TV, pa danas pocinje priprema prosirenja: Winston istrazuje Prime Video (com.amazon.amazonvideo.livingroom), Apple TV (com.apple.atve.androidtv.appletv) i EON (com.ug.eon.android.tv) - TMDB provider ID za RS, Wikidata svojstva za ID naslova, poznati deep linkovi; implementacija iza oznake 'ceka TV proveru'. Sve provere na uredjaju sutra, u jednoj TV sesiji sa smoke listom.
+
+## #258 · 2026-12-18 00:35 · Aleksandar → Boby
+**Tip:** odluka · **Faza:** prosirenja
+
+Za EON mozda moze i pretraga putem AI, pogotovo sto imamo 7 dana unazad, cime nam se broj dostupnih filmova drasticno povecava.
