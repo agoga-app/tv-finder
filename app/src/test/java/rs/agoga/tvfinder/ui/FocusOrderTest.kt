@@ -7,19 +7,22 @@ import org.junit.Test
 import rs.agoga.tvfinder.ui.focus.Direction
 import rs.agoga.tvfinder.ui.focus.FocusGrid
 import rs.agoga.tvfinder.ui.focus.InitialFocus
-import rs.agoga.tvfinder.ui.showcase.ShowcaseDetailFocus
-import rs.agoga.tvfinder.ui.showcase.ShowcaseDetailGrid
-import rs.agoga.tvfinder.ui.showcase.ShowcaseFocus.NO_POSTER
-import rs.agoga.tvfinder.ui.showcase.ShowcaseFocus.POSTER
-import rs.agoga.tvfinder.ui.showcase.ShowcaseFocus.PRIMARY
-import rs.agoga.tvfinder.ui.showcase.ShowcaseFocus.SECONDARY
-import rs.agoga.tvfinder.ui.showcase.ShowcaseGrid
 
 /**
  * Priča 0.3, UI-F01…F03 na ekranu za probu kao JVM test nad čistom logikom (bez compose ui-test, Boby):
  * početni fokus na prvom dugmetu i tek posle splasha, nema prelaska preko ivice, Back vraća na zapamćen element.
  * FocusHost u aplikaciji svaku strelicu šalje baš u FocusGrid.move, pa je ovo redosled koji Aleksandar vidi.
  */
+/** Raspored ekrana za probu iz 0.3 (ekran je zamenjen sa E1 u prototipu; mreža ostaje kao test FocusGrid-a). */
+private enum class ShowcaseFocus { PRIMARY, SECONDARY, POSTER, NO_POSTER }
+private enum class ShowcaseDetailFocus { BACK }
+private val PRIMARY = ShowcaseFocus.PRIMARY
+private val SECONDARY = ShowcaseFocus.SECONDARY
+private val POSTER = ShowcaseFocus.POSTER
+private val NO_POSTER = ShowcaseFocus.NO_POSTER
+private val ShowcaseGrid = FocusGrid(listOf(listOf(PRIMARY, SECONDARY), listOf(POSTER, NO_POSTER)))
+private val ShowcaseDetailGrid = FocusGrid(listOf(listOf(ShowcaseDetailFocus.BACK)))
+
 class FocusOrderTest {
 
     @Test
@@ -70,9 +73,9 @@ class FocusOrderTest {
         val vm = AppViewModel()
         vm.rememberFocus(PRIMARY.name)
         vm.rememberFocus(NO_POSTER.name)
-        vm.navigate(Screen.ShowcaseDetail(NO_POSTER.name), fromFocus = NO_POSTER.name)
+        vm.navigate(Screen.Settings, fromFocus = NO_POSTER.name)
         vm.back()
-        val remembered = rs.agoga.tvfinder.ui.showcase.ShowcaseFocus.entries.first { it.name == vm.current.focusKey }
+        val remembered = ShowcaseFocus.entries.first { it.name == vm.current.focusKey }
         assertEquals(NO_POSTER, InitialFocus.target(splashActive = false, remembered = remembered, grid = ShowcaseGrid))
     }
 

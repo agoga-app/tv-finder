@@ -1,0 +1,33 @@
+package rs.agoga.tvfinder.ui
+
+import androidx.compose.runtime.staticCompositionLocalOf
+import rs.agoga.tvfinder.di.AppContainer
+import rs.agoga.tvfinder.domain.port.InstalledAppsPort
+import rs.agoga.tvfinder.domain.port.KeyStorePort
+import rs.agoga.tvfinder.domain.port.LauncherPort
+import rs.agoga.tvfinder.domain.port.SettingsPort
+import rs.agoga.tvfinder.domain.port.TmdbPort
+import rs.agoga.tvfinder.domain.usecase.LaunchPlanner
+import rs.agoga.tvfinder.domain.usecase.QueryRouter
+import rs.agoga.tvfinder.domain.usecase.SpendGuard
+
+/**
+ * Sve što ViewModel-i ekrana traže od ostatka aplikacije (AD-11: composable ne zove portove, ViewModel zove).
+ * MainActivity ga pravi iz AppContainer-a i daje kroz [LocalUiDeps]; AppRoot ga predaje fabrikama ViewModel-a.
+ */
+class UiDeps(
+    val queryRouter: QueryRouter,
+    val tmdb: TmdbPort,
+    val installedApps: InstalledAppsPort,
+    val launchPlanner: LaunchPlanner,
+    val launcher: LauncherPort,
+    val keyStore: KeyStorePort,
+    val settings: SettingsPort,
+    val spendGuard: SpendGuard,
+) {
+    companion object {
+        fun from(c: AppContainer) = UiDeps(c.queryRouter, c.tmdb, c.installedApps, c.launchPlanner, c.launcher, c.keys, c.settings, c.spendGuard)
+    }
+}
+
+val LocalUiDeps = staticCompositionLocalOf<UiDeps> { error("UiDeps nije postavljen (MainActivity)") }

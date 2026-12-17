@@ -12,20 +12,20 @@ class AppViewModelTest {
     @Test
     fun story03_startsWithRootOnlyAndCannotGoBack() {
         val vm = AppViewModel()
-        assertEquals(listOf(BackStackEntry(Screen.Showcase)), vm.stack.value)
+        assertEquals(listOf(BackStackEntry(Screen.Search)), vm.stack.value)
         assertFalse(vm.canGoBack)
         assertFalse("Back na korenu pripada sistemu", vm.back())
-        assertEquals("koren se nikad ne skida", listOf(BackStackEntry(Screen.Showcase)), vm.stack.value)
+        assertEquals("koren se nikad ne skida", listOf(BackStackEntry(Screen.Search)), vm.stack.value)
     }
 
     @Test
     fun story03_navigatePushesOneScreenOnTop() {
         val vm = AppViewModel()
-        vm.navigate(Screen.ShowcaseDetail("POSTER"), fromFocus = "POSTER")
+        vm.navigate(Screen.Settings, fromFocus = "POSTER")
         assertEquals(2, vm.stack.value.size)
-        assertEquals(Screen.ShowcaseDetail("POSTER"), vm.current.screen)
+        assertEquals(Screen.Settings, vm.current.screen)
         assertNull("novi ekran počinje bez zapamćenog fokusa", vm.current.focusKey)
-        assertEquals(Screen.Showcase, vm.stack.value.first().screen)
+        assertEquals(Screen.Search, vm.stack.value.first().screen)
         assertTrue(vm.canGoBack)
     }
 
@@ -34,10 +34,10 @@ class AppViewModelTest {
         val vm = AppViewModel()
         vm.rememberFocus("PRIMARY")
         vm.rememberFocus("NO_POSTER")
-        vm.navigate(Screen.ShowcaseDetail("NO_POSTER"), fromFocus = "NO_POSTER")
+        vm.navigate(Screen.Settings, fromFocus = "NO_POSTER")
         vm.rememberFocus("BACK")
         assertTrue(vm.back())
-        assertEquals(listOf(BackStackEntry(Screen.Showcase, "NO_POSTER")), vm.stack.value)
+        assertEquals(listOf(BackStackEntry(Screen.Search, "NO_POSTER")), vm.stack.value)
         assertEquals("Back vraća fokus na element sa kog se otišlo", "NO_POSTER", vm.current.focusKey)
         assertFalse(vm.back())
     }
@@ -45,14 +45,14 @@ class AppViewModelTest {
     @Test
     fun story03_deeperStackUnwindsInReverseOrder() {
         val vm = AppViewModel()
-        vm.navigate(Screen.ShowcaseDetail("PRIMARY"), fromFocus = "PRIMARY")
-        vm.navigate(Screen.ShowcaseDetail("SECONDARY"), fromFocus = "BACK")
+        vm.navigate(Screen.Settings, fromFocus = "PRIMARY")
+        vm.navigate(Screen.Keys, fromFocus = "BACK")
         assertEquals(3, vm.stack.value.size)
         assertTrue(vm.back())
-        assertEquals(Screen.ShowcaseDetail("PRIMARY"), vm.current.screen)
+        assertEquals(Screen.Settings, vm.current.screen)
         assertEquals("BACK", vm.current.focusKey)
         assertTrue(vm.back())
-        assertEquals(Screen.Showcase, vm.current.screen)
+        assertEquals(Screen.Search, vm.current.screen)
         assertEquals("PRIMARY", vm.current.focusKey)
         assertFalse(vm.back())
         assertEquals(1, vm.stack.value.size)
@@ -61,7 +61,7 @@ class AppViewModelTest {
     @Test
     fun story03_rememberFocusChangesOnlyTopEntry() {
         val vm = AppViewModel()
-        vm.navigate(Screen.ShowcaseDetail("POSTER"), fromFocus = "POSTER")
+        vm.navigate(Screen.Settings, fromFocus = "POSTER")
         vm.rememberFocus("BACK")
         assertEquals("POSTER", vm.stack.value.first().focusKey)
         assertEquals("BACK", vm.current.focusKey)

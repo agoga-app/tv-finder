@@ -2,23 +2,96 @@
 <resources>
     <string name="app_name">TV Finder</string>
 
-    <!-- Priča 0.3: ekran za probu teme i fokusa. Tekstove na ekranu ne propisuje EXPERIENCE.md;
-         Amelijin izbor do prvog pravog ekrana (2.2). Engleski (AD-12). -->
-    <string name="showcase_title">Remote test</string>
-    <string name="showcase_hint">Use the arrows and OK. Back returns to this screen.</string>
-    <string name="showcase_primary">Primary button</string>
-    <string name="showcase_secondary">Secondary button</string>
-    <string name="showcase_card_poster_title">Dark</string>
-    <string name="showcase_card_poster_year">2017</string>
-    <string name="showcase_card_no_poster_title">Coherence</string>
-    <string name="showcase_card_no_poster_year">2013</string>
-    <string name="showcase_detail_opened">You opened %1$s.</string>
-    <string name="showcase_detail_back">Back</string>
-    <string name="showcase_detail_back_description">Back to remote test</string>
-
     <!-- poster-card (DESIGN.md): red ispod naziva, npr. "2024 · Series". -->
     <string name="poster_year_type">%1$s · %2$s</string>
     <string name="poster_card_description">%1$s, %2$s, %3$s</string>
     <string name="type_series">Series</string>
     <string name="type_movie">Movie</string>
+
+    <!-- Usluge (ServiceCatalog, AD-6). -->
+    <string name="service_netflix">Netflix</string>
+    <string name="service_max">Max</string>
+    <string name="service_disney_plus">Disney+</string>
+
+    <!-- E1 Search (EXPERIENCE.md). Tekstovi tačno kao kod Sally; ono što ona ne propisuje je izbor prototipa.
+         search_try: srpski primer je namerno na srpskom (Sally); š i ć su zapisani kao \\u escape, jer test 0.3 ne pušta dijakritike u strings.xml. -->
+    <string name="search_placeholder">Say or type what you want to watch</string>
+    <string name="search_try">Try: \"Shogun\" or \"ne\u0161to kao Dark, ali kra\u0107e\"</string>
+    <string name="search_field_description">Search text. Press OK to type.</string>
+    <string name="search_button">Search</string>
+    <string name="search_speak">Speak</string>
+    <string name="search_voice_soon">Voice coming soon</string>
+    <string name="search_settings">Settings</string>
+    <string name="search_searching">Searching for \"%1$s\"…</string>
+    <string name="search_finding_suggestions">Finding suggestions…</string>
+    <string name="search_suggestions_header">Recommended by Claude</string>
+    <string name="search_titles_header">Titles</string>
+    <string name="search_suggestion_description">%1$s. %2$s</string>
+    <string name="search_reason">“%1$s”</string>
+    <string name="search_no_titles">No titles match \"%1$s\".</string>
+    <string name="search_no_titles_claude_down">No titles match \"%1$s\". Suggestions aren\'t working, so try saying a title.</string>
+    <string name="notice_claude_down">Suggestions aren\'t working right now, so here are title matches.</string>
+    <string name="notice_limit_reached">Monthly suggestion limit reached. Title search still works.</string>
+    <string name="notice_limit_off">Suggestions are off in Settings. Showing title matches.</string>
+    <string name="notice_claude_key_missing">Suggestions are off: the Claude key is missing. See Settings.</string>
+    <string name="error_no_internet">No internet. Check the TV\'s connection.</string>
+    <string name="error_tmdb_down">TMDB isn\'t responding. Try again in a minute.</string>
+    <string name="error_tmdb_key_missing">Search is off: the TMDB key is missing.</string>
+    <string name="error_tmdb_key_rejected">Search is off: the TMDB key isn\'t working.</string>
+    <string name="try_again">Try again</string>
+    <string name="open_settings">Open Settings</string>
+    <string name="keys_prompt">Add your TMDB and Claude keys to start searching.</string>
+    <string name="open_keys">Open Keys</string>
+
+    <!-- E2 Title. -->
+    <string name="title_watch_on">Watch on %1$s</string>
+    <string name="title_open">Open %1$s</string>
+    <string name="title_search_in_hint">You\'ll search for it in %1$s</string>
+    <string name="title_also_on">Also on: %1$s</string>
+    <string name="title_not_installed">%1$s (not installed on this TV)</string>
+    <string name="title_rent">Rent: %1$s</string>
+    <string name="title_buy">Buy: %1$s</string>
+    <string name="title_none_installed">None of your TV apps have this title.</string>
+    <string name="title_available_on">Available on: %1$s</string>
+    <string name="title_not_in_serbia">Not available in Serbia.</string>
+    <string name="title_cant_load">Can\'t load where to watch. TMDB isn\'t responding.</string>
+    <string name="title_loading">Loading where to watch…</string>
+    <string name="title_service_missing">%1$s wasn\'t found on this TV.</string>
+    <string name="back_to_results">Back to results</string>
+    <string name="tmdb_attribution">This product uses the TMDB API but is not endorsed or certified by TMDB. Where-to-watch data by JustWatch.</string>
+
+    <!-- E3 Search in app. -->
+    <string name="search_in_app_lead">%1$s opens on its home screen. Search there for:</string>
+    <string name="search_in_app_type">type: %1$s</string>
+    <string name="back">Back</string>
+
+    <!-- E4 Settings. -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_model">Claude model</string>
+    <string name="settings_model_haiku">Haiku 5.5</string>
+    <string name="settings_model_opus">Opus 5.5</string>
+    <string name="settings_model_selected">%1$s, selected</string>
+    <string name="settings_limit">Monthly Claude limit</string>
+    <string name="settings_limit_value">◀  %1$s  ▶</string>
+    <string name="settings_limit_description">Monthly Claude limit %1$s. Left and right change it.</string>
+    <string name="settings_limit_off">Off</string>
+    <string name="settings_used">Used this month</string>
+    <string name="settings_used_value">%1$s of %2$s</string>
+    <string name="settings_used_off">%1$s, limit off</string>
+    <string name="settings_limit_reached">Limit reached. Suggestions are paused until %1$s.</string>
+    <string name="settings_keys">Keys</string>
+    <string name="settings_keys_description">Open Keys to add or change the TMDB and Claude keys</string>
+
+    <!-- Keys (AD-1). -->
+    <string name="keys_title">Keys</string>
+    <string name="keys_tmdb">TMDB read access token</string>
+    <string name="keys_anthropic">Anthropic API key</string>
+    <string name="keys_field_placeholder">Paste the key here</string>
+    <string name="keys_field_description">%1$s. Press OK to type or paste.</string>
+    <string name="keys_hint">Paste from your phone (Google TV app) or adb shell input text</string>
+    <string name="keys_save">Save</string>
+    <string name="keys_state_missing">Missing</string>
+    <string name="keys_state_saved">Saved, ends in %1$s</string>
+    <string name="keys_state_saved_plain">Saved</string>
+    <string name="keys_state_rejected">Rejected. Paste a new one.</string>
 </resources>
