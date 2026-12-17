@@ -2,11 +2,15 @@
 title: TV Finder — provere na pravom TV-u
 author: Murat (QA)
 created: 2026-12-17
-status: spisak spreman, nijedna provera još nije urađena
-companion: test-plan.md
+updated: 2026-12-17 (izmena 2: Smoke §12.1 kao tabela po instalaciji, prepis pilota, dnevnik dijagnostike; gate pilota M1)
+status: struktura spremna; nijedan rezultat još nije upisan
+companion: test-plan.md (§12.1 smoke, §12.2 dijagnostika), trace-5.2.md
 ---
 
 # Provere na Aleksandrovom Philips TV-u
+
+> **Izmena 2 (posle pilota 0.8).** Ovo je **jedino mesto za rezultate sa TV-a** (test-plan §12.3; nalaz M1 iz `gate-pilot-0.8.md`). Dnevnik (`KOMUNIKACIJA.md`) je trag ko je kome šta rekao, ne zapis rezultata: posle sesije u dnevnik ide jedna rečenica i broj odeljka ovde.
+> Redosled u ovom fajlu: **S0 Smoke** (posle svake instalacije, zamenjuje R1–R4) → **P Prepis pilota** (priča 5.6) → **D Dijagnostičke sesije** (§12.2) → stari spisak T/K/L/S. Glas (T6, T7, V1, V2, SM-1 glasom) je **odložen** (§12.0, #228) — ne radi se dok John ne vrati Epik 3.
 
 ## Kako se koristi ovaj spisak
 
@@ -39,9 +43,78 @@ Rezultat se upisuje **direktno u ovaj fajl**, u red „Rezultat“ ispod provere
 | Sesija 4 | V1, V2 | 3.1, 3.2 (samo ako T6 kaže da srpski radi) | 30 min |
 | Sesija 5 | R1–R4, L1, L2, SM-1, SM-1b, B1, S1, S2, S3 | 4.4, 4.5 | oko 2 h |
 
+**Posle pilota (izmena 2) ovaj raspored više ne važi kako je napisan.** Sesije 1–3 su u suštini odrađene u prototipu, ali rezultati postoje samo u dnevniku (prepisuju se u odeljak P). Od sada: **posle svake instalacije S0 Smoke (~10 min)**; sledeća sesija = S0 na prvom buildu posle Epika 6, pa L2, SM-1b, B1, S2, S3 za priču 4.5. Telefon sa Google TV aplikacijom više nije uslov (nije u srpskom App Store-u, #225); unos ide preko QR-a (smoke 5) ili adb-a.
+
+---
+
+## S0 — Smoke posle svake instalacije (test-plan §12.1, ~10 min)
+
+**Pravila:**
+- Release build, Aleksandrov potpis, `adb install -r` sa većim `versionCode`. Pre instalacije Boby: `apksigner verify --print-certs` (nije „Android Debug“) i `python tools/check-secrets.py --apk <apk>` = OK.
+- Za svaku instalaciju **nova kopija tabele ispod** (najnovija na vrhu odeljka), sa popunjenim zaglavljem. Staru ne brisati.
+- Rezultat: `PROŠLO` · `NIJE` · `DELIMIČNO` · `NIJE RAĐENO` (i zašto). U „Šta se videlo“ tačan tekst sa ekrana kad ga ima; nikad ključ, token ni ceo URL sa tokenom.
+- Kad korak 6 ili 7 ne otvori naslov: ne pogađati uzrok sa laptopa — dijagnostika po §12.2 i zapis u odeljak D.
+- Instalacija je „proverena“ tek kad su svih 12 koraka upisani. Ako deo nije mogao (Aleksandar nije kod TV-a), piše `NIJE RAĐENO` i instalacija **nije** proverena; to ide i u dnevnik.
+- „Radi na TV-u“ ≠ „prošlo gate“: ova tabela je dokaz za gate 5.8 samo ako je zaglavlje potpuno.
+
+### Šablon (kopirati za svaku instalaciju)
+
+**Instalacija:** verzija ___ · `versionCode` ___ · commit ___ · datum/vreme ___ · izvodi ___ · Aleksandar prisutan: da / ne · dijagnostička zastavica: isključena / uključena (D-___)
+**Pre instalacije:** potpis nije debug ___ · `check-secrets --apk` OK ___
+
+| # | Korak | Očekivano | Pokriva | Rezultat | Šta se videlo |
+|---|---|---|---|---|---|
+| 1 | Hladni start (`adb shell am force-stop rs.agoga.tvfinder`, pa sa launchera): ceo splash; pa ponovo i tokom splasha OK 2–3 puta i D-pad dole | 4 s bez belog/sivog kadra; zvuk na AGOGA; OK preskače i utišava; posle preskoka fokus na prvom elementu, **ništa aktivirano** (ni Open Keys ni Type on phone); sam D-pad ne skraćuje | FR-18, SP-01, R27, 0.1b R1, priča 5.4 | | |
+| 2 | Pretraga tastaturom: „Friends“ | rezultati za ~3 s, plakati, kartica kaže gde se gleda | FR-1, REL-01 | | |
+| 3 | Filter regiona: naslov koji se u RS samo iznajmljuje/kupuje, pa „Show all results“; Settings → region | sakriveni broj ili „Nothing from … is streaming in Serbia.“; „Show all results“ vraća; Settings „RS (from TV time zone)“ | FR-17, RG-02, RG-03 | | |
+| 4 | Claude preporuke: „something like Dark but shorter“ | red „Recommended by Claude“, razlog ispod fokusirane kartice, ništa van regiona | FR-3, REL-02 | | |
+| 5 | Type on phone: QR iPhone kamerom, izdiktirati upit na srpskom; pa ista adresa drugi put | stranica se otvori, upit stiže, pretraga krene, QR se zatvori; drugi pokušaj ne radi (token istekao) | FR-16, PH-03 | | |
+| 6 | Netflix naslov: Friends → „Watch on Netflix“ | Netflix otvara **seriju** (posle izbora profila), ne početni ekran | FR-9, REL-03, R23, MAN-05 | | |
+| 7 | Max naslov: Friends → „Watch on Max“; Max pretraga: Dune → Max | Friends otvoren u Maxu; Dune: međukorak „Max opens on its search screen“, pa Max pretraga | FR-9, MX-01, MX-02, MAN-05 | | |
+| 8 | Disney+: naslov na Disney+ → Open Disney+ | međukorak sa nazivom, pa početni ekran Disney+; Back vraća na Title | FR-9, LN-03, MAN-05 | | |
+| 9 | Settings limit: levo/desno, izaći i ući; Off pa korak 4 | vrednost sačuvana odmah; „Used this month“ ima smisla; Off → traka „Suggestions are off…“ | FR-14, UI-E01 | | |
+| 10 | Keys: u TMDB polje `abc`, Save | „Key looks incomplete. Paste it again.“; sačuvani ključ ostaje; nigde više od poslednja 4 znaka | FR-11, KEY-07, KEY-10 | | |
+| 11 | Ključevi preživeli instalaciju | pretraga radi bez ponovnog unosa; „Used this month“ isti kao pre | REL-04, KEY-06 (delom) | | |
+| 12 | Logcat posle sesije: `adb logcat -d` u fajl van repoa, `findstr /i "sk-ant eyJ x-api-key Authorization /t/"`, fajl obrisati | nema pogodaka iz TV Findera (ni QR tokena posle `/t/`) | S1, KEY-09, R24 | | |
+
+**Ukupno:** ___ / 12 PROŠLO · instalacija proverena: da / ne · poruka u dnevniku #___
+
+---
+
+## P — Prepis TV rezultata pilota iz dnevnika (priča 5.6, nalaz M1)
+
+Rezultati iz prototipa (0.2-proto do 0.8-pilot) postoje samo kao poruke. Prepisuje se ovde sa brojem poruke; **ne izmišlja se** ono što poruka ne kaže. Kolona „Viđeno od Aleksandra“: `da` samo ako poruka to kaže (gate N2).
+
+| Provera | Verzija | Rezultat | Šta se videlo (iz poruke) | Viđeno od Aleksandra | Poruka # |
+|---|---|---|---|---|---|
+| T1 model / Android / SDK | | | | | |
+| T2 paketi Netflix / Max / Disney+ | | | | | |
+| Netflix otvara naslov (T3 / L1) | | | | | #221 |
+| Max otvara naslov | | | | | #223 |
+| Max pretraga (Dune) | | | | | #211 |
+| Disney+ početni ekran (T5 / L1) | | | | | |
+| Wikidata 403 sa TV-a (uzrok i ispravka) | | | | | #215, #218 |
+| Type on phone (QR) | | | | | #232 |
+| Unos ključeva (adb, K1) | | | | | #225, #226 |
+| Region RS | | | | | |
+| Splash: animacija i zvuk | | | | | |
+| Claude preporuke, limit (rezime #233 bez potvrde, N2) | | | | | #233 |
+
+---
+
+## D — Dijagnostičke sesije (test-plan §12.2)
+
+Svaka sesija sa uključenom dijagnostičkom zastavicom dobija red. Bez Bobyjevog DA u dnevniku zastavica se ne uključuje. Posle sesije obavezno smoke korak 12 sa uključenom zastavicom.
+
+| D-# | Datum | Verzija | Zašto (šta se traži) | Tagovi (`TVF-…`) | Bobyjevo DA # | Isključena posle (datum) | Korak 12 čist | Nalaz (bez ključa, tokena, upita) |
+|---|---|---|---|---|---|---|---|---|
+| | | | | | | | | |
+
 ---
 
 ## R — posle svake instalacije (oko 5 minuta)
+
+> **Zamenjeno odeljkom S0** (izmena 2): R1 = smoke 2, R2 = smoke 4, R3 = smoke 6, R4 = smoke 11. Ostaje ovde samo kao istorija; novi rezultati idu u S0.
 
 ### R1 — Aplikacija se otvara i traži
 **Šta proveravamo:** da nova verzija radi na TV-u kao što je radila na laptopu.

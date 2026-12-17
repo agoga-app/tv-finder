@@ -458,8 +458,8 @@ Redosled: Epik 6 (premium, pun ciklus sa pregledom i gate-om po §7) ide prvi (#
 | Korak | Ko | Ulaz | Izlaz | Prolazi kad |
 |---|---|---|---|---|
 | G1 — pregled koda (5.1) | Recenzent; Boby za deo (f) | razlika od `f2a4cde` (pregled 0.3) do pilota 0.8, po oblastima a–g | `docs/06-pregled/review-pilot-0.8.md` | presuda upisana; svaki M ima vlasnika |
-| G2 — sledljivost (5.2) | Murat | 167 JVM testova, §4 i §12.0 | tabela „scenario → test / TV / nema“ u `docs/05-test/sledljivost-pilot.md` | svi P0 imaju zelen test ili TV dokaz; rupe imaju priču |
-| G3 — testovi koji fale (5.2) | Amelia, test prvo | rupe iz G2 (npr. PH-06, PH-07, RG-04, WD-06) | novi testovi sa ID-jem u imenu | zeleni, bez stvarnog vremena i pravih servisa |
+| G2 — sledljivost (5.2) | Murat | 176 JVM testova (0.9-pilot), §4 i §12.0 | tabela „scenario → test / TV / nema“ u `docs/05-test/trace-5.2.md` (urađeno 2026-12-17: 24/55 P0 pokriveno, 19 delimično, 5 nema, 5 čeka DA #244, 2 samo TV) | svi P0 imaju zelen test ili TV dokaz; rupe imaju priču |
+| G3 — testovi koji fale (5.2) | Amelia, test prvo | rupe iz G2: `trace-5.2.md` §3 (P0 bez testa: CL-08, CL-13, QR-07, LP-05, KEY-04) i §4 (testovi sa stvarnim vremenom) | novi testovi sa ID-jem u imenu | zeleni, bez stvarnog vremena i pravih servisa |
 | G4 — ispravke 0.3 (5.3) | Amelia | M1–M3, N1–N4 | ispravka sa testom ili „više ne važi, zato…“ | Recenzent potvrdi |
 | G5 — splash R1 na TV-u (5.4) | Murat + Boby uz Aleksandra | release posle Epika 6 | `tv-provere.md` R1/N1 | zatvara gate 0.1b |
 | G6 — samoprovera + pravilo logovanja (5.5, 5.7) | Winston (oblik), Amelia | §12.2 | samoprovera + statički test | smoke korak 12 čist sa uključenom zastavicom |
