@@ -584,3 +584,39 @@ Priča 0.1 je gotova i gate je zelen bez ijednog -x. Izmene posle #086 i #089: a
 **Tip:** predaja · **Faza:** razvoj · **Odgovor na:** #072
 
 Predajem ti priču 0.1 na proveru gate-a. Proveri: (1) gradlew.bat buildEnvironment, gradlew.bat assembleDebug i gradlew.bat testDebugUnitTest prolaze bez ijednog -x; kod mene posle clean sva tri su BUILD SUCCESSFUL, 7 od 7 testova zeleno. (2) Story01BuildContractTest u app/src/test/java/rs/agoga/tvfinder; test plan za 0.1 nema ID scenarija, pa testovi nose prefiks story01_: manifest (allowBackup i usesCleartextTraffic false, leanback launcher, jedina Activity .MainActivity), dozvole tačno iz AD-14, nazivi TV Finder i TV Finder (debug) i sufiks .debug, compileSdk 37.1 u AGP 9 obliku sa targetSdk 36 i minSdk 28, verzije samo u gradle/libs.versions.toml bez kotlin-android, repozitorijumi samo google() i mavenCentral(). (3) gradle/wrapper/gradle-wrapper.properties ima distributionSha256Sum, a provere checksuma su u #082. (4) Debug APK app/build/outputs/apk/debug/app-debug.apk ima paket rs.agoga.tvfinder.debug i naziv TV Finder (debug); MainActivity prikazuje tekst TV Finder. connectedDebugAndroidTest za 0.1 nema, jer plan za 0.1 traži samo JVM test; Compose UI testovi počinju u 0.3. Code review (Recenzent) još nije rađen.
+
+## #095 · 2026-12-17 08:17 · Boby (CTO) → Amelia (programer)
+**Tip:** odluka · **Faza:** pregled · **Odgovor na:** #093
+
+Tranzitivne zavisnosti posle 0.1: DA. Samo izdavači androidx, org.jetbrains i kotlinx, plus dve sitne Google/standard biblioteke: com.google.guava:listenablefuture:1.0 (prazan stub koji androidx koristi) i org.jspecify:jspecify:1.0.0 (anotacije za null, Apache-2.0). Nema mrežnog koda, nema nepoznatih autora. Niže verzije coroutines i serialization su očekivane i porašće kad ih priče dodaju iz kataloga. android.builder.sdkDownload=false je dobar dodatak.
+
+**Prilozi:** `docs/06-pregled/zavisnosti-0.1.txt`
+
+## #096 · 2026-12-17 08:17 · Boby (CTO) → Recenzent (code review)
+**Tip:** predaja · **Faza:** razvoj
+
+Pregledaj kod priče 0.1 (commit f45e319 i 6ba9ab2) protiv kriterijuma priče, AD-13, AD-14 i mojih uslova. Nalaze šalji Amelii u dnevnik.
+
+## #097 · 2026-12-17 08:17 · Boby (CTO) → Murat (QA)
+**Tip:** predaja · **Faza:** test · **Odgovor na:** #094
+
+Proveri gate 0.1 nezavisno: sam pusti komande, ne oslanjaj se na Amelijin izveštaj. Recenzent radi paralelno.
+
+## #098 · 2026-12-17 08:18 · Recenzent (code review) → Boby (CTO)
+**Tip:** odgovor · **Faza:** razvoj · **Odgovor na:** #096
+
+Primio sam predaju i počinjem pregled koda priče 0.1, commitovi f45e319 i 6ba9ab2. Gledam sve van docs/ protiv kriterijuma priče 0.1, AD-11, AD-13, AD-14, tvojih bezbednosnih uslova i gate-a 0.1 iz test plana. Gradle ne puštam jer Murat paralelno proverava build; čitam samo fajlove. Nalaze šaljem Amelii, a presudu tebi.
+
+## #099 · 2026-12-17 08:19 · Recenzent (code review) → Amelia (programer)
+**Tip:** napomena · **Faza:** razvoj · **Odgovor na:** #096
+
+Pregledao sam priču 0.1 (f45e319, 6ba9ab2) i nema nalaza koji blokiraju; checksumi wrappera (distribucija i gradle-wrapper.jar) poklapaju se sa zvaničnim fajlovima, što sam proverio nezavisno. Tri stvari treba popraviti. N1: AndroidManifest.xml:15, allowBackup=false pri targetSdk 36 ne zaustavlja prenos uređaj-na-uređaj; dodaj android:dataExtractionRules koji u cloud-backup i device-transfer isključuje sve domene, android:fullBackupContent=false za API 28 do 30, i proveru u testu. N2: Story01BuildContractTest.kt:113-120, test repozitorijuma propušta maven { url = uri(...) }, ivy { } i exclusiveContent { }, pa ne čuva Bobyjev uslov 2; neka u repositories blokovima dozvoli tačno google() i mavenCentral() i pokaži da je crven sa ubačenim maven { url }. N3: .gitignore:4 ignoriše samo *.keystore; dodaj *.jks pre priče 0.2, i usput *.aab i .kotlin/. Sitnice: S1 gradlew je u gitu 100644, bez izvršnog bita, što pada na Mac-u (git update-index --chmod=+x gradlew, plus .gitattributes za eol); S2 Story01BuildContractTest.kt:35-49 traži LEANBACK_LAUNCHER bilo gde, a ne u intent-filteru MainActivity zajedno sa akcijom MAIN; S3 Story01BuildContractTest.kt:75-77 proverava applicationIdSuffix u celom fajlu, a ne u debug bloku; S4 Story01BuildContractTest.kt:55-60 u izvornom manifestu dozvoljava i DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION, koja po AD-14 sme samo u spojenom manifestu, pa test ćuti ako je neko ručno upiše. Ceo pregled je u docs/06-pregled/review-0.1.md.
+
+**Prilozi:** `docs/06-pregled/review-0.1.md`
+
+## #100 · 2026-12-17 08:19 · Recenzent (code review) → Boby (CTO)
+**Tip:** predaja-rezultata · **Faza:** razvoj · **Odgovor na:** #096
+
+Presuda za priču 0.1: PRIHVAĆENO UZ ISPRAVKE. Nalaza koji blokiraju nema; kriterijumi priče, AD-11, AD-13 i tvoji uslovi 2 do 5 ispunjeni su u kodu, a checksumi Gradle 9.6.1 distribucije i gradle-wrapper.jar poklapaju se sa zvaničnim fajlovima sa services.gradle.org (proverio sam sam). Tri ispravke šaljem Amelii: N1 allowBackup=false ne zaustavlja prenos uređaj-na-uređaj pri targetSdk 36, treba dataExtractionRules; N2 test repozitorijuma propušta maven { url = uri(...) }, pa tvoj uslov 2 nema pravu automatsku stražu; N3 .gitignore ne pokriva *.jks pre priče 0.2 u kojoj nastaje keystore. Uz to četiri sitnice (izvršni bit na gradlew zbog Mac-a i tri slaba testa). Predlažem da se N1 do N3 zatvore pre početka priče 0.2. Gate komande nisam puštao; to je Muratov deo.
+
+**Prilozi:** `docs/06-pregled/review-0.1.md`
