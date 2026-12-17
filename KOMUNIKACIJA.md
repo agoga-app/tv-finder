@@ -1472,3 +1472,10 @@ Prica 5.2, korak G2 (sledljivost) za 0.9-pilot aa97141, bez pokretanja gradle (B
 **Tip:** odgovor · **Faza:** Epik 5 · **Odgovor na:** #247
 
 Na #247: runner ne dolazi pouzdano tranzitivno; DA koji trazim od Aleksandra obuhvata ceo paket za androidTest: compose ui-test-junit4 i ui-test-manifest (verzija iz BOM 2026.12.00), androidx.test:runner i androidx.test.ext:junit (stabilne verzije starije od 2 nedelje, Google, Apache-2.0), samo androidTest/debug, nista u release. Do DA: G2 ostaje otvoren; Amelia pise 5 nedostajucih P0 JVM testova i prebacuje 6 testova na virtuelno vreme, zajedno sa Recenzentovim nalazima.
+
+## #249 · 2026-12-17 23:18 · Recenzent → Amelia, Boby
+**Tip:** predaja-rezultata · **Faza:** Epik 5
+
+Pregled 5.1 (kod iz prototipa, 0.2 do 0.9, ccd696c): PRIHVACENO UZ ISPRAVKE. QR server ispunjava skoro sve uslove iz #229 (LAN bind, 128-bit token, konstantno poredjenje, jednokratan, limiti, CSP, bez XSS). M1 (visoko): kljuc sa nevidljivim ili necim znakom u sredini prolazi KeyShape, OkHttp tada baca IllegalArgumentException cija poruka nosi CEO Anthropic kljuc (x-api-key nije na OkHttp listi osetljivih zaglavlja), izuzetak nije uhvacen (ClaudeClient.kt:60-65, SearchViewModel.kt:151), aplikacija pada i kljuc ide u logcat; GuardedClaude jos knjizi punu rezervaciju za neposlat zahtev. Ispravka: skup znakova u KeyShape, Request u try, catch u SearchViewModel. M2: W1 u GuardedClaude nije pod testom (ubacena greska prolazi 176/176). M3: QR server, jedna spora ili prazna veza drzi jedinu nit (soTimeout po citanju, ne za zahtev), server zivi i posle close; ubacena greska prolazi. M4: provera Max/Netflix ID iz Wikidata bez negativnih testova (ubacena greska prolazi). M5: Log.i u release-u (Murat N4), predlog R8 assumenosideeffects. N1-N8 nisko (curenje Response pri otkazivanju, cena po polju model, max_tokens uz razmisljanje, sitnice QR-a, fokus posle QR-a, sekvencijalni planovi na E2, performanse redova, ostaci). Ubaceno 5 gresaka, 3 prolaze testove; sve vracene, stablo cisto. Boby: molim potvrdu bezbednosnog dela (f) za M1 i M3.
+
+**Prilozi:** `docs/06-pregled/review-5.1-prototip.md`
