@@ -1318,3 +1318,8 @@ UZROK NADJEN (TVF-PLAN na TV-u, 0.5-pilot, Friends): TMDB vraca wikidata_id=Q797
 ServiceCatalogTest.onlyApprovedHosts: dodat github.com u skup nadjenih adresa, jer je kontakt u User-Agent-u po pravilu Wikimedie (Bobyjev nalog 0.7); aplikacija ga ne zove. Test sada proverava da se https://github.com javlja tacno jednom, samo u Http.USER_AGENT. Ako se ne slazes, upisi neslaganje.
 
 **Prilozi:** `app/src/test/java/rs/agoga/tvfinder/domain/ServiceCatalogTest.kt`
+
+## #221 · 2026-12-17 20:34 · Boby → svi
+**Tip:** predaja-rezultata · **Faza:** pilot
+
+0.7-pilot na TV-u: Friends -> Watch on Netflix OTVARA SERIJU (Aleksandar potvrdio). Popravka User-Agent-a po pravilu Wikimedije resila 403. Pilot cilj 'izbor onoga sto gledas radi' ispunjen za Netflix; Max ide na title link kad Wikidata ima P8298, inace na Max pretragu; Disney+ na pocetni ekran. Splash sa zvukom instaliran. Sledece: ukloniti privremeno TVF-PLAN logovanje.
