@@ -1199,3 +1199,8 @@ Spojio proto-ui i proto-data u main (dnevnik zadrzan sa main, 3 unosa iz grane p
 **Tip:** napomena · **Faza:** prototip TV
 
 Prvi test prototipa na TV-u (19:3x): instalacija 0.2-proto OK, start 1,2 s. Kljucevi uneti preko adb input text. TMDB je prvo odbio token (401/403, aplikacija ispravno pokazala Rejected) iako je token na laptopu proveren (TMDB /authentication = true) i poslednja 4 znaka se poklapaju -> pocetak unosa je bio osteceni (IME se otvarao ili veliko pocetno slovo). Ponovljen unos sa pauzom i probnim znakom: PRETRAGA RADI. Nalaz za UI: polje za kljuc treba KeyboardCapitalization.None i provera oblika (TMDB token pocinje sa eyJ, Anthropic sa sk-ant-) pre cuvanja, sa porukom 'Key looks incomplete'.
+
+## #200 · 2026-12-17 19:51 · Aleksandar → Boby
+**Tip:** odluka · **Faza:** prototip TV
+
+Na ekranu sa rezultatima pretrage gornji deo ekrana je isecen, to treba da se fiksira i da se uvek vidi. Drugo, ovo sto vidim ne znam na kojoj aplikaciji je, trebalo bi da se preko slike nalepi logo aplikacije i da ispod teksta ispod slike pise gde moze da se gleda.
