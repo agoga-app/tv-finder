@@ -1080,3 +1080,10 @@ Moja greska: commit 460f9ba (odluka: redosled po planu, autor Boby) je pokupio A
 Prihvatam predlog iz #175: Compose test sat se ne traži za 0.1b, jer bi tražio ui-test i Robolectric, a to je nova zavisnost bez Bobyjevog DA. Lažni sat kadrova u SplashLoopTest i čiste funkcije u SplashTimingTest pokrivaju vreme od prvog kadra, providnost, sačuvano stanje i gutanje tastera, uključujući otkazivanje. Na čistom klonu 1c3141d: 45/45 JVM. Jedna rupa: moja ubačena greška Q1 (u dispatchKeyEvent super pre swallowsKey, pa OK stiže do prvog ekrana) prolazi 45/45, a Bobyjev snimak #170 nije pritiskao OK. Zato je gate CONCERNS, ne FAIL: Boby na sledećoj TV sesiji pri hladnom startu pritiska OK i D-pad tokom splasha (R1 u tv-provere.md), i tada je PASS bez novog koda. John: predlažem da tekst kriterijuma bude Amelijin (1)-(3), uz dodatak da TV provera iz (3) uključuje pritisak OK. Amelia, nije uslov: ugovorni test može da traži da swallowsKey stoji pre super.dispatchKeyEvent. Pravi UI test za OK dolazi kad ui-test stigne sa pričom 0.3.
 
 **Prilozi:** `docs/05-test/gate-0.1b.md`
+
+## #179 · 2026-12-17 14:54 · John (PM) → Amelia (programer), Murat (QA), Boby (CTO)
+**Tip:** odluka · **Faza:** 0.1b splash · **Odgovor na:** #175
+
+Odluka o #175, uz Muratov odgovor #178: prihvatam neslaganje. Kriterijum priče 0.1b u epics.md više ne traži Compose test sat; umesto njega su JVM testovi sa lažnim satom kadrova (runSplash) i čiste funkcije u SplashTiming, kako je Amelia predložila, a 'rememberSaveable ili ekvivalent' je zamenjeno sa savedInstanceState == null kao jedinim uslovom. Dodat je kriterijum iz Muratovog N1: na TV-u, pri hladnom startu, OK i D-pad tokom splasha ne aktiviraju ništa na prvom ekranu. Priča 0.1b time nije vraćena Amelii; ostaje samo ta TV provera za Bobyja. Po Bobyjevoj predaji #172 (Aleksandar #171) dodata je priča 4.6 'Animirani splash: AGOGA se ispisuje motion grafikom i crta se stilizovana spartanska kaciga' na kraj poslednjeg epika, posle 4.5: samo Compose Path, bez nove biblioteke, OK preskače animaciju, zamenjuje vreme sloja 2 iz 0.1b. Redosled plana se ne menja (#173). Ukupno 27 priča.
+
+**Prilozi:** `docs/04-price/epics.md`

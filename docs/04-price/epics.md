@@ -110,7 +110,7 @@ Ovaj dokument razbija PRD, UX (DESIGN.md + EXPERIENCE.md) i arhitekturu (AD-1 do
 | FR-12 | 1.4, 2.1, 2.5 |
 | FR-13 | 0.6, 0.7, 3.1, 3.2 |
 | FR-14 | 1.3, 1.4 |
-| FR-15 | 0.1a, 0.1b, 0.2 |
+| FR-15 | 0.1a, 0.1b, 0.2, 4.6 |
 | NFR-1 | 0.3 i svaka priča sa ekranom |
 | NFR-2 | 2.4, 2.5 (T10) |
 | NFR-3 | 2.1, 2.2, 4.2 |
@@ -139,9 +139,9 @@ Ovaj dokument razbija PRD, UX (DESIGN.md + EXPERIENCE.md) i arhitekturu (AD-1 do
 | 1. Ključevi i limit potrošnje | Sam unese ključeve i kontroliše koliko Claude sme da potroši | 4 | 0 |
 | 2. Pretraga i preporuke | Nađe naslov tastaturom ili dobije predloge sa razlogom; radi i bez Claude-a | 5 | 0, 1 |
 | 3. Glas na srpskom | Kaže šta traži na srpskom umesto da kuca | 2 | 0, 2 (i ishod T6) |
-| 4. Naslov i pokretanje | Vidi gde se naslov gleda u Srbiji i jednim dugmetom otvori uslugu | 5 | 0, 1, 2 |
+| 4. Naslov i pokretanje | Vidi gde se naslov gleda u Srbiji i jednim dugmetom otvori uslugu; na kraju i animirani splash | 6 | 0, 1, 2 |
 
-Ukupno 5 epika i 26 priča (priča 0.1a dodata 2026-12-17 za Agoga logo, #129–#130; priča 0.1b dodata isti dan za splash ekran u aplikaciji, #165–#166; brojevi ostalih priča se ne menjaju). Epik 3 i 4 su međusobno nezavisni: ako provera srpskog govora (T6) ne prođe, Amelia radi Epik 4 dok Aleksandar ne odluči o glasu (PRD R-1).
+Ukupno 5 epika i 27 priča (priča 0.1a dodata 2026-12-17 za Agoga logo, #129–#130; priča 0.1b dodata isti dan za splash ekran u aplikaciji, #165–#166; priča 4.6 dodata isti dan za animirani splash na kraju plana, #171–#172; brojevi ostalih priča se ne menjaju). Epik 3 i 4 su međusobno nezavisni: ako provera srpskog govora (T6) ne prođe, Amelia radi Epik 4 dok Aleksandar ne odluči o glasu (PRD R-1).
 
 **Napomena o Epiku 0.** BMAD pravilo kaže da epik nosi vrednost za korisnika, a ne tehnički sloj. Epik 0 je izuzetak sa razlogom: Aleksandar posle njega ima aplikaciju na svom TV-u i odgovore na pitanja koja menjaju obim (radi li srpski govor, otvara li Netflix naslov, koji su tačni paketi). Svaki adapter u njemu dolazi zajedno sa svojim korisnikom, ekranom Diagnostics, a ne unapred.
 
@@ -201,9 +201,10 @@ Kao Aleksandar, želim da pri pokretanju TV Findera na mom TV-u oko pola sekunde
 **I** trajanja su dve imenovane konstante na jednom mestu (500 i 200 ms), ne brojevi rasuti po kodu
 **I** dok traje splash i prelaz, D-pad i OK se ne prosleđuju prvom ekranu (ne preskaču splash i ne aktiviraju ništa ispod njega); fokus dobija prvi ekran tek kad splash nestane
 **I** Back tokom splasha radi kao inače: zatvara aplikaciju i vraća na launcher, bez čekanja da splash istekne
-**I** splash se **ne** prikazuje kad se aplikacija vraća iz pozadine (Activity živa), posle rotacije ili druge promene konfiguracije, ni kad Android ponovo napravi Activity sa sačuvanim stanjem; podatak „splash prikazan“ preživljava promenu konfiguracije (`rememberSaveable` ili ekvivalent)
-**I** test sa Compose test satom (`mainClock.autoAdvance = false`) pokazuje: splash postoji na 0 i 499 ms, ne postoji posle 700 ms; uz sačuvano stanje splash ne postoji ni na 0 ms; pritisak OK tokom splasha ne stiže do prvog ekrana
+**I** splash se **ne** prikazuje kad se aplikacija vraća iz pozadine (Activity živa), posle rotacije ili druge promene konfiguracije, ni kad Android ponovo napravi Activity sa sačuvanim stanjem; podatak „splash prikazan“ preživljava promenu konfiguracije (`savedInstanceState == null` je jedini uslov; izmena 2026-12-17, #175/#179)
+**I** JVM testovi bez nove zavisnosti (izmena 2026-12-17, neslaganje #175, Murat #178, odluka #179): petlja splasha je suspend funkcija `runSplash` sa ubačenim satom kadrova (u aplikaciji `withFrameMillis`), a test sa lažnim satom pokazuje da se vreme meri od prvog kadra (kadrovi 10000, 10499, 10700 daju vidljiv, vidljiv, gotov), da se gutanje D-pada i OK uključuje pre prvog kadra i isključuje tačno jednom, i na kraju i pri otkazivanju; čiste funkcije u `SplashTiming` pokazuju providnost 1 do 500 ms pa linearno do 0 na 700 ms, da uz sačuvano stanje nema splasha i da se gutaju samo D-pad i OK, a Back nikad. Compose test sat (`compose ui-test`) se za 0.1b ne traži
 **I** na TV-u snimak hladnog starta na 8 fps pokazuje najmanje 4 uzastopna kadra crne sa znakom, nijedan beo ni siv kadar pre, tokom ili posle splasha, a znak je iste veličine i na istom mestu kao na sistemskom splashu (na uređaju gde se sistemski vidi, dva splasha izgledaju kao jedan)
+**I** na TV-u, pri hladnom startu, nekoliko pritisaka OK i D-pada tokom splasha ne aktivira ništa na prvom ekranu, a fokus posle splasha je na prvom elementu (Murat #178, N1)
 **I** `assembleDebug`, `testDebugUnitTest`, `checkReleaseMergedManifest` i `tools/check-secrets.py` i dalje prolaze.
 
 ### Priča 0.2: Potpisana aplikacija stiže na TV [TV]
@@ -634,6 +635,25 @@ Kao Aleksandar, želim da znam za koje naslove Netflix stvarno otvara naslov, i 
 **I** SM-1 (glas: najviše desetak pritisaka i oko 30 s) i SM-1b (tastatura: oko 45 s) izmereni na tri poznata naslova do pokrenute usluge
 **I** Bobyjev slepi test na 20 Aleksandrovih upita (Haiku 5.5 prema Opus 5.5: razlozi i srpski govor sa engleskim nazivom, #056) je urađen i upisan; Aleksandar potvrđuje ili menja podrazumevani model u podešavanjima
 **I** odstupanje od SM-1 ili SM-2 ide Johnu u dnevnik pre nego što se v1 proglasi gotovom.
+
+
+### Priča 4.6: Animirani splash sa Agoga znakom i spartanskom kacigom (poliranje)
+
+Kao Aleksandar, želim da se pri pokretanju TV Findera AGOGA ispiše motion grafikom i nacrta stilizovana spartanska kaciga, da aplikacija od prvog trenutka izgleda kao naša.
+
+**Poštuje:** FR-15, BRAND.md „Splash“. **Zašto:** Aleksandar je posle splasha iz 0.1b tražio animirani splash, na kraju plana (#171, Boby #172); redosled plana se ne menja (#173). **Zavisi od:** 0.1b i Sallyne specifikacije animacije (crtež kacige kao vektorska putanja i predlog trajanja) u `docs/02-ux/`. Radi se poslednja, posle 4.5. Ne uvodi nijednu zavisnost: samo Compose koji već postoji (`Path`, `Canvas`, animacije iz Compose-a); Lottie i slične biblioteke traže Bobyjevo DA.
+
+**Kriterijumi prihvatanja:**
+
+**Dato** splash iz 0.1b i Sallyna specifikacija animacije
+**Kada** se aplikacija pokrene hladno (`savedInstanceState == null`)
+**Onda** umesto mirnog znaka iz sloja 2 (0.1b) AGOGA se ispisuje motion grafikom i crta se stilizovana spartanska kaciga, na crnoj `#000000`, belom bojom, crtano kroz Compose `Path`, bez nove biblioteke
+**I** ova priča zamenjuje vreme sloja 2 iz 0.1b (500 + 200 ms) trajanjem iz Sallyne specifikacije; trajanja su i dalje imenovane konstante na jednom mestu
+**I** OK preskače animaciju: splash odmah prelazi u prvi ekran, a taj pritisak se ne prosleđuje prvom ekranu (ne aktivira ništa ispod); D-pad tokom animacije se guta kao u 0.1b
+**I** Back radi kao u 0.1b, a pravila „kad se prikazuje“ iz 0.1b važe nepromenjena
+**I** sistemski splash (sloj 1) ostaje kakav jeste, i prelaz iz njega u animaciju nema belog ni sivog kadra
+**I** JVM testovi sa lažnim satom kadrova pokrivaju tok animacije, kraj, preskakanje na OK i otkazivanje; na TV-u snimak hladnog starta na 8 fps pokazuje celu animaciju bez belog kadra, a pritisak OK je skraćuje
+**I** `assembleDebug`, `testDebugUnitTest`, `checkReleaseMergedManifest` i `tools/check-secrets.py` i dalje prolaze.
 
 ---
 
