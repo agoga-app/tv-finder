@@ -1353,3 +1353,13 @@ Tastatura u Philips aplikaciji je blokirana za koriscenje (na ovom modelu).
 **Tip:** predaja · **Faza:** posle pilota
 
 Predlog price 'Kucaj sa telefona' (QR): TV Finder na zahtev pokaze QR kod; iPhone otvara malu lokalnu web stranicu koju aplikacija sluzi u kucnoj mrezi; kucanje ili diktiranje (iPhone, srpski) ide pravo u polje upita. Bezbednosni uslovi (Boby): server radi samo dok je QR ekran otvoren (ili 2 min), slusa samo na LAN adresi, jednokratni nasumicni token u URL-u, prima samo tekst upita do 300 znakova, bez kljuceva (kljucevi i dalje laptop/adb), bez nove dozvole (INTERNET pokriva). Razlog: TV nema mikrofon, zamenski daljinski nema mikrofon, Google TV app nije u srpskom App Store-u, Philips app tastatura blokirana.
+
+## #228 · 2026-12-17 20:57 · Aleksandar → Boby
+**Tip:** odluka · **Faza:** pilot
+
+Izbacujemo mikrofon kao opciju za sada i pravimo QR opciju za pretragu.
+
+## #229 · 2026-12-17 20:57 · Boby → Amelia
+**Tip:** odluka · **Faza:** pilot
+
+Bezbednosna presuda za QR unos (Boby): bez nove biblioteke - HTTP server na java.net.ServerSocket (minimalan, samo GET stranice i POST upita), QR enkoder prenet u kod iz Nayuki QR Code generator (MIT, uz napomenu o licenci u LICENSE/NOTICE), LAN IP preko NetworkInterface (bez ACCESS_WIFI_STATE). Uslovi: server samo dok je QR ekran otvoren i najvise 120 s; bind na LAN adresu, nasumican port; jednokratni token 128-bit u putanji, posle prvog uspesnog slanja token istice; prima samo tekst do 300 znakova (UTF-8), odbija sve ostalo (404/413); bez kljuceva ovim putem; bez CORS-a, bez spoljnih resursa na stranici; logovanje bez tela zahteva. Bez nove dozvole.

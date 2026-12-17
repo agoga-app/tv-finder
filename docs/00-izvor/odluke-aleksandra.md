@@ -23,3 +23,4 @@
 - Laptop: Android SDK u `C:/dev/android-sdk` (platforme 34, 36, 37; build-tools 36 i 37; emulator; system image android-35), JDK 17, adb. Android Studio nije potreban za build iz komandne linije.
 - TV system image za emulator nije instaliran (proveriti pre testa).
 | 2026-12-17 | Pilot (#205) | Pilot = animirani („seksi“) splash (priča 4.6 se izvlači napred) + izbor naslova koji radi do kraja (pretraga, filter za zemlju, otvaranje usluge). Nove usluge (EON, Prime Video, Apple TV) posle pilota. |
+| 2026-12-17 | Glas i QR (#228) | Mikrofon se izbacuje kao opcija za sada (TV i zamenski daljinski nemaju mikrofon; dugme Speak se uklanja, epik 3 odlozen). Pravi se „Type on phone“: QR kod na TV-u, iPhone otvara malu lokalnu stranicu za kucanje/diktiranje upita. |
