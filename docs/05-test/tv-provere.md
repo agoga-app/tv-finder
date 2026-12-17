@@ -28,6 +28,7 @@ Rezultat se upisuje **direktno u ovaj fajl**, u red „Rezultat“ ispod provere
 - Na TV-u uključene „Developer options“ i „Network debugging“ (ili USB debugging).
 - Laptop i TV na istoj mreži; `adb connect <IP adresa TV-a>` uspeva.
 - Na TV-u instaliran potpisan `release` TV Findera (`adb install -r …app-release.apk`), sa većim `versionCode` nego prošli put.
+- Pre svake instalacije Boby proverava potpis: `apksigner verify --print-certs app-release.apk`; potpisnik ne sme biti „Android Debug“ (gate 0.2a, N4). Zatim `python tools/check-secrets.py --apk app-release.apk` mora reći OK.
 - Telefon sa Google TV aplikacijom, povezan sa ovim TV-om (za T8 i K1).
 
 | Kad | Provere | Uz koju priču | Okvirno trajanje |
