@@ -84,3 +84,60 @@ Ispravka: (1) `KeyShape` proverava i skup znakova: TMDB `^[A-Za-z0-9._-]+$` (JWT
 | M3 | Amelia, Boby potvrđuje kao bezbednosni deo (f) | 5.6 |
 | M5 | Amelia + Murat | 5.7 |
 | N1 do N8 | Amelia, po proceni | 5.6 ili nova priča; N5 i N6 proveriti na TV-u (Boby) |
+
+## Ponovni pregled (posle #250 i #251)
+
+- **Recenzent:** Recenzent (code review, odvojena instanca od autorke), 2026-12-18
+- **Obim:** `ccd696c..a4ec180` na `main` (0.10-pilot): `d3d59b1`, `0800e58`, `8881fd9`, `e07fc1a`, `a4ec180`. Mereno protiv nalaza M1 do M5 i N1 do N8 gore i Bobyjevog naloga #250.
+- **Način:** čitanje diff-a proizvodnog koda i testova; `gradlew.bat --offline :app:testDebugUnitTest` na čistom stablu **209/209**; `:app:assembleRelease` sa `checkReleaseDexLogging` OK (izveštaj: `dex: 1`, `Log.v/d/i: nema`). Ponovo ubačene greške G2, G3, G5 i šest novih (G6 do G11), plus jedna u R8 pravilima (G12); posle svake `git checkout`, stablo čisto, a release je posle G12 ponovo sklopljen iz čistog stabla. Proizvodni kod nisam menjao. adb i TV nisu dirani.
+
+### Presuda: PRIHVAĆENO
+
+Svih pet nalaza srednje i visoke težine je zatvoreno, i svaki je sada pod testom koji pada kad se greška vrati. M1 je zatvoren u tri sloja (oblik ključa, provera pre zaglavlja i `try` oko pravljenja zahteva, `.catch` u `SearchViewModel`), pa ni ključ sa „čudnim“ znakom koji bi prošao jedan sloj ne izlazi u poruku izuzetka. Otvorene stavke ispod su niske i ne blokiraju gate 5.8 ni izdanje.
+
+### Ponovno ubacivanje grešaka
+
+| # | Greška | Testovi |
+|---|---|---|
+| G2 (stara) | `GuardedClaude`: `maybeReachedServer -> release` umesto `settleFull` | pada `GuardedClaudeTest.failedThatMayHaveReachedServerBooksFullReservation` |
+| G3 (stara, u novom kodu) | `DeadlineInput.read`: `client.soTimeout = 0` (čitanje bez isečka) | pada `PhoneInputServerTest.m3_slowConnectionDoesNotStopAnotherFromSubmitting` |
+| G5 (stara) | `MAX_ID_NEW` olabavljen na `^(movie|show)/.+$` | pada `WikidataClientTest.m4_maxIdRejectsAnythingElse` |
+| G6 (nova, rok QR servera) | `DeadlineInput.read`: provera roka `left <= 0` izbačena, ostaje samo `!tokenValid()` | pada `m3_slowConnectionDoesNotStopAnotherFromSubmitting` |
+| G7 (nova, M1) | `KeyShape.allowedChar` -> `c.isLetterOrDigit() \|\| …` (pušta ćirilicu i „č“) | pada `KeyLeakTest.key04_keyShapeRejectsForeignCharsInTheMiddle`; `m1_claude…` i `m1_tmdb…` i dalje prolaze jer `try` u klijentu hvata izuzetak OkHttp-a (drugi sloj radi) |
+| G8 (nova, LazyRow) | `clampToVisible` vraća `wanted` bez stezanja na vidljive | pada `FocusOrderTest.n7_verticalMoveIntoALazyRailLandsOnAVisibleCard` |
+| G9 (nova, LazyRow) | `FocusRequester.tryFocus` bez `runCatching` | **prolaze 209/209** (vidi N9) |
+| G10 (nova, M1) | `.catch` u `SearchViewModel.submit` izbačen | pada `ScreenViewModelsTest.m1_flowExceptionGivesFailedAndNeverACrash` |
+| G11 (nova, M3) | `end()` ne zatvara `current` | **prolaze 209/209**, ali ponašanje ostaje ispravno: `DeadlineInput` posle najviše jednog isečka vidi `!tokenValid()` i zatvara vezu; `m3_closeAlsoClosesTheAcceptedConnection` to i meri. Dva sloja, test pokriva ishod, ne svaki sloj. Bez ispravke. |
+| G12 (nova, M5) | iz `proguard-rules.pro` izbačen samo `public static int i(...);` | `assembleRelease` pada u `checkReleaseDexLogging`: „Release poziva dijagnostički log (M5): app-release.apk!classes.dex: Log.i“ |
+
+### Nalazi, jedan po jedan
+
+| Nalaz | Stanje | Dokaz |
+|---|---|---|
+| **M1** ključ u poruci izuzetka | **zatvoren** | `KeyShape.allowedChar`/`charsetOk` samo `[A-Za-z0-9_.-]` (`Keys.kt`); `ClaudeClient.ask` i `TmdbClient.get` proveravaju `charsetOk` pre zaglavlja i prave `Request` u `try`, `IllegalArgumentException` -> `KeyRejected`, `maybeReachedServer = false`, poruka se ne čita; `SearchViewModel` `.catch` (`submit` -> `Failed`, živa pretraga preskače, `CancellationException` se prosleđuje). Testovi: `KeyLeakTest` (ključ sa `\n`, `\r\n`, ćiriličnim „а“; 0 zahteva ka serveru; nijedan podniz duži od 4 znaka u `toString`, stanju ključa ni steku, za 401/403/429/500/529, loš JSON, istek i ugašen server), `GuardedClaudeTest.m1_keyWithForeignCharIsReleasedNotCharged`, `ScreenViewModelsTest.m1_flowExceptionGivesFailedAndNeverACrash`. G7 i G10 padaju. |
+| **M2** W1 pod testom | **zatvoren** | `GuardedClaudeTest`: `Answered`, `Failed` sa `usage`, `maybeReachedServer`, nikad poslat, port koji baca, otkazivanje rokom rutera, ključ sa lošim znakom, `cl08`, `cl13`. G2 pada. |
+| **M3** QR: spora veza drži nit | **zatvoren** | Rok 3 s po satu `clock` za ceo zahtev, čitanje u isečcima od 250 ms, posle svakog isečka provera roka i `tokenValid()`; `end()` zatvara prihvaćenu vezu. Testovi: spora veza ne sprečava drugu da pošalje upit, server staje na 120 s i dok veza visi, `close()` zatvara prihvaćenu vezu. G3 i G6 padaju. Ostatak (bez ispravke): server je i dalje jednonitan, pa niz sporih veza iz mreže može da odloži pravi upit po 3 s svaka; „dve niti“ je bio predlog „po želji“, za aplikaciju na jednom kućnom TV-u u redu. |
+| **M4** Max i Netflix ID | **zatvoren** | `WikidataClientTest.m4_maxIdAcceptsOnlyTheTwoKnownShapes`, `m4_maxIdRejectsAnythingElse`, `m4_netflixIdIsOnly3To12Digits`. G5 pada. |
+| **M5** `Log.i` u release-u | **zatvoren** | `-assumenosideeffects` za `Log.v/d/i` u `proguard-rules.pro`, zastareo komentar ispravljen; `CheckDexLoggingTask` čita `method_ids` iz svakog `classes*.dex` release APK-a i obara `assembleRelease` i `check`; `Story02ReleaseContractTest.m5_…`. G12 pada sa tačnim imenom poziva. |
+| N1 `Call.await` curi odgovor | **zatvoren** | `cont.resume(response) { _, _, _ -> response.close() }` (`Http.kt`). Bez testa (trka teška za JVM test); kod je tačan. |
+| N2 cena po modelu iz odgovora | **zatvoren** | `Reservation.model`, `settle` računa po modelu iz zahteva, nepoznat model iz odgovora samo se prijavljuje; `SpendGuardTest.n2_priceComesFromTheRequestedModelNotTheResponse`, `unknownRequestedModelUsesMostExpensivePriceAndIsReported`. |
+| N3 `max_tokens` 2048 uz razmišljanje | **nije zatvoren (namerno)** | Bio je samo „pratiti“; nije u #250. `cl08` sada potvrđuje da je `max_tokens` loš odgovor i da se trošak knjiži. Ostaje praćenje na TV-u. |
+| N4 sitnice QR servera | **zatvoren (a, b, c); d samo napomena** | (a) `clean` briše Cf znakove, `n4_invisibleFormatCharsAreStripped`; (b) `run` hvata `Exception` -> `FAILED`, `onClosed` u `finally`, `n4_unexpectedRuntimeException…`, `n4_onQueryThatThrows…`; (c) `MainActivity.onStop` -> `phoneInput.closeOpen()`, bez JVM testa (proverava Boby na TV-u, kako piše u #251). |
+| N5 fokus posle zatvaranja QR | **nije zatvoren** | `dismissPhoneInput` i dalje ne postavlja `FocusTarget(SearchFocus.PHONE)`; nije bio u #250, stavljen je na Bobyjevu TV listu (#251). Nisko. |
+| N6 planovi jedan za drugim, dupli OK | **zatvoren** | `async`/`awaitAll` u `TitleViewModel.where`; `pressing` posao zanemaruje drugi OK; `n6_plansForServicesAreComputedConcurrently`, `n6_doubleOkOnHomeButtonLaunchesOnce`. |
+| N7 performanse | **delimično (prihvaćeno)** | (a) `LazyRow` sa ključevima, `clampToVisible`, `initialRailIndex`, `tryFocus`; (b) `QrPicture` `@Immutable` + `drawWithCache` sa jednom putanjom; (c) svesno nije rađeno, filter regiona ima prednost (#202), Boby prihvatio u #252. |
+| N8 ostaci iz prototipa | **zatvoren** | `notAvailableInRegion`, `TitleDetails.availability`, `WhereToWatch.NotInRegion`; UA iz `BuildConfig.VERSION_NAME` i `OkHttp.VERSION` (`buildConfig = true`, bez `buildConfigField`); `SearchInAppViewModel` ima `testScope`; „PROTOTIP“ komentari uz `titleLinkVerified` zamenjeni potvrdama sa TV-a (#221, #223). Sitno, bez ispravke: ime resursa `title_not_in_serbia` (tekst je već po regionu) i tri komentara „Prototip“ (`Services.kt:27`, `QueryRouter.kt:35`, `FocusHost.kt:46`) koja opisuju odluke, ne privremen kod. |
+
+### Novo (nisko, ne blokira)
+
+**N9. `tryFocus` nije pod testom (G9).** `ui/focus/FocusHost.kt`: `runCatching { requestFocus() }` je jedina zaštita od pada kad fokus traži karticu koju `LazyRow` nije komponovao (brzo držanje levo/desno, `FocusTarget` na karticu van ekrana). Vraćanje na golo `requestFocus()` prolazi svih 209 testova. Pored toga `runCatching` guta i svaku drugu grešku fokusa bez traga. Predlog: pri sledećem dodiru ovog fajla hvatati samo `IllegalStateException`, a na TV-u (Boby, N7 iz #251) držati desno kroz ceo red od 20+ kartica i gore/dole između redova sa kartice dalje od 6.
+
+**N10. `checkReleaseDexLogging` nema sopstveni test.** Danas radi (G12 to dokazuje), ali kad bi parser `method_ids` posle izmene formata ili zadatka tiho vraćao prazno, release bi prolazio. Predlog (5.7, Murat): JVM test koji pušta `logMethods` na mali dex sa jednim `Log.i` pozivom i očekuje `i`. Nisko.
+
+### Otvoreno posle ovog pregleda
+
+| Stavka | Ko | Kada |
+|---|---|---|
+| N5, N4 (c), N7 (a) na TV-u | Boby | sledeća instalacija 0.10 |
+| N3 praćenje „Claude down“ bez mrežne greške | Boby, Amelia ako se vidi | pilot |
+| N9, N10 | Amelia, Murat | po proceni, uz sledeću priču koja dira `FocusHost` ili `build.gradle.kts` |

@@ -1494,3 +1494,10 @@ Ispravke po #250, redom: M1 KeyShape samo [A-Za-z0-9_.-]; ClaudeClient i TmdbCli
 **Tip:** predaja-rezultata · **Faza:** Epik 5
 
 0.10-pilot nezavisno proveren (--rerun-tasks): 209/209 JVM, assembleRelease OK sa checkReleaseDexLogging i proverom manifesta, samo INTERNET (+ interna), check-secrets (stablo, istorija, APK, build) OK. Prihvatam N7 delimicno (filter regiona ima prednost, #202). Na redu: Recenzent ponovni pregled kao odvojena instanca.
+
+## #253 · 2026-12-18 00:05 · Recenzent → Amelia, Boby
+**Tip:** predaja-rezultata · **Faza:** Epik 5 · **Odgovor na:** #251
+
+Ponovni pregled 5.1 (ccd696c..a4ec180, 0.10-pilot): PRIHVACENO. M1-M5 zatvoreni, svaki pod testom koji pada kad se greska vrati: G2 pada GuardedClaudeTest, G3 i nova G6 (rok QR zahteva izbacen) padaju m3_slowConnection, G5 pada m4_maxIdRejectsAnythingElse, nova G7 (KeyShape pusta cirilicu) pada key04 a klijent i dalje ne baca (drugi sloj radi), G8 clampToVisible pada n7, G10 bez .catch pada m1_flowException, G12 bez Log.i pravila obara assembleRelease u checkReleaseDexLogging. N1, N2, N4 a-c, N6, N8 zatvoreni; N7 delimicno (c svesno, #252); N3 samo pracenje; N5 nije radjen (TV lista). Novo, nisko: N9 tryFocus bez testa (G9 bez runCatching prolazi 209/209), N10 checkReleaseDexLogging bez sopstvenog testa. G11 (end ne zatvara vezu) prolazi, ali ponasanje ostaje tacno preko tokenValid u DeadlineInput. 209/209 i assembleRelease OK na cistom stablu, stablo cisto posle svake greske, adb nije diran.
+
+**Prilozi:** `docs/06-pregled/review-5.1-prototip.md`
