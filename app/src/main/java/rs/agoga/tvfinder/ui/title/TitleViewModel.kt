@@ -15,6 +15,7 @@ import rs.agoga.tvfinder.domain.port.InstalledAppsPort
 import rs.agoga.tvfinder.domain.model.LaunchOutcome
 import rs.agoga.tvfinder.domain.model.LaunchPlan
 import rs.agoga.tvfinder.domain.usecase.LaunchPlanner
+import rs.agoga.tvfinder.domain.usecase.PlanTrace
 import rs.agoga.tvfinder.domain.port.LauncherPort
 import rs.agoga.tvfinder.domain.model.ServiceId
 import rs.agoga.tvfinder.domain.model.TitleCard
@@ -103,6 +104,10 @@ class TitleViewModel(
 
     fun watch(button: WatchButton) {
         _state.update { it.copy(missingService = null) }
+        PlanTrace.log(
+            "pritisak ${button.service}: plan=${if (button.plan is LaunchPlan.TitleLink) "TitleLink" else "Home"}, " +
+                "canLinkTitle=${_state.value.details?.let { planner.canLinkTitle(button.service, it) }}",
+        )
         when (button.plan) {
             // #202 item 8: plan je možda Home samo zato što Wikidata nije stigla u roku dok se ekran crtao
             // (prva TLS veza ka www.wikidata.org na TV-u). Pre E3 se plan računa ponovo, sa dužim rokom.

@@ -57,6 +57,15 @@ class LaunchPlanner(
     }
 
     suspend fun plan(service: ServiceId, details: TitleDetails, deadlineMs: Long = wikidataDeadlineMs): LaunchPlan {
+        val p = planUntraced(service, details, deadlineMs)
+        PlanTrace.log(
+            "plan $service ${details.card.ref.mediaType} ${details.card.ref.tmdbId} wikidata_id=${details.wikidataId} " +
+                "rok=$deadlineMs ms: ${if (p is LaunchPlan.TitleLink) "TitleLink" else "Home"}",
+        )
+        return p
+    }
+
+    private suspend fun planUntraced(service: ServiceId, details: TitleDetails, deadlineMs: Long): LaunchPlan {
         val info = ServiceCatalog[service]
         val home = homePlan(service, details.card.title)
         if (!info.titleLinkVerified) return home
@@ -64,7 +73,10 @@ class LaunchPlanner(
             TitleLinkStrategy.HOME_ONLY -> home
             TitleLinkStrategy.NETFLIX_WIKIDATA_P1874 -> {
                 val qid = details.wikidataId ?: return home
-                val id = withTimeoutOrNull(deadlineMs) { netflixIds.netflixId(qid) } ?: return home
+                var finished = false
+                val id = withTimeoutOrNull(deadlineMs) { netflixIds.netflixId(qid).also { finished = true } }
+                if (id == null) PlanTrace.log("plan NETFLIX $qid: ${if (finished) "Netflix ID nema" else "rok $deadlineMs ms istekao"}")
+                id ?: return home
                 netflixTitleLink(id)
             }
             TitleLinkStrategy.MAX_WIKIDATA_P8298 -> {

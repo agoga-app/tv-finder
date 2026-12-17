@@ -32,6 +32,7 @@ import rs.agoga.tvfinder.domain.model.TitleRef
 import rs.agoga.tvfinder.domain.port.KeyStorePort
 import rs.agoga.tvfinder.domain.port.RegionPort
 import rs.agoga.tvfinder.domain.port.TmdbPort
+import rs.agoga.tvfinder.domain.usecase.PlanTrace
 import java.io.IOException
 
 /**
@@ -70,12 +71,22 @@ class TmdbClient(
     }
 
     override suspend fun details(ref: TitleRef): AppResult<TitleDetails> {
-        synchronized(cache) { cache[ref] }?.let { return AppResult.Ok(it) }
+        synchronized(cache) { cache[ref] }?.let {
+            PlanTrace.log("tmdb details ${ref.mediaType} ${ref.tmdbId}: iz keša, wikidata_id=${it.wikidataId}")
+            return AppResult.Ok(it)
+        }
         val r = get(
             DetailsDto.serializer(), "${ref.mediaType.tmdbPath}/${ref.tmdbId}",
             "append_to_response" to "watch/providers,external_ids,translations",
         ).mapOk { toDetails(it, ref, regions.region.code) }
         if (r is AppResult.Ok) synchronized(cache) { cache[ref] = r.value }
+        when (r) {
+            is AppResult.Ok -> PlanTrace.log(
+                "tmdb details ${ref.mediaType} ${ref.tmdbId}: ok, wikidata_id=${r.value.wikidataId}, " +
+                    "pretplata ${regions.region.code}=${r.value.availabilityRs.streaming.map { it.providerId }}",
+            )
+            is AppResult.Err -> PlanTrace.log("tmdb details ${ref.mediaType} ${ref.tmdbId}: greška ${r.error}")
+        }
         return r
     }
 
@@ -106,18 +117,22 @@ class TmdbClient(
             try {
                 http.newCall(request).await().use { resp ->
                     if (!resp.isSuccessful) {
+                        PlanTrace.log("tmdb ${path.substringBefore('/')}: HTTP ${resp.code}")
                         if (resp.code == 401 || resp.code == 403) keys.markRejected(KeyKind.TMDB)
                         return@use AppResult.Err(httpError(resp.code, Backend.TMDB))
                     }
                     try {
                         AppResult.Ok(Http.json.decodeFromString(strategy, resp.body.string()))
-                    } catch (_: SerializationException) {
+                    } catch (e: SerializationException) {
+                        PlanTrace.log("tmdb ${path.substringBefore('/')}: parsiranje ${e.javaClass.name}: ${e.message?.take(160)}")
                         AppResult.Err(AppError.BadResponse(Backend.TMDB))
-                    } catch (_: IllegalArgumentException) {
+                    } catch (e: IllegalArgumentException) {
+                        PlanTrace.log("tmdb ${path.substringBefore('/')}: parsiranje ${e.javaClass.name}: ${e.message?.take(160)}")
                         AppResult.Err(AppError.BadResponse(Backend.TMDB))
                     }
                 }
             } catch (e: IOException) {
+                PlanTrace.log("tmdb ${path.substringBefore('/')}: mreža ${e.javaClass.name}")
                 AppResult.Err(ioError(e, Backend.TMDB))
             }
         }

@@ -23,6 +23,8 @@ import rs.agoga.tvfinder.domain.port.SettingsPort
 import rs.agoga.tvfinder.domain.port.TmdbPort
 import rs.agoga.tvfinder.domain.usecase.GuardedClaude
 import rs.agoga.tvfinder.domain.usecase.LaunchPlanner
+import rs.agoga.tvfinder.domain.usecase.PlanTrace
+import android.util.Log
 import rs.agoga.tvfinder.domain.usecase.QueryRouter
 import rs.agoga.tvfinder.domain.usecase.SpendGuard
 import rs.agoga.tvfinder.platform.launcher.LauncherAdapter
@@ -66,6 +68,8 @@ class AppContainer(context: Context) {
     val launcher: LauncherPort = LauncherAdapter(appContext, installedApps)
 
     init {
+        // PRIVREMENO (0.5-pilot): dijagnostika Netflix linka, tag TVF-PLAN (vidi PlanTrace).
+        PlanTrace.sink = { Log.i("TVF-PLAN", it) }
         appScope.launch { spendGuard.refresh() }
     }
 

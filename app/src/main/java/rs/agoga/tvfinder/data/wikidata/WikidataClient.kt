@@ -14,6 +14,7 @@ import rs.agoga.tvfinder.data.net.Http
 import rs.agoga.tvfinder.data.net.await
 import rs.agoga.tvfinder.domain.port.MaxIdPort
 import rs.agoga.tvfinder.domain.port.NetflixIdPort
+import rs.agoga.tvfinder.domain.usecase.PlanTrace
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -34,9 +35,16 @@ class WikidataClient(
     override suspend fun maxId(wikidataId: String): String? = claim(wikidataId, MAX_PROPERTY, ::parseMax)
 
     private suspend fun claim(wikidataId: String, property: String, parser: (String) -> String?): String? {
-        if (!Q_ID.matches(wikidataId)) return null
+        if (!Q_ID.matches(wikidataId)) {
+            PlanTrace.log("wikidata $property: Q-ID nije ispravan")
+            return null
+        }
         val key = "$wikidataId/$property"
-        cache[key]?.let { return it.ifEmpty { null } }
+        cache[key]?.let {
+            PlanTrace.log("wikidata $wikidataId $property: iz keša, ID ${if (it.isEmpty()) "nema" else "ima"}")
+            return it.ifEmpty { null }
+        }
+        PlanTrace.log("wikidata $wikidataId $property: zahtev")
         val url = apiUrl.toHttpUrl().newBuilder()
             .addQueryParameter("action", "wbgetclaims")
             .addQueryParameter("entity", wikidataId)
@@ -47,11 +55,18 @@ class WikidataClient(
         val id = withContext(io) {
             try {
                 http.newCall(request).await().use { resp ->
+                    PlanTrace.log("wikidata $wikidataId $property: HTTP ${resp.code}")
                     if (!resp.isSuccessful) return@use null
-                    parser(resp.body.string()) ?: none
+                    val parsed = parser(resp.body.string())
+                    PlanTrace.log("wikidata $wikidataId $property: ID ${if (parsed == null) "nije nađen" else "nađen"}")
+                    parsed ?: none
                 }
-            } catch (_: java.io.IOException) {
+            } catch (e: java.io.IOException) {
+                PlanTrace.log("wikidata $wikidataId $property: mreža ${e.javaClass.name}")
                 null
+            } catch (e: RuntimeException) {
+                PlanTrace.log("wikidata $wikidataId $property: izuzetak ${e.javaClass.name}")
+                throw e
             }
         } ?: return null
         cache[key] = id
