@@ -65,7 +65,7 @@ Pravilo za gledanje sa 3 m: logo ne sme da se takmiči sa fokusom ni sa plakatim
 
 | Mesto | Da/ne | Kako |
 |---|---|---|
-| **Splash pri hladnom pokretanju** | da | Bez biblioteke (Boby #137), vidi „Splash“ ispod. Pozadina `#000000`, beli znak širine 150 dp, centriran. Ne zadržava se veštački, nestaje čim je E1 spreman. Bez animacije tri tačke. Posle splasha prozor je `{colors.bg}` `#0E1116`, nikad beo. |
+| **Splash pri hladnom pokretanju** | da | Bez biblioteke (Boby #137), vidi „Splash“ ispod. Pozadina `#000000`, beli znak širine 150 dp, centriran. Od #165 aplikacija sama drži splash **500 ms** i gasi ga prelazom od **200 ms** (priča 0.1b). Bez animacije tri tačke. Posle splasha prozor je `{colors.bg}` `#0E1116`, nikad beo. |
 | **E4 Settings, podnožje** | da | beli wordmark visine 20 dp, levo, u istom redu sa TMDB napomenom i verzijom: `[AGOGA]  v1.0.0`. Nije fokusabilan. Pošto stoji na `{colors.bg}` umesto na crnoj, oko njega je crna pločica (`#000000`, `{rounded.sm}`, 8 dp unutrašnje margine), po DNA pravilu da je logo uvek bela reč na crnom. |
 | E1 Search, traka upita | ne | traka je za upit i mikrofon; logo tu odvlači fokus i troši širinu. |
 | E2 Title, E3 Search in app | ne | ekran pripada naslovu i usluzi. |
@@ -73,7 +73,13 @@ Pravilo za gledanje sa 3 m: logo ne sme da se takmiči sa fokusom ni sa plakatim
 
 Paleta aplikacije se zbog loga **ne menja**: žuta ostaje rezervisana za fokus. Zlatna `#BFA36D` iz DNA nije uvedena, jer bi se na TV-u mešala sa žutim fokusom. Ako Aleksandar želi da cela aplikacija bude u Agoga bojama (zlato i grafit), to je posebna odluka: menjao bi se fokus, a kontrast bi trebalo ponovo proveriti.
 
-## Splash (usklađeno 2026-12-17, #152)
+## Splash (usklađeno 2026-12-17, #152; dopunjeno #166, priča 0.1b)
+
+**Zašto dopuna:** na Philips 70PUS8505 (Android 12) sistemski splash se ne vidi. Snimak hladnog starta na 8 fps ide pravo sa launchera u aplikaciju (#164, `docs/05-test/snimci-0.2-tv/hladni-start-8fps.png`). Aleksandar je izabrao pravi splash (#165). Time se ukida moje ranije pravilo „ne zadržava se veštački“: splash se sada namerno drži.
+
+Splash ima dva sloja. Sistemski ostaje da nema belog bleska pre prvog kadra; Compose splash je ono što se na TV-u zaista vidi.
+
+### Sloj 1: sistemski splash (ostaje iz 0.1a, bez izmena)
 
 - **Bez core-splashscreen biblioteke** (Boby #137). Dva puta, oba izgledaju isto:
   - **Android 12+:** sistemski splash iz teme u `values-v31`: `windowSplashScreenBackground` = `#000000`, `windowSplashScreenAnimatedIcon` = `@drawable/splash_icon`.
@@ -81,7 +87,23 @@ Paleta aplikacije se zbog loga **ne menja**: žuta ostaje rezervisana za fokus. 
 - **`splash_icon`:** platno 288 dp, providno. Beli znak širine **150 dp** (oko 29 dp visine), centriran. Uglovi znaka su na oko 76 dp od centra, unutar vidljivog kruga od 192 dp (poluprečnik 96 dp). Pravi se samo za mdpi, hdpi i xhdpi (u xhdpi 300 px od izvornih 418 px, samo smanjenje). Gušće gustine se ne prave, jer bi tražile uvećanje izvora.
 - **Ista veličina na oba puta:** i ispod Androida 12 znak je širok 150 dp, a ne 56 dp kao na ikoni. Na snimku sa emulatora (Android TV 11) znak od 56 dp je na 3 m jedva tačka. Layer-list zato koristi isti `splash_icon`.
 - **Posle splasha:** `windowBackground` glavne teme je `#0E1116` (`{colors.bg}`), a privremeni ekran ima tamnu šemu, da nema belog bleska (Murat #149, zatvoreno u #155).
-- **Legacy `ic_launcher.png`** (Recenzent S1): pri minSdk 28 se ne koristi. Ostaje u projektu, jer je bezopasan i čuva zvanični kvadrat kao rezervu. Nije potrebna izmena.
+
+### Sloj 2: splash u aplikaciji (Compose, priča 0.1b)
+
+| Šta | Odluka |
+|---|---|
+| Biblioteka | nijedna nova; samo Compose koji već postoji. Bez `core-splashscreen`. |
+| Izgled | ceo ekran `#000000`. U centru `Image(painterResource(R.drawable.splash_icon))` u kutiji **288x288 dp**, pa je beli znak širok **150 dp**, isto kao na sistemskom splashu. Bez teksta, bez imena aplikacije, bez animacije znaka. |
+| Zašto `splash_icon`, a ne `logo_agoga` | `logo_agoga` je napravljen za 20 dp visine (Settings); za 150 dp bi se uvećavao i bio mutan. `splash_icon` je već tačna veličina i isto mesto kao sistemski splash, pa na uređaju gde se sistemski vidi prelaz između njih se ne primećuje. |
+| Trajanje | vidljiv najmanje **500 ms**, mereno od prvog iscrtanog kadra splasha (ne od `onCreate`). Na snimku od 8 fps to je bar 4 kadra. Ne produžava se dok se nešto učitava: E1 ne čeka mrežu. |
+| Prelaz | splash nestaje promenom providnosti 1 → 0 za **200 ms**, linearno. Ispod je već iscrtan prvi ekran na `{colors.bg}` `#0E1116`. Ukupno oko 700 ms. Znak se ne pomera i ne skalira. |
+| Kad se prikazuje | samo kad Activity nastane bez sačuvanog stanja (`savedInstanceState == null`): hladan start i novo otvaranje posle Back. **Ne** prikazuje se pri povratku iz pozadine (Activity živa), posle rotacije ili druge promene konfiguracije, ni kad Android ponovo napravi Activity iz sačuvanog stanja. Podatak „prikazan“ čuva se kroz promenu konfiguracije (`rememberSaveable`). |
+| Taster OK i D-pad | **ne preskaču** splash. 500 ms je kraće od vremena da se reaguje, a preskakanje bi lako aktiviralo prvi element ispod. Pritisci tokom splasha i prelaza se gutaju; fokus dobija prvi ekran tek kad splash nestane. |
+| Taster Back | radi kao inače: zatvara aplikaciju i vraća na launcher, odmah, bez čekanja. Splash ne registruje svoj Back. |
+| Konstante | dve imenovane konstante na jednom mestu: `SPLASH_VISIBLE_MS = 500`, `SPLASH_FADE_MS = 200`. Ako Aleksandar posle gledanja na TV-u traži drugo trajanje, menja se samo broj. |
+| Pristupačnost | splash nije fokusabilan; `contentDescription = null` (ukras, ime aplikacije TalkBack već čita). |
+
+**Ne:** zlatna, teal, gradijent, animacija tri tačke, zvuk, tekst „Učitavanje“, ponovni splash pri svakom vraćanju u aplikaciju.
 
 ## Za Ameliju (konačni resursi)
 

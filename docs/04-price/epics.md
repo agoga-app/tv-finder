@@ -110,7 +110,7 @@ Ovaj dokument razbija PRD, UX (DESIGN.md + EXPERIENCE.md) i arhitekturu (AD-1 do
 | FR-12 | 1.4, 2.1, 2.5 |
 | FR-13 | 0.6, 0.7, 3.1, 3.2 |
 | FR-14 | 1.3, 1.4 |
-| FR-15 | 0.1a, 0.2 |
+| FR-15 | 0.1a, 0.1b, 0.2 |
 | NFR-1 | 0.3 i svaka priča sa ekranom |
 | NFR-2 | 2.4, 2.5 (T10) |
 | NFR-3 | 2.1, 2.2, 4.2 |
@@ -135,13 +135,13 @@ Ovaj dokument razbija PRD, UX (DESIGN.md + EXPERIENCE.md) i arhitekturu (AD-1 do
 
 | Epik | Šta Aleksandar dobija | Priče | Zavisi od |
 |---|---|---|---|
-| 0. Temelj i provere na TV-u | TV Finder sa Agoga logom je instaliran na njegovom TV-u i ekran Diagnostics kaže šta taj TV ume: usluge, pokretanje, srpski govor | 9 | — |
+| 0. Temelj i provere na TV-u | TV Finder sa Agoga logom je instaliran na njegovom TV-u i ekran Diagnostics kaže šta taj TV ume: usluge, pokretanje, srpski govor | 10 | — |
 | 1. Ključevi i limit potrošnje | Sam unese ključeve i kontroliše koliko Claude sme da potroši | 4 | 0 |
 | 2. Pretraga i preporuke | Nađe naslov tastaturom ili dobije predloge sa razlogom; radi i bez Claude-a | 5 | 0, 1 |
 | 3. Glas na srpskom | Kaže šta traži na srpskom umesto da kuca | 2 | 0, 2 (i ishod T6) |
 | 4. Naslov i pokretanje | Vidi gde se naslov gleda u Srbiji i jednim dugmetom otvori uslugu | 5 | 0, 1, 2 |
 
-Ukupno 5 epika i 25 priča (priča 0.1a dodata 2026-12-17 za Agoga logo, #129–#130; brojevi ostalih priča se ne menjaju). Epik 3 i 4 su međusobno nezavisni: ako provera srpskog govora (T6) ne prođe, Amelia radi Epik 4 dok Aleksandar ne odluči o glasu (PRD R-1).
+Ukupno 5 epika i 26 priča (priča 0.1a dodata 2026-12-17 za Agoga logo, #129–#130; priča 0.1b dodata isti dan za splash ekran u aplikaciji, #165–#166; brojevi ostalih priča se ne menjaju). Epik 3 i 4 su međusobno nezavisni: ako provera srpskog govora (T6) ne prođe, Amelia radi Epik 4 dok Aleksandar ne odluči o glasu (PRD R-1).
 
 **Napomena o Epiku 0.** BMAD pravilo kaže da epik nosi vrednost za korisnika, a ne tehnički sloj. Epik 0 je izuzetak sa razlogom: Aleksandar posle njega ima aplikaciju na svom TV-u i odgovore na pitanja koja menjaju obim (radi li srpski govor, otvara li Netflix naslov, koji su tačni paketi). Svaki adapter u njemu dolazi zajedno sa svojim korisnikom, ekranom Diagnostics, a ne unapred.
 
@@ -185,6 +185,26 @@ Kao Aleksandar, želim da TV Finder na početnom ekranu mog TV-a nosi Agoga logo
 **I** ako Sally odredi logo i u samoj aplikaciji (na primer u Settings), on je nefokusabilan i ne menja redosled fokusa
 **I** `checkReleaseMergedManifest` i `tools/check-secrets.py` i dalje prolaze
 **I** pregled baner i ikone (snimak iz emulatora ili renderovan PNG) je priložen u dnevniku Sally na potvrdu pre TV instalacije.
+
+### Priča 0.1b: Splash ekran sa Agoga znakom u aplikaciji
+
+Kao Aleksandar, želim da pri pokretanju TV Findera na mom TV-u oko pola sekunde vidim Agoga znak, da se i na Philipsu vidi čija je aplikacija, iako TV ne prikazuje sistemski splash.
+
+**Poštuje:** FR-15, BRAND.md „Splash“ (izmena 2026-12-17, #166). **Zašto:** na Philips 70PUS8505 (Android 12) sistemski splash se ne vidi; snimak hladnog starta na 8 fps ide pravo sa launchera u aplikaciju (#164, `docs/05-test/snimci-0.2-tv/hladni-start-8fps.png`). Aleksandar je izabrao pravi splash (#165). **Zavisi od:** 0.1a. Ne uvodi nijednu zavisnost: samo Compose koji već postoji, bez `core-splashscreen`.
+
+**Kriterijumi prihvatanja:**
+
+**Dato** da sistemski splash iz 0.1a ostaje kakav jeste (`values-v31` i layer-list ispod Androida 12)
+**Kada** se aplikacija pokrene hladno, odnosno Activity nastane bez sačuvanog stanja (`savedInstanceState == null`)
+**Onda** prvi Compose kadar je splash: ceo ekran `#000000`, u centru `@drawable/splash_icon` u kutiji 288x288 dp (beli znak širine 150 dp), bez teksta, bez animacije znaka
+**I** splash je vidljiv najmanje **500 ms**, mereno od prvog iscrtanog kadra splasha, zatim nestaje prelazom **200 ms** (providnost 1 → 0, linearno) preko prvog ekrana na pozadini `#0E1116`; ukupno oko 700 ms
+**I** trajanja su dve imenovane konstante na jednom mestu (500 i 200 ms), ne brojevi rasuti po kodu
+**I** dok traje splash i prelaz, D-pad i OK se ne prosleđuju prvom ekranu (ne preskaču splash i ne aktiviraju ništa ispod njega); fokus dobija prvi ekran tek kad splash nestane
+**I** Back tokom splasha radi kao inače: zatvara aplikaciju i vraća na launcher, bez čekanja da splash istekne
+**I** splash se **ne** prikazuje kad se aplikacija vraća iz pozadine (Activity živa), posle rotacije ili druge promene konfiguracije, ni kad Android ponovo napravi Activity sa sačuvanim stanjem; podatak „splash prikazan“ preživljava promenu konfiguracije (`rememberSaveable` ili ekvivalent)
+**I** test sa Compose test satom (`mainClock.autoAdvance = false`) pokazuje: splash postoji na 0 i 499 ms, ne postoji posle 700 ms; uz sačuvano stanje splash ne postoji ni na 0 ms; pritisak OK tokom splasha ne stiže do prvog ekrana
+**I** na TV-u snimak hladnog starta na 8 fps pokazuje najmanje 4 uzastopna kadra crne sa znakom, nijedan beo ni siv kadar pre, tokom ili posle splasha, a znak je iste veličine i na istom mestu kao na sistemskom splashu (na uređaju gde se sistemski vidi, dva splasha izgledaju kao jedan)
+**I** `assembleDebug`, `testDebugUnitTest`, `checkReleaseMergedManifest` i `tools/check-secrets.py` i dalje prolaze.
 
 ### Priča 0.2: Potpisana aplikacija stiže na TV [TV]
 

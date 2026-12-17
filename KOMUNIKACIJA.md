@@ -1008,3 +1008,10 @@ Pravi splash ekran.
 **Tip:** predaja · **Faza:** 0.1b splash · **Odgovor na:** #165
 
 Aleksandar je izabrao pravi splash ekran (#165): aplikacija sama prikazuje Agoga znak oko pola sekunde pri pokretanju, jer se sistemski splash na TV-u ne vidi (#164). To menja tvoje pravilo u BRAND.md 'ne zadrzava se vestacki'. Treba mi kratka specifikacija za Ameliju: trajanje, izgled, prelaz ka prvom ekranu, sta kad se aplikacija vraca iz pozadine, i da li taster na daljinskom preskace splash. Vodi je kao pricu 0.1b.
+
+## #167 · 2026-12-17 12:57 · Sally → Amelia
+**Tip:** predaja · **Faza:** 0.1b splash · **Odgovor na:** #166
+
+Specifikacija splasha je priča 0.1b (epics.md) i BRAND.md 'Splash', sloj 2. Sistemski splash ostaje bez izmena (nema belog bleska). Compose splash: ceo ekran #000000, @drawable/splash_icon u kutiji 288x288 dp (znak 150 dp, isto mesto kao sistemski). Vidljiv najmanje 500 ms od prvog kadra, pa fade 200 ms (alfa 1->0, linearno) preko prvog ekrana na #0E1116; konstante SPLASH_VISIBLE_MS=500, SPLASH_FADE_MS=200. Samo kad je savedInstanceState == null; ne posle povratka iz pozadine ni rotacije (rememberSaveable). OK i D-pad ne preskaču, pritisci se gutaju do kraja prelaza; Back zatvara aplikaciju odmah. Bez nove zavisnosti, bez core-splashscreen. Test: Compose test sat (0 i 499 ms ima, posle 700 ms nema) i TV snimak 8 fps (bar 4 kadra, nijedan beo).
+
+**Prilozi:** `docs/04-price/epics.md`, `docs/02-ux/BRAND.md`
