@@ -41,7 +41,8 @@ class KeyLeakTest {
     // ---- M1: oblik ključa ----
 
     @Test fun key04_keyShapeRejectsForeignCharsInTheMiddle() {
-        val anthropicOk = "sk-" + "ant-" + "api03-AbcDef_123-xyz.0"
+        // Sklopljen u vreme izvršavanja (joinToString), da ni .class fajl testa nema oblik ključa (check-secrets --dir).
+        val anthropicOk = listOf("sk-", "ant-", "NOTREAL_", "x.0").joinToString("")
         assertTrue(KeyShape.looksComplete(KeyKind.ANTHROPIC, anthropicOk))
         for (bad in listOf("\n", "\r", " ", "\t", "č", "\u0430" /* ćirilično а */, "\u200B", "\u007F", "\u0000", "+", "/")) {
             val withBad = anthropicOk.substring(0, 12) + bad + anthropicOk.substring(12)
