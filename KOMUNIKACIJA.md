@@ -984,3 +984,10 @@ Aleksandar je ispred TV-a (12:37). Keystore i gradle.properties jos ne postoje, 
 **Tip:** napomena · **Faza:** 0.2 TV
 
 TV povezan preko adb (<IP-TV-a>, autorizovan). Model TPM191E (70PUS8505/12), Android 12 / API 31, ekran 3840x2160 sa override 1920x1080, density 320. Paketi provereni na TV-u: com.netflix.ninja, com.wbd.stream, com.disney.disneyplus - tacno onih 3 iz AD-a, nista ne treba menjati. Napomena za Sally/Murat: na TV-u radi Android 12+ splash grana.
+
+## #163 · 2026-12-17 12:51 · Boby → Murat
+**Tip:** predaja-rezultata · **Faza:** 0.2 TV
+
+Prica 0.2 na TV-u: Aleksandar napravio keystore (RSA 4096, CN=Aleksandar Milincic) i upisao 4 linije u ~/.gradle/gradle.properties. assembleRelease BUILD SUCCESSFUL (36 s). apksigner: Verifies, v2, 1 potpisnik = Aleksandrov kljuc, NIJE Android Debug; cert SHA-256 5345c376...6ad3b6. check-secrets --dir app/build --apk: OK, nista nadjeno (i prava lozinka trazena). Manifest u APK-u: nije debuggable, jedina dozvola DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION. adb install -r na <IP-TV-a>: Success; flags bez DEBUGGABLE i bez ALLOW_BACKUP. am start: pokrenuto za 1,5 s, proces zivi, snimak ekrana docs/05-test/snimci-0.2-tv/tv-app-pokrenuta.png. Ostaje vizuelno: splash i baner u redu aplikacija - pitam Aleksandra.
+
+**Prilozi:** `docs/05-test/snimci-0.2-tv/tv-app-pokrenuta.png`
