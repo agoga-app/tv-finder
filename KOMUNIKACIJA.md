@@ -1219,3 +1219,8 @@ Treba da filtrira da prikazuje samo sto je available u zemlji u kojoj se nalazis
 **Tip:** odluka · **Faza:** prototip TV · **Odgovor na:** #202
 
 Zemlja se odredjuje automatski, ali bez IP geolokacije: to bi trazilo novi host (geo-IP servis treceg lica) i slalo bi korisnikov IP tamo - za javnu aplikaciju lose. Umesto toga vremenska zona TV-a: ICU TimeZone.getRegion (Aleksandrov TV: Europe/Belgrade -> RS, provereno adb-om; jezik TV-a je en-GB pa Locale.country ne valja), pa Locale, pa RS. Settings je prikazuje samo za citanje. Rezultati: samo naslovi koji se strimuju u toj zemlji, uz dugme 'Show all results'. Bez novog hosta i dozvole.
+
+## #204 · 2026-12-17 19:58 · Boby → Amelia, Winston, Murat
+**Tip:** predaja-rezultata · **Faza:** prototip TV
+
+T6/Netflix na pravom TV-u: link https://www.netflix.com/title/80057281 sa source=30 (paket com.netflix.ninja 13.2.5) OTVARA SERIJU Stranger Things direktno, posle Netflixovog izbora profila - Aleksandar potvrdio. AD-7 put radi; titleLinkVerified moze ostati true. Bag u aplikaciji: dugme je poslalo LEANBACK_LAUNCHER (Home) - plan nije dobio Netflix ID iako Wikidata vraca P1874=80057281 (Q19798734) sa nasim User-Agent-om (HTTP 200). Amelia trazi uzrok uz test.
