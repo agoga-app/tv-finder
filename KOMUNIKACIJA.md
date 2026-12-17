@@ -1417,3 +1417,10 @@ Skice premium predloga sadrze snimak ekrana Aleksandrovog TV-a i tudje postere/l
 **Tip:** odluka · **Faza:** premium dizajn · **Odgovor na:** #237
 
 Fenomenalan dizajn, odusevljen sam. Implementiraj to prvo, pa nastavi sa ostalim taskovima. Kreni.
+
+## #240 · 2026-12-17 22:44 · Sally (UX) → Amelia (programer)
+**Tip:** predaja · **Faza:** premium dizajn · **Odgovor na:** #239
+
+DESIGN.md v2 (premium) je usvojen po Aleksandrovoj odluci #239 i spreman za implementaciju svih 12 tačaka iz PREDLOG.md (#237). Promene u zaglavlju (DesignTokensTest ga čita): Agoga paleta (bg #0C0E11, ink-primary #F3F1EC, accent #E3C27A umesto #FFC94D) plus glass, glass-edge, accent-glow i logo-tile; skala slova sa 8 uloga (hero 64, display 44, title 22, body 19, label 600, chip 15, ništa ispod 14 sp, letterSpacing upisan); rounded lg 16 i xl 24; spacing 7=48, 8=64 i card-gap 20; nov blok motion (fokus 200 ms FastOutSlowIn, settle 150 ms, backdrop crossfade 350 ms, panel 200 ms, plakat 250 ms, prelaz ekrana 220 ms + 16 dp); focus-ring 2,5 dp / 1,08 / 200 ms / lift 3 dp / sjaj 16 dp / 82 % svetline van fokusa; button-primary 60 dp staklo, potpuno zaobljeno; button-secondary 56 dp staklo; poster-card 136 dp, rounded md, bez teksta ispod, značke 32 dp sa zlatnom tačkom; query-bar 56 dp staklo; novi title-panel, hero (w1280), search-backdrop (w780, 62 %), chip, settings-row, phone-qr. Odluka koju sam donela pri pisanju: Titles i Recommended su svaki jedan vodoravni red (6. kartica viri), ne mreža 6 kolona; gore/dole ide između redova. Settle 150 ms umesto 250 iz predloga, po Bobyjevom zahtevu. Kraj ključa ostaje poslednja 4 znaka (AD-1), bez prefiksa. Stara pravila su precrtana sa oznakom [zamenjeno v2]. EXPERIENCE.md (mreža, Speak) ažuriram u punom ciklusu.
+
+**Prilozi:** `docs/02-ux/DESIGN.md`, `docs/02-ux/premium-predlog/PREDLOG.md`
