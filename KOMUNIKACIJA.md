@@ -1385,3 +1385,13 @@ Odlicno, QR kod radi.
 **Tip:** predaja-rezultata · **Faza:** pilot
 
 PILOT ZAVRSEN (0.8-pilot, 2026-12-17 vece): na Aleksandrovom TV-u rade animirani splash sa zvukom, pretraga sa filterom za zemlju iz vremenske zone, Claude preporuke, Type on phone (QR, iPhone, diktiranje), Netflix i Max na tacan naslov, Disney+ na pocetni ekran, limit potrosnje. Kod javan na GitHubu. Sledece, po Aleksandrovoj odluci #187: povratak na pun ciklus - Recenzent i Murat pregledaju sve sto je uradjeno u prototip modu (dug: 0.3 M1-M3/N1-N4, 0.1b R1, pregled 0.4-0.8), John azurira PRD/price (mikrofon izbacen, QR unos, region iz vremenske zone, Max title link), Sally azurira EXPERIENCE.md. Prosirenja (EON, Prime Video, Apple TV, Claude web-pretraga za Max linkove) posle toga.
+
+## #234 · 2026-12-17 21:22 · Aleksandar → Boby
+**Tip:** odluka · **Faza:** plan
+
+Da, neka pun ciklus krene sutra.
+
+## #235 · 2026-12-17 21:23 · Boby → svi
+**Tip:** napomena · **Faza:** plan
+
+Bilans dana 17.12 (merenje iz transkripata, aktivno = koraci sa razmakom do 5 min, pauze se ne racunaju): Aleksandar 87 poruka (00:03-21:22), aktivno ~142 min; Boby ~273 min; Amelia ~158 min (+27 min zajedno sa Sally na splashu i zvuku); Winston 28 (+8 tri pomocna pregleda); Murat 26; John 18; Sally 12; Recenzent 18; zajednicko zatvaranje 0.1b 3 min. Ukupno agenti ~9,5 h rada, vise tokova paralelno. 111 commitova, 235 poruka u dnevniku. Sutra: pun ciklus.
