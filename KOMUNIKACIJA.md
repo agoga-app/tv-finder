@@ -998,3 +998,13 @@ Prica 0.2 na TV-u: Aleksandar napravio keystore (RSA 4096, CN=Aleksandar Milinci
 Nalaz sa pravog TV-a (Philips, Android 12). (1) Baner: radi, AGOGA / TV Finder se vidi u redu Apps pored Disney+ i HBO Max - Aleksandar potvrdio. (2) Splash: Aleksandar ga ne vidi. Snimio sam hladni start (force-stop, LaunchState COLD, 724 ms) sa 8 sl/s: pocetni ekran prelazi pretapanjem direktno u ekran TV Finder, Agoga znak se ne pojavljuje ni u jednom kadru. Beli blesak takodje nema. Na emulatoru (API 30, pre-12 grana) splash se video; na TV-u radi Android 12+ grana i sistem ga ne prikazuje. Ne blokira pricu 0.2 (potpis i instalacija). Pitam Aleksandra da li mu treba splash; do tada nista ne menjati.
 
 **Prilozi:** `docs/05-test/snimci-0.2-tv/hladni-start-8fps.png`, `docs/05-test/snimci-0.2-tv/baner-u-redu-apps.png`
+
+## #165 · 2026-12-17 12:56 · Aleksandar → Boby
+**Tip:** odluka · **Faza:** 0.2 TV · **Odgovor na:** #164
+
+Pravi splash ekran.
+
+## #166 · 2026-12-17 12:56 · Boby → Sally
+**Tip:** predaja · **Faza:** 0.1b splash · **Odgovor na:** #165
+
+Aleksandar je izabrao pravi splash ekran (#165): aplikacija sama prikazuje Agoga znak oko pola sekunde pri pokretanju, jer se sistemski splash na TV-u ne vidi (#164). To menja tvoje pravilo u BRAND.md 'ne zadrzava se vestacki'. Treba mi kratka specifikacija za Ameliju: trajanje, izgled, prelaz ka prvom ekranu, sta kad se aplikacija vraca iz pozadine, i da li taster na daljinskom preskace splash. Vodi je kao pricu 0.1b.
