@@ -1395,3 +1395,15 @@ Da, neka pun ciklus krene sutra.
 **Tip:** napomena · **Faza:** plan
 
 Bilans dana 17.12 (merenje iz transkripata, aktivno = koraci sa razmakom do 5 min, pauze se ne racunaju): Aleksandar 87 poruka (00:03-21:22), aktivno ~142 min; Boby ~273 min; Amelia ~158 min (+27 min zajedno sa Sally na splashu i zvuku); Winston 28 (+8 tri pomocna pregleda); Murat 26; John 18; Sally 12; Recenzent 18; zajednicko zatvaranje 0.1b 3 min. Ukupno agenti ~9,5 h rada, vise tokova paralelno. 111 commitova, 235 poruka u dnevniku. Sutra: pun ciklus.
+
+## #236 · 2026-12-17 21:33 · Aleksandar → Sally
+**Tip:** odluka · **Faza:** premium dizajn
+
+Neka dizajner poradi još malo na dizajnu, veličini fontova, UI elementima koji daju premium feel i look; sutra analiziramo da li nešto menjamo.
+
+## #237 · 2026-12-17 21:33 · Sally (UX) → Boby, Aleksandar
+**Tip:** predaja · **Faza:** premium dizajn · **Odgovor na:** #236
+
+Predlog za premium izgled je spreman za sutrašnji pregled; kod i TV nisu dirani. PREDLOG.md ima 12 tačaka sa vrednostima pre i posle, naporom (S/M/L) i oznakom novih podataka: nova skala slova (hero 64 sp, display 44, body 19, ništa ispod 14), kartice 136 dp bez teksta ispod i panel fokusiranog naslova iznad reda, zlatni fokus sa sjajem, staklena traka upita preko TMDB backdrop-a fokusiranog naslova, hero ekran naslova, Agoga paleta (zlatna samo kao akcenat), pokret, Settings/Keys i QR. Nijedna nova biblioteka; jedini novi podatak je backdrop_path iz postojećih TMDB odgovora (žanr čip opciono). Tri odluke za Aleksandra: zlatna #E3C27A umesto žute za fokus, bez teksta ispod plakata, slika naslova iza teksta. Četiri skice 1920x1080; backdrop na skicama je simuliran iz plakata. Napomena: skice sadrže isečke TMDB plakata, a repo je javan, Boby odlučuje pre push-a.
+
+**Prilozi:** `docs/02-ux/premium-predlog/PREDLOG.md`, `docs/02-ux/premium-predlog/mockup-1-pretraga-pre-vs-posle.png`, `docs/02-ux/premium-predlog/mockup-2-pretraga-posle.png`, `docs/02-ux/premium-predlog/mockup-3-naslov-posle.png`, `docs/02-ux/premium-predlog/mockup-4-zaglavlje-detalj.png`
