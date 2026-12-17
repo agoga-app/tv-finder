@@ -133,6 +133,15 @@ Aleksandar može u Settings aplikacije da podesi mesečni limit potrošnje za Cl
 - Kad je limit dostignut ili isključen, preporuke staju do prvog dana sledećeg meseca (ili do promene limita), a pretraga po naslovu radi dalje (FR-2), uz jednu rečenicu objašnjenja.
 - Izbor Claude modela je podešavanje koje Aleksandar bira posle malog testa; nije deo ovog zahteva.
 
+### 4.6 Izgled na TV-u
+
+#### FR-15: Agoga logo na TV-u
+Aplikacija nosi Agoga logo (Aleksandar, #129). Ime aplikacije ostaje TV Finder dok Aleksandar ne kaže drugačije (#130).
+- Na početnom ekranu TV-a, u redu aplikacija, TV Finder ima baner sa Agoga logom; u listi aplikacija ima ikonu sa Agoga znakom.
+- Koriste se samo zvanični fajlovi iz `docs/00-izvor/brand`, bez menjanja znaka (boja, proporcija, oblika); dozvoljeno je samo smanjenje i postavljanje na podlogu.
+- Već prva instalacija na Aleksandrov TV nosi baner i ikonu.
+- Da li i gde se logo pojavljuje u samoj aplikaciji, i kako izgledaju baner i ikona, određuje Sally (#131); logo u aplikaciji ne sme da smeta čitljivosti ni fokusu (NFR-1).
+
 ## 5. Šta ovo nije
 - Nije proizvod: nema korisničkih naloga, prodaje, reklama, analitike ni objave na Google Play.
 - Nije plejer: TV Finder ne pušta video, samo otvara aplikaciju usluge.
@@ -147,6 +156,7 @@ Aleksandar može u Settings aplikacije da podesi mesečni limit potrošnje za Cl
 - Detalji i usluge za RS (FR-5, FR-6).
 - Prepoznavanje instaliranih usluga i pokretanje za Netflix, Max i Disney+, sa padom na početni ekran (FR-7 do FR-10).
 - Ključevi van koda (FR-11, FR-12) i Settings sa mesečnim limitom (FR-14).
+- Agoga logo na banneru i ikoni od prve instalacije (FR-15).
 - Upravljanje samo daljinskim (vidi §7).
 
 ### 6.2 Kasnije, ne u v1

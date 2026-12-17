@@ -12,7 +12,7 @@ inputDocuments:
   - docs/03-arhitektura/ARCHITECTURE-SPINE.md
   - docs/03-arhitektura/ODLUKE-I-OBRAZLOZENJA.md
   - docs/00-izvor/odluke-aleksandra.md
-  - KOMUNIKACIJA.md (#029, #030, #033, #041–#059, #069–#076, #087, #112, #116)
+  - KOMUNIKACIJA.md (#029, #030, #033, #041–#059, #069–#076, #087, #112, #116, #129–#131)
 ---
 
 # TV Finder — epici i priče
@@ -48,6 +48,7 @@ Ovaj dokument razbija PRD, UX (DESIGN.md + EXPERIENCE.md) i arhitekturu (AD-1 do
 - FR-12: Jasna poruka koji ključ nedostaje ili ne radi i šta da se uradi.
 - FR-13: Glasovni upit na srpskom, izgovoreni tekst vidljiv, poruka kad govor nije prepoznat, tastatura ravnopravna.
 - FR-14: Mesečni limit za Claude u Settings (Off, 1–50 USD, podrazumevano 5), potrošnja ovog meseca iz stvarne potrošnje.
+- FR-15: Agoga logo na baneru i ikoni od prve instalacije, samo iz zvaničnih fajlova bez menjanja znaka; ime ostaje TV Finder.
 
 ### Nefunkcionalni zahtevi (PRD)
 
@@ -109,6 +110,7 @@ Ovaj dokument razbija PRD, UX (DESIGN.md + EXPERIENCE.md) i arhitekturu (AD-1 do
 | FR-12 | 1.4, 2.1, 2.5 |
 | FR-13 | 0.6, 0.7, 3.1, 3.2 |
 | FR-14 | 1.3, 1.4 |
+| FR-15 | 0.1a, 0.2 |
 | NFR-1 | 0.3 i svaka priča sa ekranom |
 | NFR-2 | 2.4, 2.5 (T10) |
 | NFR-3 | 2.1, 2.2, 4.2 |
@@ -133,13 +135,13 @@ Ovaj dokument razbija PRD, UX (DESIGN.md + EXPERIENCE.md) i arhitekturu (AD-1 do
 
 | Epik | Šta Aleksandar dobija | Priče | Zavisi od |
 |---|---|---|---|
-| 0. Temelj i provere na TV-u | TV Finder je instaliran na njegovom TV-u i ekran Diagnostics kaže šta taj TV ume: usluge, pokretanje, srpski govor | 8 | — |
+| 0. Temelj i provere na TV-u | TV Finder sa Agoga logom je instaliran na njegovom TV-u i ekran Diagnostics kaže šta taj TV ume: usluge, pokretanje, srpski govor | 9 | — |
 | 1. Ključevi i limit potrošnje | Sam unese ključeve i kontroliše koliko Claude sme da potroši | 4 | 0 |
 | 2. Pretraga i preporuke | Nađe naslov tastaturom ili dobije predloge sa razlogom; radi i bez Claude-a | 5 | 0, 1 |
 | 3. Glas na srpskom | Kaže šta traži na srpskom umesto da kuca | 2 | 0, 2 (i ishod T6) |
 | 4. Naslov i pokretanje | Vidi gde se naslov gleda u Srbiji i jednim dugmetom otvori uslugu | 5 | 0, 1, 2 |
 
-Ukupno 5 epika i 24 priče. Epik 3 i 4 su međusobno nezavisni: ako provera srpskog govora (T6) ne prođe, Amelia radi Epik 4 dok Aleksandar ne odluči o glasu (PRD R-1).
+Ukupno 5 epika i 25 priča (priča 0.1a dodata 2026-12-17 za Agoga logo, #129–#130; brojevi ostalih priča se ne menjaju). Epik 3 i 4 su međusobno nezavisni: ako provera srpskog govora (T6) ne prođe, Amelia radi Epik 4 dok Aleksandar ne odluči o glasu (PRD R-1).
 
 **Napomena o Epiku 0.** BMAD pravilo kaže da epik nosi vrednost za korisnika, a ne tehnički sloj. Epik 0 je izuzetak sa razlogom: Aleksandar posle njega ima aplikaciju na svom TV-u i odgovore na pitanja koja menjaju obim (radi li srpski govor, otvara li Netflix naslov, koji su tačni paketi). Svaki adapter u njemu dolazi zajedno sa svojim korisnikom, ekranom Diagnostics, a ne unapred.
 
@@ -167,6 +169,23 @@ Kao Aleksandar, želim da se aplikacija gradi iz komandne linije na mom laptopu,
 **I** debug build ima `applicationIdSuffix ".debug"` i naziv „TV Finder (debug)“, pa je druga aplikacija čija instalacija ili brisanje ne dira ključeve ni knjigu potrošnje release aplikacije (Winston #075/#076, W7)
 **I** ako Kotlin 2.5.0 i AGP 9.5.3 ne rade zajedno, Amelia ne menja verzije nego to upisuje Winstonu i Bobyju u dnevnik.
 
+### Priča 0.1a: Agoga logo na baneru i ikoni
+
+Kao Aleksandar, želim da TV Finder na početnom ekranu mog TV-a nosi Agoga logo, da se vidi čija je aplikacija od prve instalacije.
+
+**Poštuje:** FR-15, AD-13, AD-14. Dodata posle priča 0.1 i 0.2 (deo bez TV-a); radi se pre TV dela priče 0.2. **Zavisi od:** Sallyne specifikacije banera i ikone (#131) u `docs/02-ux/`. Ne uvodi nijednu zavisnost.
+
+**Kriterijumi prihvatanja:**
+
+**Dato** zvanični fajlovi iz `docs/00-izvor/brand` (`logo-agoga-belo.png` i `logo-agoga-crno.png` 421x120, `logo-agoga-kvadrat.png` 640x640) i Sallyna specifikacija
+**Kada** Amelia doda baner (`android:banner` na aplikaciji, 320x180 dp) i launcher ikonu po Sallynoj specifikaciji
+**Onda** resursi su napravljeni samo smanjivanjem i postavljanjem zvaničnih fajlova na podlogu; znak nije menjan ni po boji, proporciji ni obliku
+**I** postupak pravljenja resursa je ponovljiv i zapisan (izvorni fajl, ciljna veličina, podloga), da se resursi mogu ponovo napraviti ako se brend promeni
+**I** ime aplikacije ispod banera i u listi aplikacija ostaje „TV Finder“ (debug: „TV Finder (debug)“)
+**I** ako Sally odredi logo i u samoj aplikaciji (na primer u Settings), on je nefokusabilan i ne menja redosled fokusa
+**I** `checkReleaseMergedManifest` i `tools/check-secrets.py` i dalje prolaze
+**I** pregled baner i ikone (snimak iz emulatora ili renderovan PNG) je priložen u dnevniku Sally na potvrdu pre TV instalacije.
+
 ### Priča 0.2: Potpisana aplikacija stiže na TV [TV]
 
 Kao Aleksandar, želim da TV Finder instaliram na svoj TV preko adb-a, da bih ga otvorio sa početnog ekrana TV-a.
@@ -178,6 +197,7 @@ Kao Aleksandar, želim da TV Finder instaliram na svoj TV preko adb-a, da bih ga
 **Dato** da postoji lokalni release keystore van repozitorijuma, sa putanjom i lozinkama u `~/.gradle/gradle.properties`
 **Kada** se pokrene `gradlew.bat assembleRelease` i `adb install -r app/build/outputs/apk/release/app-release.apk` na TV
 **Onda** se TV Finder pojavljuje među aplikacijama na Philips TV-u i otvara se daljinskim
+**I** u redu aplikacija na početnom ekranu TV-a vidi se baner sa Agoga logom, a u listi aplikacija ikona sa Agoga znakom (priča 0.1a, FR-15); TV instalacija se radi tek posle 0.1a
 **I** R8 je uključen u release buildu
 **I** `versionCode` je povećan u odnosu na prethodnu instalaciju, a postupak je zapisan u `app/README.md` (bez putanja do keystore-a i lozinki)
 **I** postoji skripta `tools/check-secrets.py` koja pretražuje radno stablo i `git log -p` na obrasce ključeva (`sk-ant-`, `eyJ`) i vraća grešku ako nađe pogodak; trenutno ne nalazi ništa, a njen test sa ugrađenim pogotkom u privremenom fajlu pokazuje da pada (KEY-01)
@@ -599,7 +619,7 @@ Kao Aleksandar, želim da znam za koje naslove Netflix stvarno otvara naslov, i 
 
 ## Završna provera (korak 4)
 
-- **Pokrivenost:** svaki FR-1 do FR-14, NFR-1 do NFR-7 i UX-DR1 do UX-DR14 ima bar jednu priču (mapa iznad).
+- **Pokrivenost:** svaki FR-1 do FR-15, NFR-1 do NFR-7 i UX-DR1 do UX-DR14 ima bar jednu priču (mapa iznad).
 - **Početni šablon:** arhitektura ne navodi starter šablon; priča 0.1 pravi prazan projekat po AD-13.
 - **Zavisnosti unapred:** nijedna priča ne zavisi od kasnije priče. Tri mesta gde ekran privremeno nema funkciju su namerna i rečena u kriterijumima: Speak bez glasa (2.2, glas u 3.1), kartica bez ekrana naslova (2.2, naslov u 4.2), dugme bez pokretanja (4.2, pokretanje u 4.4).
 - **Adapteri:** nijedan adapter ne nastaje unapred; svaki dolazi u priči u kojoj ga prvi put koristi ekran (Diagnostics, Settings, Search ili Title).

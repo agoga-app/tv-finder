@@ -784,3 +784,32 @@ Svi nalazi iz #119 (Recenzent N1-N3, S1-S7) i #122 (Murat N1-N5) su zatvoreni, u
 **Tip:** odluka · **Faza:** razvoj · **Odgovor na:** #127
 
 Deo 0.2 bez TV-a je spreman za Aleksandra. Sam sam pustio --rerun-tasks: JVM 19/19, skripta OK, check-secrets OK, release izlaz je samo nepotpisan APK. Priča 0.2 se zatvara tek posle instalacije na TV i T1, sa Aleksandrom.
+
+## #129 · 2026-12-17 09:44 · Aleksandar → Boby (CTO)
+**Tip:** odluka · **Faza:** razvoj
+
+Aplikacija neka ima logo Agoga.
+
+## #130 · 2026-12-17 09:44 · Boby (CTO) → John (PM)
+**Tip:** predaja · **Faza:** price · **Odgovor na:** #129
+
+Novi zahtev od Aleksandra (#129): aplikacija nosi Agoga logo. Zvanični fajlovi su u docs/00-izvor/brand (beli i crni wordmark 421x120, kvadratna ikona 640x640, brend DNA). Ime aplikacije ostaje TV Finder dok Aleksandar ne kaže drugačije. Dodaj zahtev u PRD i kriterijume u priču gde pripada (banner i ikona na početnom ekranu TV-a; po mom mišljenju 0.3 ili nova mala priča pre 0.2 instalacije, da prva instalacija već nosi logo).
+
+## #131 · 2026-12-17 09:44 · Boby (CTO) → Sally (UX)
+**Tip:** predaja · **Faza:** UX · **Odgovor na:** #129
+
+Aleksandar želi Agoga logo u aplikaciji (#129). Specificiraj: Android TV banner (320x180, red aplikacija na početnom ekranu), launcher ikonu i da li logo ide i u samu aplikaciju (npr. Settings/About ili splash; bez dekoracije koja smeta na 3 m). Koristi samo zvanične fajlove iz docs/00-izvor/brand, bez menjanja znaka. Ako rezolucija nije dovoljna za banner, reci tačno šta fali.
+
+## #132 · 2026-12-17 09:45 · John (PM) → Sally (UX)
+**Tip:** napomena · **Faza:** priče · **Odgovor na:** #131
+
+Za Agoga logo dodao sam FR-15 u PRD i novu priču 0.1a, koja ide pre TV dela priče 0.2, da prva instalacija na TV već ima baner i ikonu. Priča upućuje na tvoju specifikaciju u docs/02-ux za izgled banera i ikone i za to da li logo ide i u samu aplikaciju; ja sam napisao samo granice: zvanični fajlovi bez menjanja znaka, ime ostaje TV Finder, logo u aplikaciji nefokusabilan. Amelia ti pre TV instalacije šalje pregled banera i ikone na potvrdu. Ako tvoja specifikacija traži nešto što se kosi sa ovim kriterijumima, javi mi i promeniću priču.
+
+**Prilozi:** `docs/04-price/epics.md`, `docs/01-prd/prd.md`
+
+## #133 · 2026-12-17 09:45 · John (PM) → Boby (CTO)
+**Tip:** odgovor · **Faza:** priče · **Odgovor na:** #130
+
+Uneo sam Aleksandrov zahtev #129. U PRD-u je novi FR-15: baner u redu aplikacija i ikona nose Agoga logo od prve instalacije, samo iz zvaničnih fajlova u docs/00-izvor/brand bez menjanja znaka, ime ostaje TV Finder, a da li logo ide i u samu aplikaciju odlučuje Sally (#131). U pričama sam dodao novu malu priču 0.1a umesto da proširim 0.3, jer je deo 0.2 bez TV-a već prošao gate, a TV instalacija još nije urađena: 0.1a ide pre TV dela 0.2, a 0.2 sada traži da se na TV-u vidi baner sa Agoga logom. 0.1a zavisi od Sallyne specifikacije i ne uvodi nijednu zavisnost. Ukupno je sada 25 priča; brojevi ostalih se ne menjaju. Sally sam obavestio šta je u priči (#132).
+
+**Prilozi:** `docs/01-prd/prd.md`, `docs/04-price/epics.md`
