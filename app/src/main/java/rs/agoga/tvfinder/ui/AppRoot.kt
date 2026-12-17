@@ -43,7 +43,7 @@ fun AppRoot(viewModel: AppViewModel, splashActive: Boolean) {
 
     BackHandler(enabled = stack.size > 1) { viewModel.back() }
 
-    val deps = viewModel.deps
+    val deps = LocalUiDeps.current
     fun <VM : ViewModel> vm(cls: Class<VM>, create: () -> VM): VM {
         val store = stores.getOrPut(entry.id) { ViewModelStore() }
         val factory = object : ViewModelProvider.Factory {
@@ -59,7 +59,7 @@ fun AppRoot(viewModel: AppViewModel, splashActive: Boolean) {
             key(stack.size) {
                 when (val screen = entry.screen) {
                     Screen.Search -> SearchScreen(
-                        viewModel = vm(SearchViewModel::class.java) { SearchViewModel(deps.queryRouter, deps.keyStore) },
+                        viewModel = vm(SearchViewModel::class.java) { SearchViewModel(deps.queryRouter::run, deps.keyStore, deps.queryRouter::live) },
                         rememberedFocus = entry.focusKey,
                         onFocusChanged = viewModel::rememberFocus,
                         onOpenTitle = { card, from -> viewModel.navigate(Screen.Title(card), fromFocus = from) },
@@ -68,7 +68,7 @@ fun AppRoot(viewModel: AppViewModel, splashActive: Boolean) {
                     )
                     is Screen.Title -> TitleScreen(
                         viewModel = vm(TitleViewModel::class.java) {
-                            TitleViewModel(screen.card, deps.titleDetails, deps.installedApps, deps.launchPlanner, deps.launcher)
+                            TitleViewModel(screen.card, deps.tmdb, deps.installedApps, deps.launchPlanner, deps.launcher)
                         },
                         rememberedFocus = entry.focusKey,
                         onFocusChanged = viewModel::rememberFocus,
@@ -90,7 +90,7 @@ fun AppRoot(viewModel: AppViewModel, splashActive: Boolean) {
                         onBack = { viewModel.back() },
                     )
                     Screen.Settings -> SettingsScreen(
-                        viewModel = vm(SettingsViewModel::class.java) { SettingsViewModel(deps.settings, deps.spendGuard) },
+                        viewModel = vm(SettingsViewModel::class.java) { SettingsViewModel(deps.settings, deps.spendGuard.status, deps.spendGuard::refresh) },
                         rememberedFocus = entry.focusKey,
                         onFocusChanged = viewModel::rememberFocus,
                         onOpenKeys = { from -> viewModel.navigate(Screen.Keys, fromFocus = from) },

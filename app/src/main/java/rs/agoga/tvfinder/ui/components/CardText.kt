@@ -3,9 +3,9 @@ package rs.agoga.tvfinder.ui.components
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import rs.agoga.tvfinder.R
-import rs.agoga.tvfinder.ui.pending.MediaType
-import rs.agoga.tvfinder.ui.pending.ServiceId
-import rs.agoga.tvfinder.ui.pending.TitleCard
+import rs.agoga.tvfinder.domain.model.MediaType
+import rs.agoga.tvfinder.domain.model.ServiceId
+import rs.agoga.tvfinder.domain.model.TitleCard
 
 /** „2024 · Series“ ili samo „Series“ kad TMDB nema godinu. */
 @Composable

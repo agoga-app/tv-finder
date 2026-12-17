@@ -36,8 +36,8 @@ import rs.agoga.tvfinder.ui.components.serviceName
 import rs.agoga.tvfinder.ui.components.yearAndType
 import rs.agoga.tvfinder.ui.focus.FocusGrid
 import rs.agoga.tvfinder.ui.focus.FocusHost
-import rs.agoga.tvfinder.ui.pending.LaunchPlan
-import rs.agoga.tvfinder.ui.pending.ServiceId
+import rs.agoga.tvfinder.domain.model.LaunchPlan
+import rs.agoga.tvfinder.domain.model.ServiceId
 import rs.agoga.tvfinder.ui.theme.AppColors
 import rs.agoga.tvfinder.ui.theme.AppDimens
 import rs.agoga.tvfinder.ui.theme.AppType
@@ -72,7 +72,7 @@ fun TitleScreen(
     LaunchedEffect(state.nav) {
         val nav = state.nav as? TitleNav.SearchInApp ?: return@LaunchedEffect
         viewModel.navConsumed()
-        onOpenSearchInApp(nav.service, card.title, state.details?.originalTitle, yearType, TitleFocus.watch(nav.service))
+        onOpenSearchInApp(nav.service, state.details?.serbianTitle ?: card.title, card.originalTitle, yearType, TitleFocus.watch(nav.service))
     }
 
     FocusHost(
@@ -93,7 +93,7 @@ fun TitleScreen(
             ) {
                 Text(text = card.title, style = AppType.display, color = AppColors.inkPrimary)
                 Text(text = yearType, style = AppType.body, color = AppColors.inkSecondary)
-                state.details?.overview?.takeIf { it.isNotBlank() }?.let {
+                card.overview.takeIf { it.isNotBlank() }?.let {
                     Text(text = it, style = AppType.body, color = AppColors.inkSecondary, maxLines = 3, overflow = TextOverflow.Ellipsis)
                 }
                 state.missingService?.let { NoticeBanner(text = stringResource(R.string.title_service_missing, serviceName(it))) }

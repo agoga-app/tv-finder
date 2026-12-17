@@ -2,7 +2,6 @@ package rs.agoga.tvfinder.ui.proto
 
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flowOf
@@ -11,33 +10,30 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import rs.agoga.tvfinder.ui.UiDeps
+import rs.agoga.tvfinder.domain.model.AppError
+import rs.agoga.tvfinder.domain.model.AppResult
+import rs.agoga.tvfinder.domain.model.Availability
+import rs.agoga.tvfinder.domain.model.ClaudeStatus
+import rs.agoga.tvfinder.domain.model.KeyKind
+import rs.agoga.tvfinder.domain.model.KeyState
+import rs.agoga.tvfinder.domain.model.LaunchOutcome
+import rs.agoga.tvfinder.domain.model.LaunchPlan
+import rs.agoga.tvfinder.domain.model.MediaType
+import rs.agoga.tvfinder.domain.model.Provider
+import rs.agoga.tvfinder.domain.model.QueryState
+import rs.agoga.tvfinder.domain.model.ServiceId
+import rs.agoga.tvfinder.domain.model.TitleCard
+import rs.agoga.tvfinder.domain.model.TitleDetails
+import rs.agoga.tvfinder.domain.model.TitleRef
+import rs.agoga.tvfinder.domain.port.InstalledAppsPort
+import rs.agoga.tvfinder.domain.port.KeyStorePort
+import rs.agoga.tvfinder.domain.port.LauncherPort
+import rs.agoga.tvfinder.domain.port.NetflixIdPort
+import rs.agoga.tvfinder.domain.port.TmdbPort
+import rs.agoga.tvfinder.domain.usecase.LaunchPlanner
 import rs.agoga.tvfinder.ui.keys.KeysViewModel
-import rs.agoga.tvfinder.ui.pending.ApiKey
-import rs.agoga.tvfinder.ui.pending.AppError
-import rs.agoga.tvfinder.ui.pending.Availability
-import rs.agoga.tvfinder.ui.pending.ClaudeStatus
-import rs.agoga.tvfinder.ui.pending.DetailsResult
-import rs.agoga.tvfinder.ui.pending.InstalledAppsPort
-import rs.agoga.tvfinder.ui.pending.KeyState
-import rs.agoga.tvfinder.ui.pending.KeyStatus
-import rs.agoga.tvfinder.ui.pending.KeyStorePort
-import rs.agoga.tvfinder.ui.pending.LaunchOutcome
-import rs.agoga.tvfinder.ui.pending.LaunchPlan
-import rs.agoga.tvfinder.ui.pending.LaunchPlanner
-import rs.agoga.tvfinder.ui.pending.LauncherPort
-import rs.agoga.tvfinder.ui.pending.MediaType
-import rs.agoga.tvfinder.ui.pending.ProviderOffer
-import rs.agoga.tvfinder.ui.pending.Query
-import rs.agoga.tvfinder.ui.pending.QueryRouter
-import rs.agoga.tvfinder.ui.pending.QueryState
-import rs.agoga.tvfinder.ui.pending.ServiceId
-import rs.agoga.tvfinder.ui.pending.TitleCard
-import rs.agoga.tvfinder.ui.pending.TitleDetails
-import rs.agoga.tvfinder.ui.pending.TitleDetailsPort
-import rs.agoga.tvfinder.ui.pending.TitleRef
-import rs.agoga.tvfinder.ui.search.SearchPhase
 import rs.agoga.tvfinder.ui.search.SearchNotice
+import rs.agoga.tvfinder.ui.search.SearchPhase
 import rs.agoga.tvfinder.ui.search.SearchViewModel
 import rs.agoga.tvfinder.ui.settings.SettingsViewModel
 import rs.agoga.tvfinder.ui.title.TitleNav
@@ -48,26 +44,33 @@ import rs.agoga.tvfinder.ui.title.WhereToWatch
 class ScreenViewModelsTest {
 
     private val now = CoroutineScope(Dispatchers.Unconfined)
-    private val dark = TitleCard(TitleRef(MediaType.TV, 1), "Dark", 2017, null)
+    private val dark = TitleCard(TitleRef(MediaType.TV, 1), "Dark", "Dark", 2017, "o", null)
 
-    private class Keys(state: KeyState) : KeyStorePort {
-        override val status = MutableStateFlow(ApiKey.entries.associateWith { KeyStatus(state, null) })
-        val saved = mutableMapOf<ApiKey, String>()
-        override suspend fun save(which: ApiKey, value: String) {
-            saved[which] = value
-            status.value = status.value + (which to KeyStatus(KeyState.Saved, value.takeLast(4)))
+    private class Keys(initial: KeyState) : KeyStorePort {
+        val flows = KeyKind.entries.associateWith { MutableStateFlow(initial) }
+        val saved = mutableMapOf<KeyKind, String>()
+        override fun state(kind: KeyKind): StateFlow<KeyState> = flows.getValue(kind)
+        override suspend fun read(kind: KeyKind): String? = saved[kind]
+        override suspend fun save(kind: KeyKind, value: String) {
+            saved[kind] = value
+            flows.getValue(kind).value = KeyState.Saved(value.takeLast(4))
         }
+        override suspend fun remove(kind: KeyKind) = Unit
+        override suspend fun markRejected(kind: KeyKind) = Unit
     }
 
     @Test
     fun search_claudeDownStillShowsTitlesWithNoticeAndDropsForeignQueryId() {
-        val router = object : QueryRouter {
-            override fun run(query: Query): Flow<QueryState> = flowOf(
-                QueryState(query.id + 99, listOf(dark), emptyList(), ClaudeStatus.Done),
-                QueryState(query.id, listOf(dark), emptyList(), ClaudeStatus.Unavailable(AppError.SpendLimitReached)),
-            )
-        }
-        val vm = SearchViewModel(router, Keys(KeyState.Saved), now)
+        val vm = SearchViewModel(
+            { q ->
+                flowOf(
+                    QueryState(q.id + 99, listOf(dark), emptyList(), ClaudeStatus.Done, tmdbDone = true),
+                    QueryState(q.id, listOf(dark), emptyList(), ClaudeStatus.Unavailable(AppError.SpendLimitReached), tmdbDone = true),
+                )
+            },
+            Keys(KeyState.Saved("abcd")),
+            testScope = now,
+        )
         assertFalse(vm.state.value.keysMissing)
         vm.onQueryChange("dark")
         vm.submit()
@@ -79,36 +82,37 @@ class ScreenViewModelsTest {
 
     @Test
     fun search_missingKeysShowPromptAndEmptyClaudeDownResult() {
-        val vm = SearchViewModel(UiDeps.fake().queryRouter, Keys(KeyState.Missing), now)
+        val vm = SearchViewModel({ flowOf() }, Keys(KeyState.Missing), testScope = now)
         assertTrue(vm.state.value.keysMissing)
-        val empty = SearchViewModel.reduce("x", QueryState(1, emptyList(), emptyList(), ClaudeStatus.Unavailable(AppError.NoNetwork)))
+        val empty = SearchViewModel.reduce("x", QueryState(1, emptyList(), emptyList(), ClaudeStatus.Unavailable(AppError.NoNetwork), tmdbDone = true))
         assertEquals(SearchPhase.Empty("x", SearchNotice.CLAUDE_DOWN), empty)
     }
 
     @Test
     fun title_buttonsOnlyForInstalledV1Services_needsHomeGoesToSearchInApp() {
+        // provider_id: 8 Netflix, 337 Disney+, 999 nije u katalogu (ServiceCatalog).
         val details = TitleDetails(
-            dark, null, "o",
+            dark, null, null,
             Availability(
-                flatrate = listOf(ProviderOffer("Netflix", ServiceId.NETFLIX), ProviderOffer("Disney+", ServiceId.DISNEY_PLUS), ProviderOffer("SkyShowtime", null)),
+                flatrate = listOf(Provider(8, "Netflix", null), Provider(337, "Disney Plus", null), Provider(999, "SkyShowtime", null)),
                 rent = emptyList(), buy = emptyList(),
             ),
+            wikidataId = "Q1",
         )
+        val tmdb = object : TmdbPort {
+            override suspend fun searchMulti(query: String) = AppResult.Ok(emptyList<TitleCard>())
+            override suspend fun search(query: String, mediaType: MediaType?, year: Int?) = AppResult.Ok(emptyList<TitleCard>())
+            override suspend fun details(ref: TitleRef) = AppResult.Ok(details)
+        }
         val installed = object : InstalledAppsPort {
             override val installed: StateFlow<Set<ServiceId>> = MutableStateFlow(setOf(ServiceId.NETFLIX, ServiceId.MAX))
-            var refreshed = 0
-            override fun refresh() { refreshed++ }
+            override fun refresh() = Unit
         }
-        val vm = TitleViewModel(
-            dark,
-            object : TitleDetailsPort { override suspend fun details(ref: TitleRef) = DetailsResult.Ok(details) },
-            installed,
-            object : LaunchPlanner { override suspend fun plan(details: TitleDetails, service: ServiceId) = LaunchPlan.TitleLink(service, "u") },
-            object : LauncherPort { override fun launch(plan: LaunchPlan) = LaunchOutcome.NeedsHome },
-            now,
-        )
+        val planner = LaunchPlanner(object : NetflixIdPort { override suspend fun netflixId(wikidataId: String) = "80100172" })
+        val vm = TitleViewModel(dark, tmdb, installed, planner, object : LauncherPort { override fun launch(plan: LaunchPlan) = LaunchOutcome.NeedsHome }, now)
         val where = vm.state.value.where as WhereToWatch.Buttons
         assertEquals(listOf(ServiceId.NETFLIX), where.buttons.map { it.service })
+        assertTrue(where.buttons.single().plan is LaunchPlan.TitleLink)
         assertEquals(listOf("Disney+" to true, "SkyShowtime" to false), where.alsoOn.map { it.name to it.notInstalled })
         vm.watch(where.buttons.single())
         assertEquals(TitleNav.SearchInApp(ServiceId.NETFLIX), vm.state.value.nav)
@@ -130,11 +134,11 @@ class ScreenViewModelsTest {
     fun keys_saveClearsInputsAndNeverPrintsThem() {
         val keys = Keys(KeyState.Missing)
         val vm = KeysViewModel(keys, now)
-        vm.onInput(ApiKey.ANTHROPIC, "  test-value-abcd  ")
+        vm.onInput(KeyKind.ANTHROPIC, "  test-value-abcd  ")
         assertFalse(vm.state.value.toString().contains("abcd"))
         vm.save()
-        assertEquals("test-value-abcd", keys.saved[ApiKey.ANTHROPIC])
+        assertEquals("test-value-abcd", keys.saved[KeyKind.ANTHROPIC])
         assertEquals("", vm.state.value.anthropicInput)
-        assertEquals(KeyStatus(KeyState.Saved, "abcd"), vm.state.value.status[ApiKey.ANTHROPIC])
+        assertEquals(KeyState.Saved("abcd"), vm.state.value.status[KeyKind.ANTHROPIC])
     }
 }

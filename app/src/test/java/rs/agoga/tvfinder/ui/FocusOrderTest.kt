@@ -70,7 +70,7 @@ class FocusOrderTest {
 
     @Test
     fun story03_uiF03_backRestoresRememberedElement() {
-        val vm = AppViewModel(UiDeps.fake())
+        val vm = AppViewModel()
         vm.rememberFocus(PRIMARY.name)
         vm.rememberFocus(NO_POSTER.name)
         vm.navigate(Screen.Settings, fromFocus = NO_POSTER.name)

@@ -5,8 +5,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
-import rs.agoga.tvfinder.ui.pending.ServiceId
-import rs.agoga.tvfinder.ui.pending.TitleCard
+import rs.agoga.tvfinder.domain.model.ServiceId
+import rs.agoga.tvfinder.domain.model.TitleCard
 
 /** Ekrani aplikacije (AD-11, EXPERIENCE.md). */
 sealed interface Screen {
@@ -31,9 +31,9 @@ data class BackStackEntry(val screen: Screen, val focusKey: String? = null, val 
 
 /**
  * Navigacija stekom bez navigation biblioteke (AD-11). Stek nikad nije prazan: koren je E1 Search.
- * [deps] su portovi za ViewModel-e ekrana (AppRoot ih predaje fabrikama). Back skida jedan ekran; na korenu Back ne radi ništa ovde i ide sistemu (izlaz bez dijaloga, UX-DR4).
+ * Back skida jedan ekran; na korenu Back ne radi ništa ovde i ide sistemu (izlaz bez dijaloga, UX-DR4).
  */
-class AppViewModel(val deps: UiDeps, root: Screen = Screen.Search) : ViewModel() {
+class AppViewModel(root: Screen = Screen.Search) : ViewModel() {
 
     private var nextId = 1L
     private val _stack = MutableStateFlow(listOf(BackStackEntry(root)))

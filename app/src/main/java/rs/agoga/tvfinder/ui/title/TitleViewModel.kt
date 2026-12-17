@@ -8,16 +8,18 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import rs.agoga.tvfinder.ui.ScreenViewModel
-import rs.agoga.tvfinder.ui.pending.DetailsResult
-import rs.agoga.tvfinder.ui.pending.InstalledAppsPort
-import rs.agoga.tvfinder.ui.pending.LaunchOutcome
-import rs.agoga.tvfinder.ui.pending.LaunchPlan
-import rs.agoga.tvfinder.ui.pending.LaunchPlanner
-import rs.agoga.tvfinder.ui.pending.LauncherPort
-import rs.agoga.tvfinder.ui.pending.ServiceId
-import rs.agoga.tvfinder.ui.pending.TitleCard
-import rs.agoga.tvfinder.ui.pending.TitleDetails
-import rs.agoga.tvfinder.ui.pending.TitleDetailsPort
+import rs.agoga.tvfinder.domain.model.AppResult
+import rs.agoga.tvfinder.domain.usecase.AvailabilityResolver
+import rs.agoga.tvfinder.domain.model.ServiceCatalog
+import rs.agoga.tvfinder.domain.port.InstalledAppsPort
+import rs.agoga.tvfinder.domain.model.LaunchOutcome
+import rs.agoga.tvfinder.domain.model.LaunchPlan
+import rs.agoga.tvfinder.domain.usecase.LaunchPlanner
+import rs.agoga.tvfinder.domain.port.LauncherPort
+import rs.agoga.tvfinder.domain.model.ServiceId
+import rs.agoga.tvfinder.domain.model.TitleCard
+import rs.agoga.tvfinder.domain.model.TitleDetails
+import rs.agoga.tvfinder.domain.port.TmdbPort
 
 /** Jedno dugme za gledanje: [plan] je poznat pre pritiska (AD-7), pa i oblik dugmeta (Watch on / Open). */
 data class WatchButton(val service: ServiceId, val plan: LaunchPlan)
@@ -49,7 +51,7 @@ data class TitleUiState(
 /** E2 Title: detalji, dostupnost u RS i dugmad samo za instalirane usluge iz v1 (FR-5 – FR-9). */
 class TitleViewModel(
     card: TitleCard,
-    private val details: TitleDetailsPort,
+    private val tmdb: TmdbPort,
     private val installedApps: InstalledAppsPort,
     private val planner: LaunchPlanner,
     private val launcher: LauncherPort,
@@ -68,13 +70,14 @@ class TitleViewModel(
         loading?.cancel()
         _state.update { it.copy(where = WhereToWatch.Loading) }
         loading = scope.launch {
-            when (val result = details.details(_state.value.card.ref)) {
-                is DetailsResult.Failed -> _state.update { it.copy(where = WhereToWatch.Failed) }
-                is DetailsResult.Ok -> {
-                    _state.update { it.copy(details = result.details) }
+            when (val result = tmdb.details(_state.value.card.ref)) {
+                is AppResult.Err -> _state.update { it.copy(where = WhereToWatch.Failed) }
+                is AppResult.Ok -> {
+                    val details = result.value
+                    _state.update { it.copy(details = details) }
                     // Plan se ponovo računa kad se promeni skup instaliranih usluga (AD-7, AD-8).
                     installedApps.installed.collect { installed ->
-                        _state.update { it.copy(where = where(result.details, installed)) }
+                        _state.update { it.copy(where = where(details, installed)) }
                     }
                 }
             }
@@ -82,17 +85,18 @@ class TitleViewModel(
     }
 
     private suspend fun where(details: TitleDetails, installed: Set<ServiceId>): WhereToWatch {
-        val a = details.availability
-        val rent = a.rent.map { it.name }.distinct()
-        val buy = a.buy.map { it.name }.distinct()
-        val inV1 = a.flatrate.mapNotNull { it.service }.distinct().sortedBy { it.ordinal }
-        val buttons = inV1.filter { it in installed }.map { WatchButton(it, planner.plan(details, it)) }
-        val others = a.flatrate.filter { it.service == null || it.service !in installed }
-            .map { OtherOffer(it.name, notInstalled = it.service != null) }
-            .distinctBy { it.name }
+        // Mapiranje provider_id -> usluga radi samo AvailabilityResolver (AD-5).
+        val r = AvailabilityResolver.resolve(details.availabilityRs)
+        val rent = r.rent.map { it.name }.distinct()
+        val buy = r.buy.map { it.name }.distinct()
+        val buttons = r.subscription.filter { it in installed }.map { WatchButton(it, planner.plan(it, details)) }
+        val others = (
+            r.subscription.filter { it !in installed }.map { OtherOffer(ServiceCatalog[it].displayName, notInstalled = true) } +
+                r.otherSubscription.map { OtherOffer(it.name, notInstalled = false) }
+            ).distinctBy { it.name }
         return when {
             buttons.isNotEmpty() -> WhereToWatch.Buttons(buttons, others, rent, buy)
-            a.flatrate.isNotEmpty() -> WhereToWatch.NoneInstalled(others.map { it.name }, rent, buy)
+            r.subscription.isNotEmpty() || r.otherSubscription.isNotEmpty() -> WhereToWatch.NoneInstalled(others.map { it.name }, rent, buy)
             else -> WhereToWatch.NotInSerbia(rent, buy)
         }
     }

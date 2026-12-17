@@ -12,7 +12,9 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import rs.agoga.tvfinder.ui.AppRoot
 import rs.agoga.tvfinder.ui.AppViewModel
+import rs.agoga.tvfinder.ui.LocalUiDeps
 import rs.agoga.tvfinder.ui.UiDeps
+import androidx.compose.runtime.CompositionLocalProvider
 import rs.agoga.tvfinder.ui.theme.TvFinderTheme
 
 /**
@@ -35,18 +37,24 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val restored = savedInstanceState != null
         splashActive = !restored
-        val appViewModel = ViewModelProvider(this, viewModelFactory { initializer { AppViewModel(uiDeps()) } })[AppViewModel::class.java]
+        val appViewModel = ViewModelProvider(this, viewModelFactory { initializer { AppViewModel() } })[AppViewModel::class.java]
+        val deps = UiDeps.from((application as TvFinderApp).container)
         setContent {
             TvFinderTheme {
                 SplashHost(restored = restored, onSplashActive = { splashActive = it }) {
-                    AppRoot(viewModel = appViewModel, splashActive = splashActive)
+                    CompositionLocalProvider(LocalUiDeps provides deps) {
+                        AppRoot(viewModel = appViewModel, splashActive = splashActive)
+                    }
                 }
             }
         }
     }
 
-    /** Prototip: lažni portovi dok se ne spoji proto-data; posle spajanja ovde dolazi AppContainer. */
-    private fun uiDeps(): UiDeps = UiDeps.fake()
+    /** AD-8: instalirane usluge se proveravaju pri svakom povratku u aplikaciju. */
+    override fun onResume() {
+        super.onResume()
+        (application as TvFinderApp).container.installedApps.refresh()
+    }
 
     // Odluka je u SplashTiming.dispatchKey (pod JVM testom): super se zove samo za taster koji se ne guta.
     // Back nije u skupu koji se guta, pa ga splash nikad ne zadržava.

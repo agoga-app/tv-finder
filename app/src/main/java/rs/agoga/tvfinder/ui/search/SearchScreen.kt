@@ -34,7 +34,7 @@ import rs.agoga.tvfinder.ui.components.yearAndType
 import rs.agoga.tvfinder.ui.focus.FocusGrid
 import rs.agoga.tvfinder.ui.focus.FocusHost
 import rs.agoga.tvfinder.ui.focus.FocusTarget
-import rs.agoga.tvfinder.ui.pending.TitleCard
+import rs.agoga.tvfinder.domain.model.TitleCard
 import rs.agoga.tvfinder.ui.theme.AppColors
 import rs.agoga.tvfinder.ui.theme.AppDimens
 import rs.agoga.tvfinder.ui.theme.AppType

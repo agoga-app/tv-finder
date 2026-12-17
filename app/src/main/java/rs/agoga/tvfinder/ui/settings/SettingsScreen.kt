@@ -21,7 +21,7 @@ import rs.agoga.tvfinder.ui.components.SecondaryButton
 import rs.agoga.tvfinder.ui.focus.Direction
 import rs.agoga.tvfinder.ui.focus.FocusGrid
 import rs.agoga.tvfinder.ui.focus.FocusHost
-import rs.agoga.tvfinder.ui.pending.ClaudeModel
+import rs.agoga.tvfinder.domain.model.ClaudeModels
 import rs.agoga.tvfinder.ui.theme.AppColors
 import rs.agoga.tvfinder.ui.theme.AppDimens
 import rs.agoga.tvfinder.ui.theme.AppType
@@ -55,7 +55,7 @@ fun SettingsScreen(
     val usedText = when {
         state.limitReached -> stringResource(
             R.string.settings_limit_reached,
-            viewModel.resetDate().format(DateTimeFormatter.ofPattern("MMMM d", Locale.US)),
+            (state.resetsOn ?: java.time.LocalDate.now().withDayOfMonth(1).plusMonths(1)).format(DateTimeFormatter.ofPattern("MMMM d", Locale.US)),
         )
         state.limitUsd == null -> stringResource(R.string.settings_used_off, spent)
         else -> stringResource(R.string.settings_used_value, spent, limitText)
@@ -95,8 +95,8 @@ fun SettingsScreen(
             }
             SettingRow(stringResource(R.string.settings_model)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(AppDimens.s4)) {
-                    ModelButton(ClaudeModel.HAIKU, R.string.settings_model_haiku, SettingsFocus.HAIKU, state.model, requesterFor, focus, viewModel)
-                    ModelButton(ClaudeModel.OPUS, R.string.settings_model_opus, SettingsFocus.OPUS, state.model, requesterFor, focus, viewModel)
+                    ModelButton(ClaudeModels.HAIKU, R.string.settings_model_haiku, SettingsFocus.HAIKU, state.model, requesterFor, focus, viewModel)
+                    ModelButton(ClaudeModels.OPUS, R.string.settings_model_opus, SettingsFocus.OPUS, state.model, requesterFor, focus, viewModel)
                 }
             }
             SecondaryButton(
@@ -121,10 +121,10 @@ private fun SettingRow(label: String, content: @Composable () -> Unit) {
 
 @Composable
 private fun ModelButton(
-    model: ClaudeModel,
+    model: String,
     labelRes: Int,
     key: String,
-    selected: ClaudeModel,
+    selected: String,
     requesterFor: (String) -> androidx.compose.ui.focus.FocusRequester,
     focus: (String) -> Unit,
     viewModel: SettingsViewModel,

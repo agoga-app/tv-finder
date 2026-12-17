@@ -4,11 +4,11 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import rs.agoga.tvfinder.ui.ScreenViewModel
-import rs.agoga.tvfinder.ui.pending.InstalledAppsPort
-import rs.agoga.tvfinder.ui.pending.LaunchOutcome
-import rs.agoga.tvfinder.ui.pending.LaunchPlan
-import rs.agoga.tvfinder.ui.pending.LauncherPort
-import rs.agoga.tvfinder.ui.pending.ServiceId
+import rs.agoga.tvfinder.domain.port.InstalledAppsPort
+import rs.agoga.tvfinder.domain.model.LaunchOutcome
+import rs.agoga.tvfinder.domain.model.LaunchPlan
+import rs.agoga.tvfinder.domain.port.LauncherPort
+import rs.agoga.tvfinder.domain.model.ServiceId
 
 data class SearchInAppUiState(val serviceMissing: Boolean = false)
 

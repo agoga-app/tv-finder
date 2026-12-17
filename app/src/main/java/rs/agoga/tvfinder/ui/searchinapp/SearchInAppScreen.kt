@@ -23,7 +23,7 @@ import rs.agoga.tvfinder.ui.components.SecondaryButton
 import rs.agoga.tvfinder.ui.components.serviceName
 import rs.agoga.tvfinder.ui.focus.FocusGrid
 import rs.agoga.tvfinder.ui.focus.FocusHost
-import rs.agoga.tvfinder.ui.pending.ServiceId
+import rs.agoga.tvfinder.domain.model.ServiceId
 import rs.agoga.tvfinder.ui.theme.AppColors
 import rs.agoga.tvfinder.ui.theme.AppDimens
 import rs.agoga.tvfinder.ui.theme.AppType

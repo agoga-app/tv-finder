@@ -8,16 +8,18 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
+import rs.agoga.tvfinder.domain.model.ClaudeModels
+import rs.agoga.tvfinder.domain.model.SpendLimit
+import rs.agoga.tvfinder.domain.model.SpendStatus
+import rs.agoga.tvfinder.domain.port.SettingsPort
 import rs.agoga.tvfinder.ui.ScreenViewModel
-import rs.agoga.tvfinder.ui.pending.ClaudeModel
-import rs.agoga.tvfinder.ui.pending.SettingsPort
-import rs.agoga.tvfinder.ui.pending.SpendGuard
 
 data class SettingsUiState(
-    val model: ClaudeModel = ClaudeModel.HAIKU,
+    val model: String = ClaudeModels.DEFAULT,
     /** null = Off. */
     val limitUsd: Int? = SettingsViewModel.DEFAULT_LIMIT,
     val spentMicros: Long = 0,
+    val resetsOn: LocalDate? = null,
 ) {
     val limitReached: Boolean get() = limitUsd != null && spentMicros >= limitUsd * 1_000_000L
 }
@@ -25,8 +27,9 @@ data class SettingsUiState(
 /** E4 Settings: model, mesečni limit (Off, $1 – $50, korak $1), potrošnja ovog meseca. Čuva se odmah. */
 class SettingsViewModel(
     private val settings: SettingsPort,
-    spendGuard: SpendGuard,
-    private val today: () -> LocalDate = LocalDate::now,
+    spendStatus: StateFlow<SpendStatus>,
+    /** SpendGuard.refresh: knjiga se ponovo čita kad se promeni limit. */
+    private val refreshSpend: suspend () -> Unit = {},
     testScope: CoroutineScope? = null,
 ) : ScreenViewModel(testScope) {
 
@@ -35,34 +38,32 @@ class SettingsViewModel(
 
     init {
         scope.launch {
-            combine(settings.settings, spendGuard.spentThisMonthMicros) { s, spent ->
-                SettingsUiState(s.model, s.limitUsd, spent)
+            combine(settings.model, settings.limit, spendStatus) { model, limit, spend ->
+                SettingsUiState(model, toUsd(limit), spend.spentMicros, spend.resetsOn)
             }.collect { _state.value = it }
         }
     }
 
-    fun selectModel(model: ClaudeModel) {
-        scope.launch { settings.setModel(model) }
+    fun selectModel(model: String) {
+        settings.setModel(model)
     }
 
     /** Levo/desno na redu limita. */
     fun stepLimit(up: Boolean) {
         val next = nextLimit(_state.value.limitUsd, up)
-        _state.value = _state.value.copy(limitUsd = next)
-        scope.launch { settings.setLimit(next) }
+        settings.setLimit(next?.let { SpendLimit.Usd(it * 1_000_000L) } ?: SpendLimit.Off)
+        scope.launch { refreshSpend() }
     }
-
-    /** Prvi dan sledećeg meseca, kad knjiga počinje od nule (AD-4). */
-    fun resetDate(): LocalDate = today().withDayOfMonth(1).plusMonths(1)
 
     companion object {
         const val DEFAULT_LIMIT = 5
-        const val MAX_LIMIT = 50
+
+        fun toUsd(limit: SpendLimit): Int? = (limit as? SpendLimit.Usd)?.let { (it.usdMicros / 1_000_000L).toInt() }
 
         fun nextLimit(current: Int?, up: Boolean): Int? = when {
-            current == null -> if (up) 1 else null
-            up -> minOf(current + 1, MAX_LIMIT)
-            current <= 1 -> null
+            current == null -> if (up) SpendLimit.MIN_USD else null
+            up -> minOf(current + 1, SpendLimit.MAX_USD)
+            current <= SpendLimit.MIN_USD -> null
             else -> current - 1
         }
 

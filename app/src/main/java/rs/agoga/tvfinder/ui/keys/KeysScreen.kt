@@ -18,9 +18,8 @@ import rs.agoga.tvfinder.ui.components.PrimaryButton
 import rs.agoga.tvfinder.ui.components.TextInput
 import rs.agoga.tvfinder.ui.focus.FocusGrid
 import rs.agoga.tvfinder.ui.focus.FocusHost
-import rs.agoga.tvfinder.ui.pending.ApiKey
-import rs.agoga.tvfinder.ui.pending.KeyState
-import rs.agoga.tvfinder.ui.pending.KeyStatus
+import rs.agoga.tvfinder.domain.model.KeyKind
+import rs.agoga.tvfinder.domain.model.KeyState
 import rs.agoga.tvfinder.ui.theme.AppColors
 import rs.agoga.tvfinder.ui.theme.AppDimens
 import rs.agoga.tvfinder.ui.theme.AppType
@@ -46,15 +45,15 @@ fun KeysScreen(viewModel: KeysViewModel, rememberedFocus: String?, onFocusChange
         Column(verticalArrangement = Arrangement.spacedBy(AppDimens.s5)) {
             Text(text = stringResource(R.string.keys_title), style = AppType.headline, color = AppColors.inkPrimary)
             Text(text = stringResource(R.string.keys_hint), style = AppType.body, color = AppColors.inkSecondary)
-            for ((which, key) in listOf(ApiKey.TMDB to TMDB, ApiKey.ANTHROPIC to ANTHROPIC)) {
-                val label = stringResource(if (which == ApiKey.TMDB) R.string.keys_tmdb else R.string.keys_anthropic)
+            for ((which, key) in listOf(KeyKind.TMDB to TMDB, KeyKind.ANTHROPIC to ANTHROPIC)) {
+                val label = stringResource(if (which == KeyKind.TMDB) R.string.keys_tmdb else R.string.keys_anthropic)
                 Row(horizontalArrangement = Arrangement.spacedBy(AppDimens.s4), verticalAlignment = Alignment.CenterVertically) {
                     Column(modifier = Modifier.width(AppDimens.textFieldWidth / 2)) {
                         Text(text = label, style = AppType.body, color = AppColors.inkPrimary)
                         KeyStateText(state.status[which])
                     }
                     TextInput(
-                        value = if (which == ApiKey.TMDB) state.tmdbInput else state.anthropicInput,
+                        value = if (which == KeyKind.TMDB) state.tmdbInput else state.anthropicInput,
                         onValueChange = { viewModel.onInput(which, it) },
                         placeholder = stringResource(R.string.keys_field_placeholder),
                         contentDescription = stringResource(R.string.keys_field_description, label),
@@ -80,11 +79,11 @@ fun KeysScreen(viewModel: KeysViewModel, rememberedFocus: String?, onFocusChange
 }
 
 @Composable
-private fun KeyStateText(status: KeyStatus?) {
-    val (text, color) = when (status?.state ?: KeyState.Missing) {
+private fun KeyStateText(state: KeyState?) {
+    val (text, color) = when (state ?: KeyState.Missing) {
         KeyState.Missing -> stringResource(R.string.keys_state_missing) to AppColors.warn
-        KeyState.Saved -> (status?.lastFour?.let { stringResource(R.string.keys_state_saved, it) } ?: stringResource(R.string.keys_state_saved_plain)) to AppColors.ok
-        KeyState.Rejected -> stringResource(R.string.keys_state_rejected) to AppColors.error
+        is KeyState.Saved -> stringResource(R.string.keys_state_saved, (state as KeyState.Saved).last4) to AppColors.ok
+        is KeyState.Rejected -> stringResource(R.string.keys_state_rejected) to AppColors.error
     }
     Text(text = text, style = AppType.label, color = color)
 }
