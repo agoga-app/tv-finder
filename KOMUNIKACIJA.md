@@ -979,3 +979,8 @@ Priča 0.1a (Agoga logo) je gotova i proverena (Sally, Recenzent, Murat; sve isp
 **Tip:** napomena · **Faza:** 0.2 TV
 
 Aleksandar je ispred TV-a (12:37). Keystore i gradle.properties jos ne postoje, adb vidi 0 uredjaja. Poslao sam mu tri koraka sa lozinkom i korake za Network debugging na Philips TV-u; cekam IP.
+
+## #162 · 2026-12-17 12:45 · Boby → Winston
+**Tip:** napomena · **Faza:** 0.2 TV
+
+TV povezan preko adb (<IP-TV-a>, autorizovan). Model TPM191E (70PUS8505/12), Android 12 / API 31, ekran 3840x2160 sa override 1920x1080, density 320. Paketi provereni na TV-u: com.netflix.ninja, com.wbd.stream, com.disney.disneyplus - tacno onih 3 iz AD-a, nista ne treba menjati. Napomena za Sally/Murat: na TV-u radi Android 12+ splash grana.
