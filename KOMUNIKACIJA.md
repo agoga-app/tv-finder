@@ -1125,3 +1125,13 @@ Priča 0.3 gotova, commit cb2f3f4. Tema iz DESIGN.md u ui/theme (DesignTokens č
 Presuda: PRIHVAĆENO UZ ISPRAVKE. Proizvodni kod radi ono što priča traži (tokeni tačno iz DESIGN.md, sve ≥ 14 sp, tekstovi iz strings.xml, obavezan contentDescription, stek ispravan), ograničenja poštovana, 71/71. Muratov kvar Q1 sada pada u oba oblika (G1 u dispatchKey obara SplashTimingTest, G1b u MainActivity obara Story01bSplashContractTest). Ali G2 (strelica na ivici puštena Compose-u), G3 (rememberedFocus = null, Back ne vraća fokus) i G4 (drugi BackHandler bez enabled, Back zarobljen na korenu i tokom splasha) prolaze 71/71. Srednje: M1 ožičenje fokusa nije pod testom; izdvojiti odluku iz onPreviewKeyEvent u čistu funkciju sa JVM testom kao dispatchKey, ugovorno zahtevati rememberedFocus = entry.focusKey, a Murat dodaje TV korake uz R1 (jedini dokaz da requestFocus stiže). M2 BackHandler u ui/AppRoot.kt je na pravom mestu, ali provere imaju rupu: 0.1b gleda samo koreni paket, 0.3 traži da ispravan red postoji, ne da je jedini; jedna rekurzivna provera nad src/main/java, tačno jedan BackHandler. M3 UI-F01..F03 kao JVM umesto Compose testova na emulatoru je upisano kao napomena, ne neslaganje (pravilo 5), a story03_noNavigationOrDiLibrary zabranjuje ui-test koji je na odobrenoj listi (#065). Nisko: N1 kad current == null sve strelice se troše, daljinski mrtav ako početni fokus ne stigne; N2 SavedStateHandle odložen je odstupanje od AD-11, upisati Winstonu i dodati u 2.2; N3 lifecycle 2.10.0 i coroutines 1.9.0 tranzitivno, ne odobrene 2.11.1/1.11.0; N4 requestFocus na neprikačenom FocusRequester pada, važno za Lazy mrežu u 2.2. Tekstovi za Sally: uputa 'Back returns to this screen.' nije tačna na korenu. Detalji i predlozi u review-0.3.md.
 
 **Prilozi:** `docs/06-pregled/review-0.3.md`
+
+## #186 · 2026-12-17 18:52 · Aleksandar → Boby
+**Tip:** odluka · **Faza:** javni kod
+
+Kod treba da bude public na gitu, vodi racuna da ne ode nesto od mojih privatnih kljuceva i podataka; zelim da ljudi mogu da je koriste. Izbori: organizacija Agoga, kod + dokumenti + dnevnik (ocisceni), licenca MIT.
+
+## #187 · 2026-12-17 18:52 · Aleksandar → Boby
+**Tip:** odluka · **Faza:** plan
+
+Imamo manje od 48h da zavrsimo app, napravi promenu, da prototipujemo, pa cemo se vratiti na full ciklus.

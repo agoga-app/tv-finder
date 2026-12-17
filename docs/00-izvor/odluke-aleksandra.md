@@ -16,6 +16,8 @@
 | 2026-12-17 | Splash na TV-u (#165) | „Pravi splash ekran“: sistemski splash se na Philipsu (Android 12) ne vidi, pa aplikacija sama prikazuje Agoga znak oko pola sekunde pri pokretanju. Menja pravilo iz BRAND.md „ne zadržava se veštački“. |
 | 2026-12-17 | Animirani splash (#171) | „Splash treba da bude fensi animiran“: motion grafikom se ispisuje AGOGA i crta stilizovana spartanska kaciga. Radi se **na kraju**, posle glavnih funkcija; do tada ostaje splash iz 0.1b. |
 | 2026-12-17 | Redosled priča (#173) | „Ne, redom po planu“: ostaje redosled iz epics.md (0 → 1 → 2 → 4, epik 3 posle T6); pretraga se ne izvlači napred. |
+| 2026-12-17 | Javni kod (#186) | Kod je javan na GitHubu, u organizaciji Agoga (agoga-app); javno idu kod, dokumenti i dnevnik agenata, očišćeni od ličnih podataka; beleške za članak i Grok razgovor ostaju privatni; licenca MIT, Agoga logo izuzet. Cilj: da i drugi ljudi mogu da koriste aplikaciju (svako unosi svoje ključeve). |
+| 2026-12-17 | Prototip za 48 h (#187) | „Imamo manje od 48h da završimo app, napravi promenu, da prototipujemo, pa ćemo se vratiti na full ciklus.“ Do kraja roka: vertikalni rezovi do radne aplikacije, bez pune revizije i ubacivanja grešaka po priči; bezbednosna pravila ostaju. Posle roka povratak na pun ciklus i otplata duga. |
 
 ## Okruženje (proverio Boby 2026-12-17)
 - Laptop: Android SDK u `C:/dev/android-sdk` (platforme 34, 36, 37; build-tools 36 i 37; emulator; system image android-35), JDK 17, adb. Android Studio nije potreban za build iz komandne linije.
