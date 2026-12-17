@@ -19,6 +19,7 @@ data class ResultDto(
     @SerialName("first_air_date") val firstAirDate: String? = null,
     val overview: String? = null,
     @SerialName("poster_path") val posterPath: String? = null,
+    @SerialName("backdrop_path") val backdropPath: String? = null,
     val popularity: Double? = null,
     @SerialName("vote_count") val voteCount: Int? = null,
 )
@@ -38,6 +39,7 @@ data class DetailsDto(
     @SerialName("first_air_date") val firstAirDate: String? = null,
     val overview: String? = null,
     @SerialName("poster_path") val posterPath: String? = null,
+    @SerialName("backdrop_path") val backdropPath: String? = null,
     @SerialName("number_of_seasons") val numberOfSeasons: Int? = null,
     @SerialName("watch/providers") val watchProviders: WatchProvidersDto? = null,
     @SerialName("external_ids") val externalIds: ExternalIdsDto? = null,

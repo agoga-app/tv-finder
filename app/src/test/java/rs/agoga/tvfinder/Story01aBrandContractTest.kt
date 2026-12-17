@@ -115,9 +115,9 @@ class Story01aBrandContractTest {
 
     @Test
     fun story01a_noWhiteFlashAfterSplash() {
-        // Murat #149 N1: posle crnog splasha prvi ekran je tamna pozadina iz DESIGN.md ({colors.bg} #0E1116), ne bela.
+        // Murat #149 N1: posle crnog splasha prvi ekran je tamna pozadina iz DESIGN.md ({colors.bg}, v2 #0C0E11), ne bela.
         val colors = File("src/main/res/values/colors.xml").readText()
-        assertTrue(colors.contains("""<color name="app_background">#FF0E1116</color>"""))
+        assertTrue(colors.contains("""<color name="app_background">#FF0C0E11</color>"""))
         for (path in listOf("src/main/res/values/themes.xml", "src/main/res/values-v31/themes.xml")) {
             val themes = File(path).readText()
             val main = Regex("""<style name="Theme\.TvFinder"[^>]*>(.*?)</style>""", RegexOption.DOT_MATCHES_ALL).find(themes)
@@ -134,7 +134,7 @@ class Story01aBrandContractTest {
         assertTrue(Regex("""surface\s*=\s*AppColors\.bg""").containsMatchIn(theme))
         assertTrue(theme.contains("val bg = Color(DesignTokens.Colors.BG)"))
         val tokens = File("src/main/java/rs/agoga/tvfinder/ui/theme/DesignTokens.kt").readText()
-        assertTrue(tokens.contains("const val BG = 0xFF0E1116"))
+        assertTrue(tokens.contains("const val BG = 0xFF0C0E11"))
         assertFalse("bez nove zavisnosti", File("../gradle/libs.versions.toml").readText().contains("material3\""))
     }
 

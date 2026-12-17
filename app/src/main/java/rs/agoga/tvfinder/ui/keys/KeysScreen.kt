@@ -1,9 +1,12 @@
 package rs.agoga.tvfinder.ui.keys
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
@@ -15,6 +18,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.tv.material3.Text
 import rs.agoga.tvfinder.R
 import rs.agoga.tvfinder.ui.components.PrimaryButton
+import rs.agoga.tvfinder.ui.components.StatusDot
 import rs.agoga.tvfinder.ui.components.TextInput
 import rs.agoga.tvfinder.ui.focus.FocusGrid
 import rs.agoga.tvfinder.ui.focus.FocusHost
@@ -45,29 +49,41 @@ fun KeysScreen(viewModel: KeysViewModel, rememberedFocus: String?, onFocusChange
         Column(verticalArrangement = Arrangement.spacedBy(AppDimens.s5)) {
             Text(text = stringResource(R.string.keys_title), style = AppType.headline, color = AppColors.inkPrimary)
             Text(text = stringResource(R.string.keys_hint), style = AppType.body, color = AppColors.inkSecondary)
-            for ((which, key) in listOf(KeyKind.TMDB to TMDB, KeyKind.ANTHROPIC to ANTHROPIC)) {
-                val label = stringResource(if (which == KeyKind.TMDB) R.string.keys_tmdb else R.string.keys_anthropic)
-                Row(horizontalArrangement = Arrangement.spacedBy(AppDimens.s4), verticalAlignment = Alignment.CenterVertically) {
-                    Column(modifier = Modifier.width(AppDimens.textFieldWidth / 2)) {
-                        Text(text = label, style = AppType.body, color = AppColors.inkPrimary)
-                        KeyStateText(state.status[which])
-                        if (which in state.incomplete) {
-                            Text(text = stringResource(R.string.keys_incomplete), style = AppType.label, color = AppColors.error)
+            // v2 (#239, tačka 11): ključevi na kartici `surface` (zaobljenje 16 dp), stanje kao tačka + reč.
+            Column(
+                verticalArrangement = Arrangement.spacedBy(AppDimens.s4),
+                modifier = Modifier
+                    .background(AppColors.surface, RoundedCornerShape(AppDimens.roundedLg))
+                    .padding(horizontal = AppDimens.s5, vertical = AppDimens.s4),
+            ) {
+                for ((which, key) in listOf(KeyKind.TMDB to TMDB, KeyKind.ANTHROPIC to ANTHROPIC)) {
+                    val label = stringResource(if (which == KeyKind.TMDB) R.string.keys_tmdb else R.string.keys_anthropic)
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(AppDimens.s4),
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.heightIn(min = AppDimens.settingsRowHeight),
+                    ) {
+                        Column(modifier = Modifier.width(AppDimens.textFieldWidth / 2)) {
+                            Text(text = label, style = AppType.body, color = AppColors.inkSecondary)
+                            KeyStateText(state.status[which])
+                            if (which in state.incomplete) {
+                                Text(text = stringResource(R.string.keys_incomplete), style = AppType.label, color = AppColors.error)
+                            }
                         }
+                        TextInput(
+                            value = if (which == KeyKind.TMDB) state.tmdbInput else state.anthropicInput,
+                            onValueChange = { viewModel.onInput(which, it) },
+                            placeholder = stringResource(R.string.keys_field_placeholder),
+                            contentDescription = stringResource(R.string.keys_field_description, label),
+                            focusRequester = requesterFor(key),
+                            onFocused = { focus(key) },
+                            onSubmit = viewModel::save,
+                            secret = true,
+                            maxLength = KeysViewModel.MAX_KEY,
+                            style = AppType.body,
+                            modifier = Modifier.width(AppDimens.textFieldWidth),
+                        )
                     }
-                    TextInput(
-                        value = if (which == KeyKind.TMDB) state.tmdbInput else state.anthropicInput,
-                        onValueChange = { viewModel.onInput(which, it) },
-                        placeholder = stringResource(R.string.keys_field_placeholder),
-                        contentDescription = stringResource(R.string.keys_field_description, label),
-                        focusRequester = requesterFor(key),
-                        onFocused = { focus(key) },
-                        onSubmit = viewModel::save,
-                        secret = true,
-                        maxLength = KeysViewModel.MAX_KEY,
-                        style = AppType.body,
-                        modifier = Modifier.width(AppDimens.textFieldWidth),
-                    )
                 }
             }
             PrimaryButton(
@@ -84,9 +100,12 @@ fun KeysScreen(viewModel: KeysViewModel, rememberedFocus: String?, onFocusChange
 @Composable
 private fun KeyStateText(state: KeyState?) {
     val (text, color) = when (state ?: KeyState.Missing) {
-        KeyState.Missing -> stringResource(R.string.keys_state_missing) to AppColors.warn
+        KeyState.Missing -> stringResource(R.string.keys_state_missing) to AppColors.error
         is KeyState.Saved -> stringResource(R.string.keys_state_saved, (state as KeyState.Saved).last4) to AppColors.ok
         is KeyState.Rejected -> stringResource(R.string.keys_state_rejected) to AppColors.error
     }
-    Text(text = text, style = AppType.label, color = color)
+    Row(horizontalArrangement = Arrangement.spacedBy(AppDimens.s2), verticalAlignment = Alignment.CenterVertically) {
+        StatusDot(color = color)
+        Text(text = text, style = AppType.label, color = AppColors.inkPrimary)
+    }
 }

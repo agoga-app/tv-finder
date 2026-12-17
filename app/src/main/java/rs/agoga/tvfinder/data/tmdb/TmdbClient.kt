@@ -145,6 +145,7 @@ class TmdbClient(
                 year = year(dto.releaseDate ?: dto.firstAirDate),
                 overview = dto.overview.orEmpty(),
                 posterPath = dto.posterPath?.takeIf { it.isNotBlank() },
+                backdropPath = dto.backdropPath?.takeIf { it.isNotBlank() },
                 popularity = dto.popularity ?: 0.0,
                 voteCount = dto.voteCount ?: 0,
             )
@@ -164,6 +165,7 @@ class TmdbClient(
                     year = year(dto.releaseDate ?: dto.firstAirDate),
                     overview = dto.overview.orEmpty(),
                     posterPath = dto.posterPath?.takeIf { it.isNotBlank() },
+                    backdropPath = dto.backdropPath?.takeIf { it.isNotBlank() },
                 ),
                 serbianTitle = sr,
                 numberOfSeasons = if (ref.mediaType == MediaType.TV) dto.numberOfSeasons else null,

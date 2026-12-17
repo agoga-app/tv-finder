@@ -1,14 +1,28 @@
 package rs.agoga.tvfinder.ui.settings
 
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -19,7 +33,6 @@ import rs.agoga.tvfinder.R
 import rs.agoga.tvfinder.domain.model.DetectedRegion
 import rs.agoga.tvfinder.domain.model.RegionSource
 import rs.agoga.tvfinder.ui.search.countryName
-import rs.agoga.tvfinder.ui.components.PrimaryButton
 import rs.agoga.tvfinder.ui.components.SecondaryButton
 import rs.agoga.tvfinder.ui.focus.Direction
 import rs.agoga.tvfinder.ui.focus.FocusGrid
@@ -83,56 +96,110 @@ fun SettingsScreen(
             focused(key)
             onFocusChanged(key)
         }
-        Column(verticalArrangement = Arrangement.spacedBy(AppDimens.s5)) {
+        // v2 (#239, tačka 11): grupe na karticama `surface`, red 64 dp, naziv levo, vrednost desno; logo u podnožju.
+        Column(
+            verticalArrangement = Arrangement.spacedBy(AppDimens.s4),
+            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+        ) {
             Text(text = stringResource(R.string.settings_title), style = AppType.headline, color = AppColors.inkPrimary)
-            SettingRow(stringResource(R.string.settings_limit)) {
-                val value = stringResource(R.string.settings_limit_value, limitText)
-                SecondaryButton(
-                    text = value,
-                    contentDescription = stringResource(R.string.settings_limit_description, limitText),
-                    focusRequester = requesterFor(SettingsFocus.LIMIT),
-                    onFocused = { focus(SettingsFocus.LIMIT) },
-                    onClick = {},
-                )
-            }
-            SettingRow(stringResource(R.string.settings_used)) {
-                Text(text = usedText, style = AppType.body, color = if (state.limitReached) AppColors.warn else AppColors.inkPrimary)
-            }
-            region?.let { r ->
-                SettingRow(stringResource(R.string.settings_region)) {
-                    val name = countryName(r)
-                    val res = when (r.source) {
-                        RegionSource.TIME_ZONE -> R.string.settings_region_value_zone
-                        RegionSource.LOCALE -> R.string.settings_region_value_locale
-                        RegionSource.DEFAULT -> R.string.settings_region_value_default
+            SettingsCard(stringResource(R.string.settings_group_suggestions)) {
+                SettingRow(stringResource(R.string.settings_limit)) {
+                    val value = stringResource(R.string.settings_limit_value, limitText)
+                    SecondaryButton(
+                        text = value,
+                        contentDescription = stringResource(R.string.settings_limit_description, limitText),
+                        focusRequester = requesterFor(SettingsFocus.LIMIT),
+                        onFocused = { focus(SettingsFocus.LIMIT) },
+                        onClick = {},
+                    )
+                }
+                SettingRow(stringResource(R.string.settings_used)) {
+                    Text(text = usedText, style = AppType.body, color = if (state.limitReached) AppColors.warn else AppColors.inkPrimary)
+                }
+                SettingRow(stringResource(R.string.settings_model)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(AppDimens.s3)) {
+                        ModelButton(ClaudeModels.HAIKU, R.string.settings_model_haiku, SettingsFocus.HAIKU, state.model, requesterFor, focus, viewModel)
+                        ModelButton(ClaudeModels.OPUS, R.string.settings_model_opus, SettingsFocus.OPUS, state.model, requesterFor, focus, viewModel)
                     }
-                    Text(text = stringResource(res, name), style = AppType.body, color = AppColors.inkPrimary)
                 }
             }
-            SettingRow(stringResource(R.string.settings_model)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(AppDimens.s4)) {
-                    ModelButton(ClaudeModels.HAIKU, R.string.settings_model_haiku, SettingsFocus.HAIKU, state.model, requesterFor, focus, viewModel)
-                    ModelButton(ClaudeModels.OPUS, R.string.settings_model_opus, SettingsFocus.OPUS, state.model, requesterFor, focus, viewModel)
+            SettingsCard(stringResource(R.string.settings_group_tv)) {
+                region?.let { r ->
+                    SettingRow(stringResource(R.string.settings_region)) {
+                        val name = countryName(r)
+                        val res = when (r.source) {
+                            RegionSource.TIME_ZONE -> R.string.settings_region_value_zone
+                            RegionSource.LOCALE -> R.string.settings_region_value_locale
+                            RegionSource.DEFAULT -> R.string.settings_region_value_default
+                        }
+                        Text(text = stringResource(res, name), style = AppType.body, color = AppColors.inkPrimary)
+                    }
+                }
+                SettingRow(stringResource(R.string.settings_keys)) {
+                    SecondaryButton(
+                        text = stringResource(R.string.settings_keys_value),
+                        contentDescription = stringResource(R.string.settings_keys_description),
+                        focusRequester = requesterFor(SettingsFocus.KEYS),
+                        onFocused = { focus(SettingsFocus.KEYS) },
+                        onClick = { onOpenKeys(SettingsFocus.KEYS) },
+                    )
                 }
             }
-            SecondaryButton(
-                text = stringResource(R.string.settings_keys),
-                contentDescription = stringResource(R.string.settings_keys_description),
-                focusRequester = requesterFor(SettingsFocus.KEYS),
-                onFocused = { focus(SettingsFocus.KEYS) },
-                onClick = { onOpenKeys(SettingsFocus.KEYS) },
-            )
-            Text(text = stringResource(R.string.tmdb_attribution), style = AppType.caption, color = AppColors.inkMuted)
+            Footer()
         }
     }
 }
 
+/** Kartica grupe (v2): `surface`, zaobljenje 16 dp, naslov grupe u `label`. */
+@Composable
+private fun SettingsCard(title: String, rows: @Composable () -> Unit) {
+    Column(
+        modifier = Modifier
+            .width(AppDimens.settingsCardWidth)
+            .background(AppColors.surface, RoundedCornerShape(AppDimens.roundedLg))
+            .padding(horizontal = AppDimens.s5, vertical = AppDimens.s3),
+    ) {
+        Text(text = title, style = AppType.label, color = AppColors.inkMuted, modifier = Modifier.padding(vertical = AppDimens.s1))
+        rows()
+    }
+}
+
+/** Red 64 dp (v2): naziv levo u `ink-secondary`, vrednost desno u `ink-primary`. */
 @Composable
 private fun SettingRow(label: String, content: @Composable () -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(text = label, style = AppType.body, color = AppColors.inkSecondary, modifier = Modifier.width(AppDimens.textFieldWidth / 2))
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth().heightIn(min = AppDimens.settingsRowHeight),
+    ) {
+        Text(text = label, style = AppType.body, color = AppColors.inkSecondary, modifier = Modifier.weight(1f))
         content()
     }
+}
+
+/** Podnožje (BRAND.md 3): beli Agoga wordmark 20 dp na crnoj pločici, TMDB napomena i verzija. Nije fokusabilno. */
+@Composable
+private fun Footer() {
+    val context = LocalContext.current
+    val version = remember(context) {
+        runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull().orEmpty()
+    }
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(AppDimens.s4),
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.padding(top = AppDimens.s2),
+    ) {
+        Box(modifier = Modifier.background(AppColors.logoTile, RoundedCornerShape(AppDimens.roundedSm)).padding(AppDimens.s2)) {
+            Image(
+                painter = painterResource(R.drawable.logo_agoga),
+                contentDescription = stringResource(R.string.settings_logo_description),
+                contentScale = ContentScale.FillHeight,
+                modifier = Modifier.height(AppDimens.settingsLogoHeight),
+            )
+        }
+        Text(text = stringResource(R.string.settings_version, version), style = AppType.caption, color = AppColors.inkMuted)
+        Spacer(Modifier.width(AppDimens.s2))
+    }
+    Text(text = stringResource(R.string.tmdb_attribution), style = AppType.caption, color = AppColors.inkMuted)
 }
 
 @Composable
@@ -147,21 +214,12 @@ private fun ModelButton(
 ) {
     val label = stringResource(labelRes)
     val shown = if (model == selected) stringResource(R.string.settings_model_selected, label) else label
-    if (model == selected) {
-        PrimaryButton(
-            text = shown,
-            contentDescription = shown,
-            focusRequester = requesterFor(key),
-            onFocused = { focus(key) },
-            onClick = { viewModel.selectModel(model) },
-        )
-    } else {
-        SecondaryButton(
-            text = shown,
-            contentDescription = shown,
-            focusRequester = requesterFor(key),
-            onFocused = { focus(key) },
-            onClick = { viewModel.selectModel(model) },
-        )
-    }
+    // v2: oba izbora su ista staklena dugmad (ista veličina slova); izabran model nosi reč „selected“.
+    SecondaryButton(
+        text = shown,
+        contentDescription = shown,
+        focusRequester = requesterFor(key),
+        onFocused = { focus(key) },
+        onClick = { viewModel.selectModel(model) },
+    )
 }

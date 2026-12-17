@@ -14,6 +14,7 @@ import rs.agoga.tvfinder.domain.model.Provider
 import rs.agoga.tvfinder.domain.model.QueryState
 import rs.agoga.tvfinder.domain.model.RegionSource
 import rs.agoga.tvfinder.domain.model.ServiceId
+import rs.agoga.tvfinder.domain.model.Suggestion
 import rs.agoga.tvfinder.domain.model.TitleCard
 import rs.agoga.tvfinder.domain.model.TitleRef
 import rs.agoga.tvfinder.domain.usecase.CardWhereFormatter
@@ -118,12 +119,19 @@ class ResultsFeedbackTest {
     }
 
     @Test fun focus_upFromFirstResultRowGoesToQuery_backReturnsToQueryOnce() {
+        // Premium v2 (DESIGN.md #240): naslovi su jedan vodoravni red, pa i 8. kartica ide gore u polje upita.
         val titles = (1..8).map { card(it, "T$it") }
         val state = SearchUiState(phase = SearchPhase.Results("t", titles, emptyList(), false, null))
         val firstRowLast = cardKey(SearchFocus.TITLE, titles[5])
         assertEquals(SearchFocus.QUERY, searchRedirect(state, firstRowLast, Direction.UP))
-        assertNull("drugi red ide normalno u prvi", searchRedirect(state, cardKey(SearchFocus.TITLE, titles[6]), Direction.UP))
+        assertEquals(SearchFocus.QUERY, searchRedirect(state, cardKey(SearchFocus.TITLE, titles[7]), Direction.UP))
         assertNull(searchRedirect(state, firstRowLast, Direction.DOWN))
+        // Sa predlozima: red naslova ide normalno gore u red predloga, a tek red predloga u polje upita.
+        val withSuggestions = SearchUiState(
+            phase = SearchPhase.Results("t", titles, listOf(Suggestion(card(9, "S9"), "why")), false, null),
+        )
+        assertNull("red naslova ide normalno u red predloga", searchRedirect(withSuggestions, cardKey(SearchFocus.TITLE, titles[6]), Direction.UP))
+        assertEquals(SearchFocus.QUERY, searchRedirect(withSuggestions, cardKey(SearchFocus.SUGGESTION, card(9, "S9")), Direction.UP))
         assertTrue(searchConsumesBack(state, firstRowLast))
         assertFalse("drugi Back izlazi", searchConsumesBack(state, SearchFocus.QUERY))
         assertFalse(searchConsumesBack(SearchUiState(), SearchFocus.SETTINGS))

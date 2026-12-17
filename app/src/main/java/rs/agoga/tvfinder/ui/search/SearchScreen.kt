@@ -1,55 +1,81 @@
 package rs.agoga.tvfinder.ui.search
 
+import androidx.compose.animation.Crossfade
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.BringIntoViewSpec
+import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.mutableLongStateOf
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.tv.material3.Text
+import java.util.Locale
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import rs.agoga.tvfinder.R
+import rs.agoga.tvfinder.domain.model.DetectedRegion
+import rs.agoga.tvfinder.domain.model.MediaType
+import rs.agoga.tvfinder.domain.model.ServiceId
+import rs.agoga.tvfinder.domain.model.TitleCard
+import rs.agoga.tvfinder.domain.model.TmdbImages
+import rs.agoga.tvfinder.domain.usecase.CardWhere
+import rs.agoga.tvfinder.domain.usecase.CardWhereFormatter
+import rs.agoga.tvfinder.domain.usecase.CardWhereLine
+import rs.agoga.tvfinder.ui.components.BackdropImage
+import rs.agoga.tvfinder.ui.components.Chip
+import rs.agoga.tvfinder.ui.components.IconKind
 import rs.agoga.tvfinder.ui.components.NoticeBanner
 import rs.agoga.tvfinder.ui.components.PosterCard
 import rs.agoga.tvfinder.ui.components.PrimaryButton
 import rs.agoga.tvfinder.ui.components.SecondaryButton
+import rs.agoga.tvfinder.ui.components.ServiceBadges
 import rs.agoga.tvfinder.ui.components.TextInput
 import rs.agoga.tvfinder.ui.components.cardDescription
 import rs.agoga.tvfinder.ui.components.cardKey
 import rs.agoga.tvfinder.ui.components.posterPainter
-import rs.agoga.tvfinder.ui.components.yearAndType
+import rs.agoga.tvfinder.ui.focus.Direction
 import rs.agoga.tvfinder.ui.focus.FocusGrid
 import rs.agoga.tvfinder.ui.focus.FocusHost
 import rs.agoga.tvfinder.ui.focus.FocusTarget
-import kotlinx.coroutines.launch
-import rs.agoga.tvfinder.domain.model.DetectedRegion
-import rs.agoga.tvfinder.domain.model.ServiceId
-import rs.agoga.tvfinder.domain.model.TitleCard
-import rs.agoga.tvfinder.domain.usecase.CardWhereFormatter
-import rs.agoga.tvfinder.domain.usecase.CardWhereLine
-import rs.agoga.tvfinder.ui.focus.Direction
-import java.util.Locale
 import rs.agoga.tvfinder.ui.theme.AppColors
 import rs.agoga.tvfinder.ui.theme.AppDimens
+import rs.agoga.tvfinder.ui.theme.AppMotion
 import rs.agoga.tvfinder.ui.theme.AppType
+import rs.agoga.tvfinder.ui.theme.DesignTokens
 
 /** Ključevi fokusa na E1 koji nisu kartice. */
 object SearchFocus {
@@ -63,10 +89,12 @@ object SearchFocus {
     const val SHOW_ALL = "show_all"
     const val SUGGESTION = "s"
     const val TITLE = "t"
-    const val COLUMNS = 6
 }
 
-/** Redovi fokusa E1 iz stanja (čist Kotlin, pod JVM testom). */
+/**
+ * Redovi fokusa E1 iz stanja (čist Kotlin, pod JVM testom). v2 (DESIGN.md #240): predlozi i naslovi su svaki
+ * jedan vodoravni red koji klizi; gore/dole ide između redova.
+ */
 fun searchRows(state: SearchUiState): List<List<String>> {
     val rows = mutableListOf<List<String>>()
     if (state.keysMissing) rows += listOf(SearchFocus.OPEN_KEYS)
@@ -74,7 +102,7 @@ fun searchRows(state: SearchUiState): List<List<String>> {
     when (val phase = state.phase) {
         is SearchPhase.Results -> {
             if (phase.suggestions.isNotEmpty()) rows += phase.suggestions.map { cardKey(SearchFocus.SUGGESTION, it.card) }
-            phase.titles.map { cardKey(SearchFocus.TITLE, it) }.chunked(SearchFocus.COLUMNS).forEach { rows += it }
+            if (phase.titles.isNotEmpty()) rows += phase.titles.map { cardKey(SearchFocus.TITLE, it) }
             if (phase.hiddenCount > 0 && !state.showAll) rows += listOf(SearchFocus.SHOW_ALL)
         }
         is SearchPhase.NothingStreaming -> rows += listOf(SearchFocus.SHOW_ALL)
@@ -93,7 +121,7 @@ fun searchRows(state: SearchUiState): List<List<String>> {
 /** Redosled fokusa E1 iz stanja (čist Kotlin, pod JVM testom). */
 fun searchGrid(state: SearchUiState): FocusGrid<String> = FocusGrid(searchRows(state))
 
-/** Zaglavlje (keys + traka upita) je fiksno; sve ispod je oblast rezultata koja se skroluje (#200). */
+/** Zaglavlje (keys + traka upita) je fiksno; sve ispod je oblast rezultata (#200). */
 fun isHeaderKey(key: String?): Boolean =
     key == SearchFocus.OPEN_KEYS || key == SearchFocus.QUERY || key == SearchFocus.PHONE || key == SearchFocus.SEARCH ||
         key == SearchFocus.SETTINGS
@@ -120,6 +148,16 @@ fun firstResultKey(state: SearchUiState): String? = (state.phase as? SearchPhase
     r.suggestions.firstOrNull()?.let { cardKey(SearchFocus.SUGGESTION, it.card) } ?: r.titles.firstOrNull()?.let { cardKey(SearchFocus.TITLE, it) }
 }
 
+/** Naslov u panelu iznad reda (v2): kartica i, za predlog, razlog. */
+data class PanelEntry(val card: TitleCard, val reason: String?)
+
+/** Kartica za ključ fokusa ([key] iz [cardKey]); null za zaglavlje i dugmad. Čist Kotlin, pod JVM testom. */
+fun panelEntry(phase: SearchPhase.Results, key: String?): PanelEntry? {
+    key ?: return null
+    phase.suggestions.firstOrNull { cardKey(SearchFocus.SUGGESTION, it.card) == key }?.let { return PanelEntry(it.card, it.reason) }
+    return phase.titles.firstOrNull { cardKey(SearchFocus.TITLE, it) == key }?.let { PanelEntry(it, null) }
+}
+
 @Composable
 fun SearchScreen(
     viewModel: SearchViewModel,
@@ -131,9 +169,13 @@ fun SearchScreen(
     /** Back ide samo kroz AppRoot (jedini rukovalac Back-a): E1 prijavljuje radnju kad želi da potroši Back, null kad ne. */
     onRootBack: ((() -> Unit)?) -> Unit = {},
 ) {
-    val state by viewModel.state.collectAsState()
+    val stateHolder = viewModel.state.collectAsState()
+    val state by stateHolder
     val grid = searchGrid(state)
-    var focusedKey by remember { mutableStateOf(rememberedFocus) }
+    // Fokus je podignut u stanja koja čitaju samo panel, pozadina i Back (v2, performanse): pomeranje fokusa
+    // ne rekomponuje redove kartica, samo dve kartice koje menjaju izgled (u fazi crtanja).
+    val focusedKey = remember { mutableStateOf(rememberedFocus) }
+    val panelKey = remember { mutableStateOf(rememberedFocus?.takeUnless(::isHeaderKey)) }
     val country = countryName(viewModel.region)
     val scroll = rememberScrollState()
     val scope = rememberCoroutineScope()
@@ -144,13 +186,16 @@ fun SearchScreen(
     val firstKey = if (state.focusFirstResult) firstResultKey(state) else null
     LaunchedEffect(firstKey, state.resultsSeq) {
         if (firstKey != null) {
+            panelKey.value = firstKey
             target = FocusTarget(firstKey, ++targetSeq)
             viewModel.firstResultFocused()
         }
     }
 
     // Otvoren QR ekran troši Back i zatvara se (0.8-pilot).
-    val consumesBack = state.phone != null || searchConsumesBack(state, focusedKey)
+    val consumesBack by remember {
+        derivedStateOf { stateHolder.value.phone != null || searchConsumesBack(stateHolder.value, focusedKey.value) }
+    }
     val backToQuery by rememberUpdatedState {
         if (state.phone != null) viewModel.dismissPhoneInput() else target = FocusTarget(SearchFocus.QUERY, ++targetSeq)
     }
@@ -164,70 +209,274 @@ fun SearchScreen(
         return
     }
 
-    FocusHost(
-        grid = grid,
-        remembered = rememberedFocus,
-        focusTarget = target,
-        redirect = { from, direction -> searchRedirect(state, from, direction) },
-        modifier = Modifier.fillMaxSize().padding(horizontal = AppDimens.safeX, vertical = AppDimens.safeY),
-    ) { requesterFor, focused ->
-        val focus: (String) -> Unit = { key ->
-            focused(key)
-            focusedKey = key
-            onFocusChanged(key)
-            // Povratak u zaglavlje vraća i rezultate na vrh, da se vidi naslov „Titles“.
-            if (isHeaderKey(key)) scope.launch { scroll.animateScrollTo(0) }
-        }
-        Column(verticalArrangement = Arrangement.spacedBy(AppDimens.s5), modifier = Modifier.fillMaxSize()) {
-            // Zaglavlje je fiksno (#200): nikad ne skroluje; skroluje se samo oblast rezultata ispod.
-            if (state.keysMissing) {
-                Row(horizontalArrangement = Arrangement.spacedBy(AppDimens.s4), verticalAlignment = Alignment.CenterVertically) {
-                    NoticeBanner(text = stringResource(R.string.keys_prompt))
-                    PrimaryButton(
-                        text = stringResource(R.string.open_keys),
-                        contentDescription = stringResource(R.string.open_keys),
-                        focusRequester = requesterFor(SearchFocus.OPEN_KEYS),
-                        onFocused = { focus(SearchFocus.OPEN_KEYS) },
-                        onClick = { onOpenKeys(SearchFocus.OPEN_KEYS) },
-                    )
-                }
+    val results = state.phase as? SearchPhase.Results
+    Box(modifier = Modifier.fillMaxSize()) {
+        if (results != null) SearchBackdrop(results, panelKey)
+        FocusHost(
+            grid = grid,
+            remembered = rememberedFocus,
+            focusTarget = target,
+            redirect = { from, direction -> searchRedirect(state, from, direction) },
+            modifier = Modifier.fillMaxSize().padding(top = AppDimens.safeY),
+        ) { requesterFor, focused ->
+            val focus: (String) -> Unit = { key ->
+                focused(key)
+                focusedKey.value = key
+                if (!isHeaderKey(key) && key != SearchFocus.SHOW_ALL) panelKey.value = key
+                onFocusChanged(key)
+                // Povratak u zaglavlje vraća i redove na vrh.
+                if (isHeaderKey(key)) scope.launch { scroll.animateScrollTo(0) }
             }
-            QueryBar(state, viewModel, requesterFor, focus, onOpenSettings) { target = null }
-            Column(
-                verticalArrangement = Arrangement.spacedBy(AppDimens.s5),
-                modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll),
-            ) {
-                ResultsArea(state, viewModel, country, focusedKey, requesterFor, focus, onOpenTitle, onOpenKeys)
+            Column(verticalArrangement = Arrangement.spacedBy(AppDimens.s4), modifier = Modifier.fillMaxSize()) {
+                // Zaglavlje je fiksno (#200): nikad ne skroluje.
+                if (state.keysMissing) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(AppDimens.s4),
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.padding(horizontal = AppDimens.safeX),
+                    ) {
+                        NoticeBanner(text = stringResource(R.string.keys_prompt))
+                        PrimaryButton(
+                            text = stringResource(R.string.open_keys),
+                            contentDescription = stringResource(R.string.open_keys),
+                            focusRequester = requesterFor(SearchFocus.OPEN_KEYS),
+                            onFocused = { focus(SearchFocus.OPEN_KEYS) },
+                            onClick = { onOpenKeys(SearchFocus.OPEN_KEYS) },
+                        )
+                    }
+                }
+                QueryBar(state, viewModel, requesterFor, focus, onOpenSettings) { target = null }
+                if (results != null) {
+                    TitlePanel(results, panelKey, state.installed, country)
+                    Column(modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll)) {
+                        Rails(results, state, viewModel, country, requesterFor, focus, onOpenTitle)
+                    }
+                } else {
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(AppDimens.s5),
+                        modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = AppDimens.safeX).verticalScroll(scroll),
+                    ) {
+                        Messages(state, viewModel, country, requesterFor, focus, onOpenKeys)
+                    }
+                }
             }
         }
     }
 }
 
+/**
+ * Slika fokusiranog naslova gore desno (DESIGN.md Imagery v2): 62 % visine, w780, gradijent sleva do 40 % širine,
+ * gradijent odozdo i tamni pojas 115 dp iza zaglavlja. Čita samo [panelKey], pa se samo ona rekomponuje.
+ */
 @Composable
-private fun ColumnScope.ResultsArea(
+private fun SearchBackdrop(results: SearchPhase.Results, panelKey: State<String?>) {
+    val url by remember(results) {
+        derivedStateOf {
+            val entry = panelEntry(results, panelKey.value) ?: panelEntry(results, firstResultKey(results))
+            TmdbImages.backdrop(entry?.card?.backdropPath, DesignTokens.SearchBackdrop.IMAGE_SIZE)
+        }
+    }
+    Box(modifier = Modifier.fillMaxSize()) {
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .fillMaxHeight(DesignTokens.SearchBackdrop.HEIGHT_FRACTION)
+                .aspectRatio(BACKDROP_ASPECT),
+        ) {
+            BackdropImage(url = url, modifier = Modifier.fillMaxSize())
+            Box(
+                modifier = Modifier.fillMaxSize().background(
+                    Brush.horizontalGradient(
+                        0f to AppColors.bg,
+                        DesignTokens.SearchBackdrop.LEFT_FADE_END to AppColors.bgClear,
+                    ),
+                ),
+            )
+            Box(
+                modifier = Modifier.fillMaxSize().background(
+                    Brush.verticalGradient(0.55f to AppColors.bgClear, 1f to AppColors.bg),
+                ),
+            )
+        }
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(AppDimens.searchTopBand)
+                .background(Brush.verticalGradient(listOf(AppColors.bgTopBand, AppColors.bgClear))),
+        )
+    }
+}
+
+private const val BACKDROP_ASPECT = 16f / 9f
+
+private fun firstResultKey(results: SearchPhase.Results): String? =
+    results.suggestions.firstOrNull()?.let { cardKey(SearchFocus.SUGGESTION, it.card) } ?: results.titles.firstOrNull()?.let { cardKey(SearchFocus.TITLE, it) }
+
+/**
+ * Panel fokusiranog naslova (v2, odluka 2): naziv `display`, čipovi godina/tip, značke usluga i „On Netflix and Max“,
+ * opis 2 reda (za predlog: razlog). Prati fokus tek kad stoji 150 ms, pa fade 200 ms; u zaglavlju zadržava poslednji.
+ */
+@Composable
+private fun TitlePanel(results: SearchPhase.Results, panelKey: State<String?>, installed: Set<ServiceId>, country: String) {
+    val target by remember(results) {
+        derivedStateOf { panelEntry(results, panelKey.value) ?: panelEntry(results, firstResultKey(results)) }
+    }
+    var shown by remember { mutableStateOf(target) }
+    LaunchedEffect(target) {
+        if (shown == null || shown?.card?.ref == target?.card?.ref) {
+            shown = target
+        } else {
+            delay(AppMotion.SETTLE_MS)
+            shown = target
+        }
+    }
+    Crossfade(targetState = shown, animationSpec = AppMotion.panel(), label = "panel", modifier = Modifier.padding(horizontal = AppDimens.safeX)) { entry ->
+        if (entry != null) PanelContent(entry, results.availability[entry.card.ref]?.let { CardWhereFormatter.summarize(it, installed) }, country)
+    }
+}
+
+@Composable
+private fun PanelContent(entry: PanelEntry, where: CardWhere?, country: String) {
+    val card = entry.card
+    Column(verticalArrangement = Arrangement.spacedBy(AppDimens.s2), modifier = Modifier.fillMaxWidth()) {
+        Text(text = card.title, style = AppType.display, color = AppColors.inkPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Row(horizontalArrangement = Arrangement.spacedBy(AppDimens.s3), verticalAlignment = Alignment.CenterVertically) {
+            card.year?.let { Chip(text = it.toString()) }
+            Chip(text = stringResource(if (card.ref.mediaType == MediaType.TV) R.string.type_series else R.string.type_movie))
+            if (where != null) {
+                if (where.logos.isNotEmpty()) ServiceBadges(logos = where.logos, size = AppDimens.panelBadge)
+                val line = when (val l = where.line) {
+                    is CardWhereLine.Streaming -> stringResource(R.string.panel_on, CardWhereFormatter.streamingText(l.names))
+                    CardWhereLine.RentBuy -> stringResource(R.string.where_rent_buy)
+                    CardWhereLine.NotStreaming -> stringResource(R.string.where_not_streaming, country)
+                }
+                Text(text = line, style = AppType.body, color = AppColors.inkSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+        val text = entry.reason?.let { stringResource(R.string.search_reason, it) } ?: card.overview
+        Text(
+            text = text,
+            style = AppType.body,
+            color = if (entry.reason != null) AppColors.inkPrimary else AppColors.inkSecondary,
+            minLines = DesignTokens.TitlePanel.OVERVIEW_LINES,
+            maxLines = DesignTokens.TitlePanel.OVERVIEW_LINES,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+/**
+ * Redovi kartica (v2): „Recommended by Claude“ i „Titles · N results“, svaki jedan vodoravni red od ivice do ivice
+ * ekrana; prva kartica na safe-x, fokusirana uvek unutar sigurne zone ([SafeZoneSpec]). Blok reda (naslov + red)
+ * se ceo dovodi u vidljivi deo kad dobije fokus, da sjaj i uvećanje ne budu odsečeni.
+ */
+@Composable
+private fun ColumnScope.Rails(
+    results: SearchPhase.Results,
     state: SearchUiState,
     viewModel: SearchViewModel,
     country: String,
-    focusedKey: String?,
     requesterFor: (String) -> FocusRequester,
     focus: (String) -> Unit,
     onOpenTitle: (TitleCard, String) -> Unit,
+) {
+    results.notice?.let { NoticeBanner(text = noticeText(it), modifier = Modifier.padding(horizontal = AppDimens.safeX, vertical = AppDimens.s2)) }
+    if (results.suggestions.isNotEmpty()) {
+        RailBlock(stringResource(R.string.search_suggestions_header), null) {
+            results.suggestions.forEach { s ->
+                val key = cardKey(SearchFocus.SUGGESTION, s.card)
+                ResultCard(s.card, stringResource(R.string.search_suggestion_description, cardDescription(s.card), s.reason), key, results, state.installed, country, requesterFor, focus, onOpenTitle)
+            }
+        }
+    } else if (results.claudePending) {
+        Text(
+            text = stringResource(R.string.search_finding_suggestions),
+            style = AppType.label,
+            color = AppColors.inkMuted,
+            modifier = Modifier.padding(horizontal = AppDimens.safeX, vertical = AppDimens.s2),
+        )
+    }
+    if (results.titles.isNotEmpty()) {
+        RailBlock(stringResource(R.string.search_titles_header), stringResource(R.string.search_titles_count, results.titles.size)) {
+            results.titles.forEach { c ->
+                ResultCard(c, cardDescription(c), cardKey(SearchFocus.TITLE, c), results, state.installed, country, requesterFor, focus, onOpenTitle)
+            }
+        }
+    }
+    if (results.hiddenCount > 0 && !state.showAll) {
+        Column(
+            verticalArrangement = Arrangement.spacedBy(AppDimens.s3),
+            modifier = Modifier.padding(start = AppDimens.safeX, end = AppDimens.safeX, bottom = AppDimens.safeY),
+        ) {
+            Text(text = stringResource(R.string.where_hidden_count, results.hiddenCount, country), style = AppType.body, color = AppColors.inkMuted)
+            ShowAllButton(requesterFor, focus, viewModel)
+        }
+    }
+}
+
+@Composable
+private fun RailBlock(title: String, count: String?, cards: @Composable () -> Unit) {
+    val requester = remember { BringIntoViewRequester() }
+    val scope = rememberCoroutineScope()
+    val padPx = with(LocalDensity.current) { AppDimens.safeX.toPx() }
+    val spec = remember(padPx) { SafeZoneSpec(padPx) }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .bringIntoViewRequester(requester)
+            .onFocusChanged { if (it.hasFocus) scope.launch { delay(1); requester.bringIntoView() } },
+    ) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(AppDimens.s3),
+            verticalAlignment = Alignment.Bottom,
+            modifier = Modifier.padding(horizontal = AppDimens.safeX),
+        ) {
+            Text(text = title, style = AppType.label, color = AppColors.inkPrimary)
+            count?.let { Text(text = it, style = AppType.label, color = AppColors.inkMuted) }
+        }
+        CompositionLocalProvider(LocalBringIntoViewSpec provides spec) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(AppDimens.cardGap),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(start = AppDimens.safeX, end = AppDimens.safeX, top = AppDimens.s4, bottom = AppDimens.safeY),
+            ) {
+                cards()
+            }
+        }
+    }
+}
+
+/** Fokusirana kartica u redu ostaje unutar sigurne zone (DESIGN.md Layout v2): pomak samo koliko treba. */
+private class SafeZoneSpec(private val pad: Float) : BringIntoViewSpec {
+    override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float {
+        val start = pad
+        val end = containerSize - pad
+        return when {
+            offset < start -> offset - start
+            offset + size > end -> offset + size - end
+            else -> 0f
+        }
+    }
+}
+
+@Composable
+private fun ColumnScope.Messages(
+    state: SearchUiState,
+    viewModel: SearchViewModel,
+    country: String,
+    requesterFor: (String) -> FocusRequester,
+    focus: (String) -> Unit,
     onOpenKeys: (String) -> Unit,
 ) {
     when (val phase = state.phase) {
         SearchPhase.Idle -> Text(text = stringResource(R.string.search_try), style = AppType.body, color = AppColors.inkMuted)
-        is SearchPhase.Loading -> Text(
-            text = stringResource(R.string.search_searching, phase.text),
-            style = AppType.body,
-            color = AppColors.inkSecondary,
-        )
+        is SearchPhase.Loading -> Text(text = stringResource(R.string.search_searching, phase.text), style = AppType.body, color = AppColors.inkSecondary)
         is SearchPhase.Empty -> {
             phase.notice?.let { NoticeBanner(text = noticeText(it)) }
             Text(
-                text = stringResource(
-                    if (phase.notice != null) R.string.search_no_titles_claude_down else R.string.search_no_titles,
-                    phase.text,
-                ),
+                text = stringResource(if (phase.notice != null) R.string.search_no_titles_claude_down else R.string.search_no_titles, phase.text),
                 style = AppType.body,
                 color = AppColors.inkSecondary,
             )
@@ -258,41 +507,7 @@ private fun ColumnScope.ResultsArea(
                 )
             }
         }
-        is SearchPhase.Results -> {
-            val card: @Composable (TitleCard, String, String) -> Unit = { c, description, key ->
-                ResultCard(c, description, key, phase, state.installed, country, requesterFor, focus, onOpenTitle)
-            }
-            phase.notice?.let { NoticeBanner(text = noticeText(it)) }
-            if (phase.suggestions.isNotEmpty()) {
-                Text(text = stringResource(R.string.search_suggestions_header), style = AppType.title, color = AppColors.inkPrimary)
-                Row(horizontalArrangement = Arrangement.spacedBy(AppDimens.s4)) {
-                    phase.suggestions.forEach { s ->
-                        card(
-                            s.card,
-                            stringResource(R.string.search_suggestion_description, cardDescription(s.card), s.reason),
-                            cardKey(SearchFocus.SUGGESTION, s.card),
-                        )
-                    }
-                }
-                val reason = phase.suggestions.firstOrNull { cardKey(SearchFocus.SUGGESTION, it.card) == focusedKey }?.reason
-                    ?: phase.suggestions.first().reason
-                Text(text = stringResource(R.string.search_reason, reason), style = AppType.body, color = AppColors.inkSecondary)
-            } else if (phase.claudePending) {
-                Text(text = stringResource(R.string.search_finding_suggestions), style = AppType.body, color = AppColors.inkMuted)
-            }
-            if (phase.titles.isNotEmpty()) {
-                Text(text = stringResource(R.string.search_titles_header), style = AppType.title, color = AppColors.inkPrimary)
-                phase.titles.chunked(SearchFocus.COLUMNS).forEach { row ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(AppDimens.s4)) {
-                        row.forEach { c -> card(c, cardDescription(c), cardKey(SearchFocus.TITLE, c)) }
-                    }
-                }
-            }
-            if (phase.hiddenCount > 0 && !state.showAll) {
-                Text(text = stringResource(R.string.where_hidden_count, phase.hiddenCount, country), style = AppType.body, color = AppColors.inkMuted)
-                ShowAllButton(requesterFor, focus, viewModel)
-            }
-        }
+        is SearchPhase.Results -> Unit
     }
 }
 
@@ -307,6 +522,7 @@ private fun ShowAllButton(requesterFor: (String) -> FocusRequester, focus: (Stri
     )
 }
 
+/** Zaglavlje v2: staklena traka upita sa lupom, „Type on phone“, Search i okruglo dugme Settings (zupčanik). */
 @Composable
 private fun QueryBar(
     state: SearchUiState,
@@ -316,7 +532,11 @@ private fun QueryBar(
     onOpenSettings: (String) -> Unit,
     onOpenPhone: () -> Unit,
 ) {
-    Row(horizontalArrangement = Arrangement.spacedBy(AppDimens.s4), verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(AppDimens.s4),
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = AppDimens.safeX),
+    ) {
         TextInput(
             value = state.query,
             onValueChange = viewModel::onQueryChange,
@@ -325,7 +545,8 @@ private fun QueryBar(
             focusRequester = requesterFor(SearchFocus.QUERY),
             onFocused = { focus(SearchFocus.QUERY) },
             onSubmit = viewModel::submit,
-            modifier = Modifier.width(AppDimens.textFieldWidth),
+            leadingIcon = IconKind.SEARCH,
+            modifier = Modifier.weight(1f),
         )
         // „Type on phone“ (Aleksandar #228): TV nema mikrofon, tastatura Philips aplikacije je blokirana.
         SecondaryButton(
@@ -337,8 +558,9 @@ private fun QueryBar(
                 onOpenPhone()
                 viewModel.openPhoneInput()
             },
+            icon = IconKind.PHONE,
         )
-        PrimaryButton(
+        SecondaryButton(
             text = stringResource(R.string.search_button),
             contentDescription = stringResource(R.string.search_button),
             focusRequester = requesterFor(SearchFocus.SEARCH),
@@ -346,11 +568,12 @@ private fun QueryBar(
             onClick = viewModel::submit,
         )
         SecondaryButton(
-            text = stringResource(R.string.search_settings),
+            text = null,
             contentDescription = stringResource(R.string.search_settings),
             focusRequester = requesterFor(SearchFocus.SETTINGS),
             onFocused = { focus(SearchFocus.SETTINGS) },
             onClick = { onOpenSettings(SearchFocus.SETTINGS) },
+            icon = IconKind.GEAR,
         )
     }
 }
@@ -367,7 +590,7 @@ private fun ResultCard(
     focus: (String) -> Unit,
     onOpen: (TitleCard, String) -> Unit,
 ) {
-    // Gde se gleda (#200/#202): dostupnost je stigla zajedno sa rezultatom; bez nje (greška) kartica ostaje bez reda.
+    // Gde se gleda (#200/#202): dostupnost je stigla zajedno sa rezultatom; bez nje (greška) kartica je bez značaka.
     val where = phase.availability[card.ref]?.let { CardWhereFormatter.summarize(it, installed) }
     val line = where?.let {
         when (val l = it.line) {
@@ -378,15 +601,12 @@ private fun ResultCard(
     }
     PosterCard(
         title = card.title,
-        yearAndType = yearAndType(card),
         poster = posterPainter(card.posterPath),
         contentDescription = if (line != null) "$description. $line" else description,
         focusRequester = requesterFor(key),
         onFocused = { focus(key) },
         onClick = { onOpen(card, key) },
         logos = where?.logos.orEmpty(),
-        whereLine = line,
-        whereLoadingText = "",
     )
 }
 

@@ -2,7 +2,9 @@ package rs.agoga.tvfinder.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -36,8 +38,8 @@ import rs.agoga.tvfinder.ui.theme.AppType
 
 /**
  * Polje za tekst (prototip): sistemska ekranska tastatura TV-a otvara se sa OK na polju (EXPERIENCE.md S2).
- * Fokus kao FocusSurface: žuti okvir; tokom splasha se ne fokusira. [secret] krije tekst (ključevi, AD-1).
- * [onSubmit] je taster Search/Done na tastaturi.
+ * Fokus kao FocusSurface: zlatni okvir; tokom splasha se ne fokusira. [secret] krije tekst (ključevi, AD-1).
+ * [onSubmit] je taster Search/Done na tastaturi. v2 (#239): `query-bar` staklo 56 dp, potpuno zaobljeno, [leadingIcon] levo.
  */
 @Composable
 fun TextInput(
@@ -52,10 +54,11 @@ fun TextInput(
     style: TextStyle = AppType.headline,
     secret: Boolean = false,
     maxLength: Int = 300,
+    leadingIcon: IconKind? = null,
 ) {
     var focused by remember { mutableStateOf(false) }
     val focusEnabled = LocalFocusEnabled.current
-    val shape = RoundedCornerShape(AppDimens.roundedMd)
+    val shape = RoundedCornerShape(AppDimens.queryBarHeight / 2)
     BasicTextField(
         value = value,
         onValueChange = { onValueChange(it.take(maxLength)) },
@@ -80,12 +83,23 @@ fun TextInput(
                 if (it.isFocused) onFocused()
             }
             .semantics { this.contentDescription = contentDescription }
-            .background(if (focused) AppColors.surfaceFocus else AppColors.surface, shape)
-            .border(AppDimens.focusRingWidth, if (focused) AppColors.accent else AppColors.transparent, shape),
+            .background(if (focused) AppColors.surfaceFocus else AppColors.glass, shape)
+            .border(
+                if (focused) AppDimens.focusRingWidth else AppDimens.hairline,
+                if (focused) AppColors.accent else AppColors.glassEdge,
+                shape,
+            ),
         decorationBox = { inner ->
-            Box(contentAlignment = Alignment.CenterStart, modifier = Modifier.padding(horizontal = AppDimens.s4)) {
-                if (value.isEmpty()) Text(text = placeholder, style = style, color = AppColors.inkMuted, maxLines = 1)
-                inner()
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(AppDimens.s3),
+                modifier = Modifier.padding(horizontal = AppDimens.s5),
+            ) {
+                leadingIcon?.let { AppIcon(it, if (focused) AppColors.inkPrimary else AppColors.inkSecondary) }
+                Box(contentAlignment = Alignment.CenterStart) {
+                    if (value.isEmpty()) Text(text = placeholder, style = style, color = AppColors.inkMuted, maxLines = 1)
+                    inner()
+                }
             }
         },
     )

@@ -47,8 +47,8 @@ android {
         minSdk = 28
         targetSdk = 36
         // Ručno +1 pre svake instalacije na TV (adb install -r); tabela instalacija je u app/README.md.
-        versionCode = 8
-        versionName = "0.8-pilot"
+        versionCode = 9
+        versionName = "0.9-pilot"
     }
 
     buildTypes {

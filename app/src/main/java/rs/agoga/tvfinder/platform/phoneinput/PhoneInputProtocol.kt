@@ -138,13 +138,13 @@ class PhoneInputProtocol(token: String) {
             text.map { if (it.isISOControl()) ' ' else it }.joinToString("").replace(Regex("\\s+"), " ").trim()
 
         private const val STYLE =
-            "body{margin:0;padding:24px;background:#0E1116;color:#F2F4F7;font:20px/1.4 -apple-system,system-ui,sans-serif}" +
+            "body{margin:0;padding:24px;background:#0C0E11;color:#F3F1EC;font:20px/1.4 -apple-system,system-ui,sans-serif}" +
                 "h1{font-size:26px;margin:0 0 16px}" +
                 "input{width:100%;box-sizing:border-box;font-size:24px;padding:16px;border-radius:10px;" +
-                "border:2px solid #FFC94D;background:#1A1F27;color:#F2F4F7}" +
+                "border:2px solid #E3C27A;background:#16191D;color:#F3F1EC}" +
                 "button{margin-top:16px;width:100%;font-size:24px;font-weight:600;padding:16px;border:0;" +
-                "border-radius:10px;background:#FFC94D;color:#0E1116}" +
-                "p{color:#B4BCC8;font-size:18px}"
+                "border-radius:10px;background:#E3C27A;color:#0C0E11}" +
+                "p{color:#B8BBBF;font-size:18px}"
 
         private fun page(body: String): String =
             "<!doctype html><html lang=\"sr\"><head><meta charset=\"utf-8\">" +

@@ -27,6 +27,8 @@ data class TitleCard(
     /** TMDB `popularity` i `vote_count` (samo za rangiranje rezultata, prototip #200). */
     val popularity: Double = 0.0,
     val voteCount: Int = 0,
+    /** TMDB `backdrop_path` (premium v2, #239): slika naslova iza teksta; pun URL pravi [TmdbImages.backdrop]. */
+    val backdropPath: String? = null,
 )
 
 /** Pružalac iz TMDB `watch/providers` (podaci JustWatch-a, NFR-5). */
@@ -72,4 +74,9 @@ object TmdbImages {
     fun poster(path: String?, size: String = "w342"): String? = path?.let { BASE + size + it }
 
     fun logo(path: String?, size: String = "w92"): String? = path?.let { BASE + size + it }
+
+    /** Slika naslova (v2): `w780` u zaglavlju E1, `w1280` preko celog ekrana E2; veće od w1280 se ne traži. */
+    fun backdrop(path: String?, size: String = BACKDROP_MAX): String? = path?.let { BASE + size + it }
+
+    const val BACKDROP_MAX = "w1280"
 }

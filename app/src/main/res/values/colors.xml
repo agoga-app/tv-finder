@@ -4,5 +4,5 @@
     <color name="ic_launcher_background">#FF000000</color>
     <color name="splash_background">#FF000000</color>
     <!-- Pozadina aplikacije {colors.bg} iz DESIGN.md: posle crnog splasha nema belog bleska (Murat #149 N1). -->
-    <color name="app_background">#FF0E1116</color>
+    <color name="app_background">#FF0C0E11</color>
 </resources>

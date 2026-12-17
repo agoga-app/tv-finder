@@ -27,6 +27,9 @@
     <string name="phone_or_open">Or open this address on your phone:</string>
     <string name="phone_closes_in">Closes in %1$d s</string>
     <string name="phone_close">Close</string>
+    <string name="phone_step_1">1. Scan the code with your phone camera.</string>
+    <string name="phone_step_2">2. Type or dictate what you want to watch.</string>
+    <string name="phone_step_3">3. Tap Search on TV. Works on your home Wi-Fi.</string>
     <string name="phone_qr_description">QR code that opens a page for typing your search on your phone</string>
     <string name="phone_unavailable">This TV isn\'t on a home network right now, so your phone can\'t reach it.</string>
     <string name="search_settings">Settings</string>
@@ -34,6 +37,9 @@
     <string name="search_finding_suggestions">Finding suggestions…</string>
     <string name="search_suggestions_header">Recommended by Claude</string>
     <string name="search_titles_header">Titles</string>
+    <!-- Premium v2 (#239): broj rezultata pored naslova reda i red usluga u panelu fokusiranog naslova. -->
+    <string name="search_titles_count">%1$d results</string>
+    <string name="panel_on">On %1$s</string>
     <string name="where_loading">…</string>
     <string name="where_rent_buy">Rent/Buy</string>
     <string name="where_not_streaming">Not streaming in %1$s</string>
@@ -99,6 +105,11 @@
     <string name="settings_used_off">%1$s, limit off</string>
     <string name="settings_limit_reached">Limit reached. Suggestions are paused until %1$s.</string>
     <string name="settings_keys">Keys</string>
+    <string name="settings_group_suggestions">Claude suggestions</string>
+    <string name="settings_group_tv">This TV</string>
+    <string name="settings_keys_value">Open</string>
+    <string name="settings_version">Version %1$s</string>
+    <string name="settings_logo_description">Agoga</string>
     <string name="settings_keys_description">Open Keys to add or change the TMDB and Claude keys</string>
 
     <!-- Keys (AD-1). -->

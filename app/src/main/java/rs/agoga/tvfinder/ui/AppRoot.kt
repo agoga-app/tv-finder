@@ -1,10 +1,13 @@
 package rs.agoga.tvfinder.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -12,6 +15,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
@@ -28,6 +32,8 @@ import rs.agoga.tvfinder.ui.settings.SettingsScreen
 import rs.agoga.tvfinder.ui.settings.SettingsViewModel
 import rs.agoga.tvfinder.ui.title.TitleScreen
 import rs.agoga.tvfinder.ui.title.TitleViewModel
+import rs.agoga.tvfinder.ui.theme.AppDimens
+import rs.agoga.tvfinder.ui.theme.AppMotion
 
 /**
  * Koren UI-ja (AD-11): crta ekran sa vrha steka iz [AppViewModel]. Dok [splashActive] traje,
@@ -62,6 +68,11 @@ fun AppRoot(viewModel: AppViewModel, splashActive: Boolean) {
         Surface(modifier = Modifier.fillMaxSize()) {
             // Ključ je dubina steka: ekran koji se vrati Back-om nastaje iznova i fokusira zapamćen element.
             key(stack.size) {
+                // Zapamćen fokus se čita jednom, kad ekran nastane: pamćenje fokusa menja stek, ali ne sme da
+                // rekomponuje ceo ekran pri svakom pomeranju fokusa (v2, performanse na TV-u).
+                val screenFocus = remember { entry.focusKey }
+                // Prelaz ekrana v2 (DESIGN.md motion): fade 220 ms + pomak 16 dp odozdo.
+                ScreenEnter {
                 when (val screen = entry.screen) {
                     Screen.Search -> SearchScreen(
                         viewModel = vm(SearchViewModel::class.java) {
@@ -71,7 +82,7 @@ fun AppRoot(viewModel: AppViewModel, splashActive: Boolean) {
                                 phoneInput = deps.phoneInput,
                             )
                         },
-                        rememberedFocus = entry.focusKey,
+                        rememberedFocus = screenFocus,
                         onFocusChanged = viewModel::rememberFocus,
                         onOpenTitle = { card, from -> viewModel.navigate(Screen.Title(card), fromFocus = from) },
                         onOpenSettings = { from -> viewModel.navigate(Screen.Settings, fromFocus = from) },
@@ -82,7 +93,7 @@ fun AppRoot(viewModel: AppViewModel, splashActive: Boolean) {
                         viewModel = vm(TitleViewModel::class.java) {
                             TitleViewModel(screen.card, deps.tmdb, deps.installedApps, deps.launchPlanner, deps.launcher)
                         },
-                        rememberedFocus = entry.focusKey,
+                        rememberedFocus = screenFocus,
                         onFocusChanged = viewModel::rememberFocus,
                         onBack = { viewModel.back() },
                         country = countryName(deps.region.region),
@@ -98,24 +109,40 @@ fun AppRoot(viewModel: AppViewModel, splashActive: Boolean) {
                         title = screen.title,
                         originalTitle = screen.originalTitle,
                         yearAndType = screen.yearAndType,
-                        rememberedFocus = entry.focusKey,
+                        rememberedFocus = screenFocus,
                         onFocusChanged = viewModel::rememberFocus,
                         onBack = { viewModel.back() },
                     )
                     Screen.Settings -> SettingsScreen(
                         viewModel = vm(SettingsViewModel::class.java) { SettingsViewModel(deps.settings, deps.spendGuard.status, deps.spendGuard::refresh) },
                         region = deps.region.region,
-                        rememberedFocus = entry.focusKey,
+                        rememberedFocus = screenFocus,
                         onFocusChanged = viewModel::rememberFocus,
                         onOpenKeys = { from -> viewModel.navigate(Screen.Keys, fromFocus = from) },
                     )
                     Screen.Keys -> KeysScreen(
                         viewModel = vm(KeysViewModel::class.java) { KeysViewModel(deps.keyStore) },
-                        rememberedFocus = entry.focusKey,
+                        rememberedFocus = screenFocus,
                         onFocusChanged = viewModel::rememberFocus,
                     )
                 }
+                }
             }
         }
+    }
+}
+
+/** Ulaz ekrana: providnost i pomak se animiraju samo u fazi crtanja (graphicsLayer), bez rekompozicije sadržaja. */
+@Composable
+private fun ScreenEnter(content: @Composable () -> Unit) {
+    val progress = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { progress.animateTo(1f, AppMotion.screen()) }
+    Box(
+        modifier = Modifier.fillMaxSize().graphicsLayer {
+            alpha = progress.value
+            translationY = AppDimens.screenOffset.toPx() * (1f - progress.value)
+        },
+    ) {
+        content()
     }
 }
