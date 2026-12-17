@@ -8,7 +8,7 @@ enum class TitleLinkStrategy {
     /** `https://www.netflix.com/title/<id>?source=30` + extra source="30", ID iz Wikidata P1874 (AD-7). */
     NETFLIX_WIKIDATA_P1874,
 
-    /** PROTOTIP (#200, item 6): `https://play.max.com/<P8298>` (movie/… ili show/…), ID iz Wikidata P8298. */
+    /** `https://play.max.com/<P8298>` (#200, item 6; na TV-u #223) (movie/… ili show/…), ID iz Wikidata P8298. */
     MAX_WIKIDATA_P8298,
 
     /** Samo početni ekran usluge. */
@@ -42,8 +42,7 @@ object ServiceCatalog {
             tmdbProviderIds = setOf(8, 1796),
             androidPackage = "com.netflix.ninja",
             titleLinkStrategy = TitleLinkStrategy.NETFLIX_WIKIDATA_P1874,
-            // PROTOTIP (#188): link se pokušava odmah; ActivityNotFound/SecurityException -> NeedsHome.
-            // Pun tok: false dok TV provera (SM-2) ne potvrdi.
+            // Link na naslov potvrđen na TV-u (#221); ActivityNotFound/SecurityException -> NeedsHome.
             titleLinkVerified = true,
         ),
         ServiceInfo(
@@ -52,7 +51,7 @@ object ServiceCatalog {
             tmdbProviderIds = setOf(1899, 384),
             androidPackage = "com.wbd.stream",
             titleLinkStrategy = TitleLinkStrategy.MAX_WIKIDATA_P8298,
-            // PROTOTIP (#200, item 6): Boby proverava /movie i /show linkove na TV-u; neuspeh -> E3 -> ekran pretrage u Max-u.
+            // Link na naslov potvrđen na TV-u (#223); neuspeh -> E3 -> ekran pretrage u Max-u.
             titleLinkVerified = true,
             // Boby, adb na TV-u (#200): com.wbd.stream prima VIEW https://play.max.com/* i /search otvara pretragu.
             searchUrlPrefix = "https://play.max.com/search?q=",

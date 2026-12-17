@@ -178,7 +178,7 @@ fun TitleScreen(
                         )
                         BackToResults(requesterFor, focus, onBack)
                     }
-                    is WhereToWatch.NotInSerbia -> {
+                    is WhereToWatch.NotInRegion -> {
                         Text(text = stringResource(R.string.title_not_in_serbia, country), style = AppType.title, color = AppColors.inkPrimary)
                         RentBuy(where.rent, where.buy)
                         BackToResults(requesterFor, focus, onBack)
@@ -236,7 +236,7 @@ fun TitleScreen(
 
 /** Logo usluge za dugme Watch (v2): TMDB logo pružaoca iz iste dostupnosti koju već imamo (bez novog poziva). */
 internal fun serviceLogoPath(details: TitleDetails?, service: ServiceId): String? {
-    val av = details?.availabilityRs ?: return null
+    val av = details?.availability ?: return null
     return (av.streaming + av.rent + av.buy).firstOrNull { ServiceCatalog.byProviderId(it.providerId)?.id == service }?.logoPath
 }
 

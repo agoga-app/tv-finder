@@ -21,7 +21,7 @@ object AvailabilityResolver {
         val otherSubscription: List<Provider>,
         val rent: List<Provider>,
         val buy: List<Provider>,
-        val notAvailableInSerbia: Boolean,
+        val notAvailableInRegion: Boolean,
     )
 
     fun resolve(av: Availability): Resolved {
@@ -31,7 +31,7 @@ object AvailabilityResolver {
             otherSubscription = av.streaming.filter { ServiceCatalog.byProviderId(it.providerId) == null },
             rent = av.rent,
             buy = av.buy,
-            notAvailableInSerbia = av.isEmpty,
+            notAvailableInRegion = av.isEmpty,
         )
     }
 }
@@ -45,7 +45,7 @@ class LaunchPlanner(
 ) {
     /** Planovi za usluge koje su u pretplati u RS i instalirane, redom iz kataloga. */
     suspend fun plans(details: TitleDetails, installed: Set<ServiceId>): List<LaunchPlan> =
-        AvailabilityResolver.resolve(details.availabilityRs).subscription
+        AvailabilityResolver.resolve(details.availability).subscription
             .filter { it in installed }
             .map { plan(it, details) }
 
@@ -87,7 +87,7 @@ class LaunchPlanner(
             return LaunchPlan.Home(service, searchHint = title, searchUri = uri)
         }
 
-        /** PROTOTIP (#200, item 6): P8298 je putanja posle play.max.com/ (formatter P1630 na Wikidata). */
+        /** #200, item 6: P8298 je putanja posle play.max.com/ (formatter P1630 na Wikidata). */
         fun maxTitleLink(maxId: String) = LaunchPlan.TitleLink(
             serviceId = ServiceId.MAX,
             uri = "https://play.max.com/$maxId",

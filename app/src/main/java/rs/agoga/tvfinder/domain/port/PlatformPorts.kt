@@ -26,7 +26,7 @@ interface NetflixIdPort {
 }
 
 /**
- * PROTOTIP (#200, item 6): Max ID iz Wikidata P8298 („HBO Max ID“), npr. "movie/<uuid>" ili "show/<uuid>";
+ * Max ID iz Wikidata P8298 (#200, item 6; na TV-u #223) („HBO Max ID“), npr. "movie/<uuid>" ili "show/<uuid>";
  * vrednost je putanja posle https://play.max.com/ (formatter P1630). Null ako nema ili greška.
  */
 interface MaxIdPort {

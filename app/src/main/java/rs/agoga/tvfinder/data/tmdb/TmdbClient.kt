@@ -80,7 +80,7 @@ class TmdbClient(
     }
 
     override suspend fun watchProviders(ref: TitleRef): AppResult<Availability> {
-        synchronized(cache) { cache[ref] }?.let { return AppResult.Ok(it.availabilityRs) }
+        synchronized(cache) { cache[ref] }?.let { return AppResult.Ok(it.availability) }
         synchronized(providersCache) { providersCache[ref] }?.let { return AppResult.Ok(it) }
         val r = get(WatchProvidersOnlyDto.serializer(), "${ref.mediaType.tmdbPath}/${ref.tmdbId}/watch/providers")
             .mapOk { availability(it.results[regions.region.code]) }
@@ -169,7 +169,7 @@ class TmdbClient(
                 ),
                 serbianTitle = sr,
                 numberOfSeasons = if (ref.mediaType == MediaType.TV) dto.numberOfSeasons else null,
-                availabilityRs = availability(inRegion),
+                availability = availability(inRegion),
                 wikidataId = dto.externalIds?.wikidataId?.takeIf { it.isNotBlank() },
             )
         }

@@ -79,7 +79,7 @@ class TitleLinkFixturesTest {
     @Test fun strangerThingsTv66732_planIsNetflixTitleLink() {
         val details = (run { tmdb.details(TitleRef(MediaType.TV, 66732)) } as AppResult.Ok).value
         assertEquals("Q19798734", details.wikidataId)
-        assertEquals(listOf(ServiceId.NETFLIX), AvailabilityResolver.resolve(details.availabilityRs).subscription)
+        assertEquals(listOf(ServiceId.NETFLIX), AvailabilityResolver.resolve(details.availability).subscription)
         val plans = run { planner.plans(details, setOf(ServiceId.NETFLIX)) }
         assertEquals(
             listOf(LaunchPlan.TitleLink(ServiceId.NETFLIX, "https://www.netflix.com/title/80057281?source=30", mapOf("source" to "30"))),

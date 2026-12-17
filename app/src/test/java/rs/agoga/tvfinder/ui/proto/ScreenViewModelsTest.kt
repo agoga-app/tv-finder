@@ -103,7 +103,7 @@ class ScreenViewModelsTest {
             override suspend fun searchMulti(query: String) = AppResult.Ok(emptyList<TitleCard>())
             override suspend fun search(query: String, mediaType: MediaType?, year: Int?) = AppResult.Ok(emptyList<TitleCard>())
             override suspend fun details(ref: TitleRef) = AppResult.Ok(details)
-            override suspend fun watchProviders(ref: TitleRef) = AppResult.Ok(details.availabilityRs)
+            override suspend fun watchProviders(ref: TitleRef) = AppResult.Ok(details.availability)
         }
         val installed = object : InstalledAppsPort {
             override val installed: StateFlow<Set<ServiceId>> = MutableStateFlow(setOf(ServiceId.NETFLIX, ServiceId.MAX))

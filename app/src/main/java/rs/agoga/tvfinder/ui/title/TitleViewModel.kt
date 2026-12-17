@@ -31,7 +31,7 @@ sealed interface WhereToWatch {
     data object Loading : WhereToWatch
     data class Buttons(val buttons: List<WatchButton>, val alsoOn: List<OtherOffer>, val rent: List<String>, val buy: List<String>) : WhereToWatch
     data class NoneInstalled(val availableOn: List<String>, val rent: List<String>, val buy: List<String>) : WhereToWatch
-    data class NotInSerbia(val rent: List<String>, val buy: List<String>) : WhereToWatch
+    data class NotInRegion(val rent: List<String>, val buy: List<String>) : WhereToWatch
     data object Failed : WhereToWatch
 }
 
@@ -86,7 +86,7 @@ class TitleViewModel(
 
     private suspend fun where(details: TitleDetails, installed: Set<ServiceId>): WhereToWatch {
         // Mapiranje provider_id -> usluga radi samo AvailabilityResolver (AD-5).
-        val r = AvailabilityResolver.resolve(details.availabilityRs)
+        val r = AvailabilityResolver.resolve(details.availability)
         val rent = r.rent.map { it.name }.distinct()
         val buy = r.buy.map { it.name }.distinct()
         val buttons = r.subscription.filter { it in installed }.map { WatchButton(it, planner.plan(it, details)) }
@@ -97,7 +97,7 @@ class TitleViewModel(
         return when {
             buttons.isNotEmpty() -> WhereToWatch.Buttons(buttons, others, rent, buy)
             r.subscription.isNotEmpty() || r.otherSubscription.isNotEmpty() -> WhereToWatch.NoneInstalled(others.map { it.name }, rent, buy)
-            else -> WhereToWatch.NotInSerbia(rent, buy)
+            else -> WhereToWatch.NotInRegion(rent, buy)
         }
     }
 

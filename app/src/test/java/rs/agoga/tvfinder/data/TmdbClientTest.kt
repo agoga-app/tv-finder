@@ -71,8 +71,8 @@ class TmdbClientTest {
         assertEquals("Kuća od papira", d.serbianTitle)
         assertEquals(5, d.numberOfSeasons)
         assertEquals("Q27983296", d.wikidataId)
-        assertEquals(listOf(1796), d.availabilityRs.flatrate.map { it.providerId })
-        assertEquals(listOf(ServiceId.NETFLIX), AvailabilityResolver.resolve(d.availabilityRs).subscription)
+        assertEquals(listOf(1796), d.availability.flatrate.map { it.providerId })
+        assertEquals(listOf(ServiceId.NETFLIX), AvailabilityResolver.resolve(d.availability).subscription)
         assertEquals(
             "watch/providers,external_ids,translations",
             server.takeRequest().url.queryParameter("append_to_response"),
@@ -82,10 +82,10 @@ class TmdbClientTest {
         assertEquals(1, server.requestCount)
     }
 
-    @Test fun detailsWithoutRsAreNotAvailableInSerbia() {
+    @Test fun detailsWithoutRegionAreNotAvailableInRegion() {
         respond(200, """{"id":5,"title":"X","watch/providers":{"results":{"US":{"flatrate":[{"provider_id":8}]}}}}""")
         val d = (run { client.details(TitleRef(MediaType.MOVIE, 5)) } as AppResult.Ok).value
-        assertTrue(AvailabilityResolver.resolve(d.availabilityRs).notAvailableInSerbia)
+        assertTrue(AvailabilityResolver.resolve(d.availability).notAvailableInRegion)
         assertNull(d.numberOfSeasons)
     }
 

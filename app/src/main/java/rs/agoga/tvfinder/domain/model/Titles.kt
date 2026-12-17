@@ -61,8 +61,8 @@ data class TitleDetails(
     /** Naziv za Srbiju iz `translations` (`sr`), ako postoji. */
     val serbianTitle: String?,
     val numberOfSeasons: Int?,
-    /** Dostupnost u regionu TV-a (RegionPort); ime polja je ostalo iz vremena kad je region bio samo RS. */
-    val availabilityRs: Availability,
+    /** Dostupnost u regionu TV-a (RegionPort). */
+    val availability: Availability,
     /** Wikidata Q-identifikator iz `external_ids.wikidata_id` (npr. "Q1234"). */
     val wikidataId: String?,
 )

@@ -22,7 +22,7 @@ interface TmdbPort {
     suspend fun details(ref: TitleRef): AppResult<TitleDetails>
 
     /**
-     * Samo `{movie|tv}/{id}/watch/providers`, region RS (prototip #200): značke na karticama rezultata.
+     * Samo `{movie|tv}/{id}/watch/providers`, region TV-a (prototip #200, #202): značke na karticama rezultata.
      * Adapter kešira u memoriji; kartica ga traži tek kad se vidi.
      */
     suspend fun watchProviders(ref: TitleRef): AppResult<Availability>

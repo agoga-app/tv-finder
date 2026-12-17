@@ -18,7 +18,7 @@ import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Netflix ID iz Wikidata P1874 preko `wbgetclaims` na www.wikidata.org (AD-7, ODLUKE §6).
- * PROTOTIP (#200, item 6): i Max ID iz P8298 („HBO Max ID“, formatter https://play.max.com/$1).
+ * Uz to i Max ID iz P8298 (#200, item 6; Max naslov na TV-u #223) („HBO Max ID“, formatter https://play.max.com/$1).
  * Bez ključa; opšti User-Agent; keš u memoriji po (Q, svojstvo). Svaka greška je null (nikad na ekran).
  */
 class WikidataClient(
