@@ -11,3 +11,6 @@ secrets.*
 keystore.properties
 signing.properties
 __pycache__/
+
+# snimci ekrana sa TV-a (video), u git idu samo PNG kadrovi
+docs/05-test/**/*.mp4
