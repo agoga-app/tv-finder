@@ -16,6 +16,9 @@ import androidx.tv.material3.Text
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import rs.agoga.tvfinder.R
+import rs.agoga.tvfinder.domain.model.DetectedRegion
+import rs.agoga.tvfinder.domain.model.RegionSource
+import rs.agoga.tvfinder.ui.search.countryName
 import rs.agoga.tvfinder.ui.components.PrimaryButton
 import rs.agoga.tvfinder.ui.components.SecondaryButton
 import rs.agoga.tvfinder.ui.focus.Direction
@@ -48,6 +51,8 @@ fun SettingsScreen(
     rememberedFocus: String?,
     onFocusChanged: (String) -> Unit,
     onOpenKeys: (String) -> Unit,
+    /** Region TV-a (#202), samo za čitanje: određuje se sam, ne kuca se. */
+    region: DetectedRegion? = null,
 ) {
     val state by viewModel.state.collectAsState()
     val limitText = state.limitUsd?.let { SettingsViewModel.usd(it * 1_000_000L) } ?: stringResource(R.string.settings_limit_off)
@@ -92,6 +97,17 @@ fun SettingsScreen(
             }
             SettingRow(stringResource(R.string.settings_used)) {
                 Text(text = usedText, style = AppType.body, color = if (state.limitReached) AppColors.warn else AppColors.inkPrimary)
+            }
+            region?.let { r ->
+                SettingRow(stringResource(R.string.settings_region)) {
+                    val name = countryName(r)
+                    val res = when (r.source) {
+                        RegionSource.TIME_ZONE -> R.string.settings_region_value_zone
+                        RegionSource.LOCALE -> R.string.settings_region_value_locale
+                        RegionSource.DEFAULT -> R.string.settings_region_value_default
+                    }
+                    Text(text = stringResource(res, name), style = AppType.body, color = AppColors.inkPrimary)
+                }
             }
             SettingRow(stringResource(R.string.settings_model)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(AppDimens.s4)) {

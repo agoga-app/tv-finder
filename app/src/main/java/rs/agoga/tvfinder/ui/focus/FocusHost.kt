@@ -30,6 +30,8 @@ fun <K> FocusHost(
     modifier: Modifier = Modifier,
     focusTarget: FocusTarget<K>? = null,
     onArrow: (K, Direction) -> Boolean = { _, _ -> false },
+    /** Ekran može da preusmeri strelicu na drugi element mreže (npr. gore iz prvog reda rezultata -> polje upita). */
+    redirect: (K, Direction) -> K? = { _, _ -> null },
     content: @Composable BoxScope.(requesterFor: (K) -> FocusRequester, focused: (K) -> Unit) -> Unit,
 ) {
     val requesters = remember { mutableMapOf<K, FocusRequester>() }
@@ -55,7 +57,8 @@ fun <K> FocusHost(
             if (event.type == KeyEventType.KeyDown) {
                 if (onArrow(from, direction)) return@onPreviewKeyEvent true
                 // Mreža se menja sa stanjem ekrana; element koji je nestao vraća fokus na početni.
-                val to = if (from in grid) grid.move(from, direction) else grid.first
+                val to = redirect(from, direction)?.takeIf { it in grid }
+                    ?: if (from in grid) grid.move(from, direction) else grid.first
                 if (to != from) requesterFor(to).requestFocus()
             }
             true

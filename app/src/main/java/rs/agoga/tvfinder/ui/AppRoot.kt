@@ -7,6 +7,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -19,6 +21,7 @@ import rs.agoga.tvfinder.ui.keys.KeysScreen
 import rs.agoga.tvfinder.ui.keys.KeysViewModel
 import rs.agoga.tvfinder.ui.search.SearchScreen
 import rs.agoga.tvfinder.ui.search.SearchViewModel
+import rs.agoga.tvfinder.ui.search.countryName
 import rs.agoga.tvfinder.ui.searchinapp.SearchInAppScreen
 import rs.agoga.tvfinder.ui.searchinapp.SearchInAppViewModel
 import rs.agoga.tvfinder.ui.settings.SettingsScreen
@@ -41,7 +44,9 @@ fun AppRoot(viewModel: AppViewModel, splashActive: Boolean) {
     (stores.keys - liveIds).forEach { stores.remove(it)?.clear() }
     DisposableEffect(Unit) { onDispose { stores.values.forEach { it.clear() } } }
 
-    BackHandler(enabled = stack.size > 1) { viewModel.back() }
+    // Jedini BackHandler (UX-DR4). Na korenu ga E1 uključuje samo dok želi Back za sebe (#200: fokus nazad u polje upita).
+    var rootBack by remember { mutableStateOf<(() -> Unit)?>(null) }
+    BackHandler(enabled = stack.size > 1 || rootBack != null) { if (stack.size > 1) viewModel.back() else rootBack?.invoke() }
 
     val deps = LocalUiDeps.current
     fun <VM : ViewModel> vm(cls: Class<VM>, create: () -> VM): VM {
@@ -59,12 +64,18 @@ fun AppRoot(viewModel: AppViewModel, splashActive: Boolean) {
             key(stack.size) {
                 when (val screen = entry.screen) {
                     Screen.Search -> SearchScreen(
-                        viewModel = vm(SearchViewModel::class.java) { SearchViewModel(deps.queryRouter::run, deps.keyStore, deps.queryRouter::live) },
+                        viewModel = vm(SearchViewModel::class.java) {
+                            SearchViewModel(
+                                deps.queryRouter::run, deps.keyStore, deps.queryRouter::live,
+                                installedApps = deps.installedApps.installed, region = deps.region.region,
+                            )
+                        },
                         rememberedFocus = entry.focusKey,
                         onFocusChanged = viewModel::rememberFocus,
                         onOpenTitle = { card, from -> viewModel.navigate(Screen.Title(card), fromFocus = from) },
                         onOpenSettings = { from -> viewModel.navigate(Screen.Settings, fromFocus = from) },
                         onOpenKeys = { from -> viewModel.navigate(Screen.Keys, fromFocus = from) },
+                        onRootBack = { rootBack = it },
                     )
                     is Screen.Title -> TitleScreen(
                         viewModel = vm(TitleViewModel::class.java) {
@@ -73,6 +84,7 @@ fun AppRoot(viewModel: AppViewModel, splashActive: Boolean) {
                         rememberedFocus = entry.focusKey,
                         onFocusChanged = viewModel::rememberFocus,
                         onBack = { viewModel.back() },
+                        country = countryName(deps.region.region),
                         onOpenSearchInApp = { service, title, original, yearType, from ->
                             viewModel.navigate(Screen.SearchInApp(service, title, original, yearType), fromFocus = from)
                         },
@@ -91,6 +103,7 @@ fun AppRoot(viewModel: AppViewModel, splashActive: Boolean) {
                     )
                     Screen.Settings -> SettingsScreen(
                         viewModel = vm(SettingsViewModel::class.java) { SettingsViewModel(deps.settings, deps.spendGuard.status, deps.spendGuard::refresh) },
+                        region = deps.region.region,
                         rememberedFocus = entry.focusKey,
                         onFocusChanged = viewModel::rememberFocus,
                         onOpenKeys = { from -> viewModel.navigate(Screen.Keys, fromFocus = from) },

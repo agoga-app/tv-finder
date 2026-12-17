@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import rs.agoga.tvfinder.domain.model.KeyKind
+import rs.agoga.tvfinder.domain.model.KeyShape
 import rs.agoga.tvfinder.domain.model.KeyState
 import rs.agoga.tvfinder.domain.port.KeyStorePort
 import rs.agoga.tvfinder.ui.ScreenViewModel
@@ -20,17 +21,20 @@ class KeysUiState(
     val anthropicInput: String = "",
     val status: Map<KeyKind, KeyState> = KeyKind.entries.associateWith { KeyState.Missing },
     val saving: Boolean = false,
+    /** Ključevi čiji nalepljen tekst nema oblik ključa (#200): „Key looks incomplete. Paste it again.“ */
+    val incomplete: Set<KeyKind> = emptySet(),
 ) {
     fun copy(
         tmdbInput: String = this.tmdbInput,
         anthropicInput: String = this.anthropicInput,
         status: Map<KeyKind, KeyState> = this.status,
         saving: Boolean = this.saving,
-    ) = KeysUiState(tmdbInput, anthropicInput, status, saving)
+        incomplete: Set<KeyKind> = this.incomplete,
+    ) = KeysUiState(tmdbInput, anthropicInput, status, saving, incomplete)
 
     val canSave: Boolean get() = !saving && (tmdbInput.isNotBlank() || anthropicInput.isNotBlank())
 
-    override fun toString(): String = "KeysUiState(status=$status, saving=$saving)"
+    override fun toString(): String = "KeysUiState(status=$status, saving=$saving, incomplete=$incomplete)"
 }
 
 /** Ekran Keys (AD-1): čuva se samo kroz KeyStorePort; prikazuju se najviše poslednja 4 znaka. */
@@ -50,17 +54,30 @@ class KeysViewModel(
 
     fun onInput(which: KeyKind, text: String) {
         val clean = text.trim().take(MAX_KEY)
-        _state.update { if (which == KeyKind.TMDB) it.copy(tmdbInput = clean) else it.copy(anthropicInput = clean) }
+        _state.update {
+            val next = if (which == KeyKind.TMDB) it.copy(tmdbInput = clean) else it.copy(anthropicInput = clean)
+            next.copy(incomplete = next.incomplete - which)
+        }
     }
 
+    /**
+     * Čuva samo ključeve koji imaju oblik ključa (KeyShape, #200). Nepotpun ključ se ne čuva: polje se prazni
+     * i ispod njega stoji „Key looks incomplete. Paste it again.“ Ispravan drugi ključ se ipak čuva.
+     */
     fun save() {
         val s = _state.value
         if (!s.canSave) return
-        _state.update { it.copy(saving = true) }
+        val inputs = mapOf(KeyKind.TMDB to s.tmdbInput, KeyKind.ANTHROPIC to s.anthropicInput).filterValues { it.isNotBlank() }
+        val bad = inputs.filter { (kind, value) -> !KeyShape.looksComplete(kind, value) }.keys
+        val good = inputs - bad
+        _state.update { it.copy(saving = good.isNotEmpty(), incomplete = bad) }
+        if (good.isEmpty()) {
+            _state.update { it.copy(tmdbInput = "", anthropicInput = "") }
+            return
+        }
         scope.launch {
             try {
-                if (s.tmdbInput.isNotBlank()) keyStore.save(KeyKind.TMDB, s.tmdbInput)
-                if (s.anthropicInput.isNotBlank()) keyStore.save(KeyKind.ANTHROPIC, s.anthropicInput)
+                good.forEach { (kind, value) -> keyStore.save(kind, value) }
             } finally {
                 _state.update { it.copy(tmdbInput = "", anthropicInput = "", saving = false) }
             }

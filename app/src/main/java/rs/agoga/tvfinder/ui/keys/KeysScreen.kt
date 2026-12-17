@@ -51,6 +51,9 @@ fun KeysScreen(viewModel: KeysViewModel, rememberedFocus: String?, onFocusChange
                     Column(modifier = Modifier.width(AppDimens.textFieldWidth / 2)) {
                         Text(text = label, style = AppType.body, color = AppColors.inkPrimary)
                         KeyStateText(state.status[which])
+                        if (which in state.incomplete) {
+                            Text(text = stringResource(R.string.keys_incomplete), style = AppType.label, color = AppColors.error)
+                        }
                     }
                     TextInput(
                         value = if (which == KeyKind.TMDB) state.tmdbInput else state.anthropicInput,

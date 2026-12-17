@@ -9,6 +9,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import rs.agoga.tvfinder.domain.model.AppError
 import rs.agoga.tvfinder.domain.model.AppResult
+import rs.agoga.tvfinder.domain.model.Availability
 import rs.agoga.tvfinder.domain.model.Backend
 import rs.agoga.tvfinder.domain.model.ClaudeAnswer
 import rs.agoga.tvfinder.domain.model.ClaudeIntent
@@ -27,7 +28,7 @@ import rs.agoga.tvfinder.domain.usecase.QueryText
 
 class QueryRouterTest {
     private fun card(id: Int, title: String, year: Int?, type: MediaType = MediaType.TV) =
-        TitleCard(TitleRef(type, id), title, title, year, "", null)
+        TitleCard(TitleRef(type, id), title, title, year, "", "/p$id.jpg")
 
     private val dark = card(1, "Dark", 2017)
     private val moneyHeist = card(2, "Money Heist", 2017)
@@ -42,6 +43,7 @@ class QueryRouterTest {
         override suspend fun search(query: String, mediaType: MediaType?, year: Int?): AppResult<List<TitleCard>> =
             AppResult.Ok(listOf(moneyHeist, severance, dark).filter { it.title.equals(query, ignoreCase = true) })
         override suspend fun details(ref: TitleRef): AppResult<TitleDetails> = error("nije potrebno")
+        override suspend fun watchProviders(ref: TitleRef): AppResult<Availability> = error("nije potrebno")
     }
 
     private fun run(router: QueryRouter, text: String): List<QueryState> =

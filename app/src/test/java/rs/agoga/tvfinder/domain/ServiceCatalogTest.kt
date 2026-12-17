@@ -20,6 +20,7 @@ class ServiceCatalogTest {
         assertEquals(setOf("api.themoviedb.org", "image.tmdb.org", "api.anthropic.com", "www.wikidata.org"), hosts)
         val src = File("src/main/java").walk().filter { it.extension == "kt" }.joinToString("\n") { it.readText() }
         val found = Regex("""https?://([a-zA-Z0-9.-]+)""").findAll(src).map { it.groupValues[1] }.toSet()
-        assertEquals(hosts + "www.netflix.com", found)
+        // www.netflix.com i play.max.com (#200 item 6) su samo adrese u VIEW nameri za aplikaciju usluge; aplikacija ih ne zove.
+        assertEquals(hosts + "www.netflix.com" + "play.max.com", found)
     }
 }

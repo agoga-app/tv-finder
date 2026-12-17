@@ -19,7 +19,13 @@ data class ResultDto(
     @SerialName("first_air_date") val firstAirDate: String? = null,
     val overview: String? = null,
     @SerialName("poster_path") val posterPath: String? = null,
+    val popularity: Double? = null,
+    @SerialName("vote_count") val voteCount: Int? = null,
 )
+
+/** `{movie|tv}/{id}/watch/providers` (prototip #200). */
+@Serializable
+data class WatchProvidersOnlyDto(val results: Map<String, RegionProvidersDto> = emptyMap())
 
 @Serializable
 data class DetailsDto(
@@ -46,6 +52,8 @@ data class RegionProvidersDto(
     val flatrate: List<ProviderDto> = emptyList(),
     val rent: List<ProviderDto> = emptyList(),
     val buy: List<ProviderDto> = emptyList(),
+    val free: List<ProviderDto> = emptyList(),
+    val ads: List<ProviderDto> = emptyList(),
 )
 
 @Serializable

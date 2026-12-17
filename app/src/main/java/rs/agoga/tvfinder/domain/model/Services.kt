@@ -8,6 +8,9 @@ enum class TitleLinkStrategy {
     /** `https://www.netflix.com/title/<id>?source=30` + extra source="30", ID iz Wikidata P1874 (AD-7). */
     NETFLIX_WIKIDATA_P1874,
 
+    /** PROTOTIP (#200, item 6): `https://play.max.com/<P8298>` (movie/… ili show/…), ID iz Wikidata P8298. */
+    MAX_WIKIDATA_P8298,
+
     /** Samo početni ekran usluge. */
     HOME_ONLY,
 }
@@ -20,6 +23,11 @@ data class ServiceInfo(
     val androidPackage: String,
     val titleLinkStrategy: TitleLinkStrategy,
     val titleLinkVerified: Boolean,
+    /**
+     * Prototip (#200, item 6): VIEW adresa koja otvara ekran pretrage usluge umesto početnog ekrana
+     * (naziv se dodaje URL-kodiran). Null: samo launch namera (početni ekran).
+     */
+    val searchUrlPrefix: String? = null,
 )
 
 /**
@@ -43,8 +51,11 @@ object ServiceCatalog {
             displayName = "Max",
             tmdbProviderIds = setOf(1899, 384),
             androidPackage = "com.wbd.stream",
-            titleLinkStrategy = TitleLinkStrategy.HOME_ONLY,
-            titleLinkVerified = false,
+            titleLinkStrategy = TitleLinkStrategy.MAX_WIKIDATA_P8298,
+            // PROTOTIP (#200, item 6): Boby proverava /movie i /show linkove na TV-u; neuspeh -> E3 -> ekran pretrage u Max-u.
+            titleLinkVerified = true,
+            // Boby, adb na TV-u (#200): com.wbd.stream prima VIEW https://play.max.com/* i /search otvara pretragu.
+            searchUrlPrefix = "https://play.max.com/search?q=",
         ),
         ServiceInfo(
             id = ServiceId.DISNEY_PLUS,
@@ -71,7 +82,8 @@ sealed interface LaunchPlan {
         val extras: Map<String, String>,
     ) : LaunchPlan
 
-    data class Home(override val serviceId: ServiceId, val searchHint: String) : LaunchPlan
+    /** [searchUri]: ako nije null, launcher prvo proba VIEW ka ekranu pretrage usluge, pa početni ekran. */
+    data class Home(override val serviceId: ServiceId, val searchHint: String, val searchUri: String? = null) : LaunchPlan
 }
 
 /** Ishod pritiska na dugme (AD-7). */

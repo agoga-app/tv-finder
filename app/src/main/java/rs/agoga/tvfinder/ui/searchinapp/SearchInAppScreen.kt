@@ -23,6 +23,7 @@ import rs.agoga.tvfinder.ui.components.SecondaryButton
 import rs.agoga.tvfinder.ui.components.serviceName
 import rs.agoga.tvfinder.ui.focus.FocusGrid
 import rs.agoga.tvfinder.ui.focus.FocusHost
+import rs.agoga.tvfinder.domain.model.ServiceCatalog
 import rs.agoga.tvfinder.domain.model.ServiceId
 import rs.agoga.tvfinder.ui.theme.AppColors
 import rs.agoga.tvfinder.ui.theme.AppDimens
@@ -61,7 +62,7 @@ fun SearchInAppScreen(
         }
         Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize().padding(horizontal = AppDimens.safeX, vertical = AppDimens.safeY)) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(AppDimens.s4)) {
-                Text(text = stringResource(R.string.search_in_app_lead, name), style = AppType.title, color = AppColors.inkSecondary)
+                Text(text = stringResource(if (ServiceCatalog[service].searchUrlPrefix != null) R.string.search_in_app_lead_search else R.string.search_in_app_lead, name), style = AppType.title, color = AppColors.inkSecondary)
                 Text(text = title.uppercase(), style = AppType.display, color = AppColors.inkPrimary, textAlign = TextAlign.Center)
                 if (originalTitle != null && originalTitle != title) {
                     Text(text = originalTitle, style = AppType.body, color = AppColors.inkSecondary)

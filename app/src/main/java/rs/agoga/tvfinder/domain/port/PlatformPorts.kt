@@ -24,3 +24,11 @@ interface NetflixIdPort {
     /** [wikidataId] je Q-identifikator iz TMDB external_ids. Null ako nema ili greška (nikad na ekran). */
     suspend fun netflixId(wikidataId: String): String?
 }
+
+/**
+ * PROTOTIP (#200, item 6): Max ID iz Wikidata P8298 („HBO Max ID“), npr. "movie/<uuid>" ili "show/<uuid>";
+ * vrednost je putanja posle https://play.max.com/ (formatter P1630). Null ako nema ili greška.
+ */
+interface MaxIdPort {
+    suspend fun maxId(wikidataId: String): String?
+}

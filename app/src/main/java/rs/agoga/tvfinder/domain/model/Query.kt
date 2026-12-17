@@ -29,6 +29,11 @@ data class QueryState(
     /** TMDB greška pretrage sirovog teksta, ako je bilo; titles je tada prazno ili od Claude-a. */
     val tmdbError: AppError? = null,
     val tmdbDone: Boolean = false,
+    /**
+     * Dostupnost u regionu TV-a za naslove i predloge (#202), stiže PRE nego što se naslov pokaže.
+     * Naslov bez unosa = nepoznato (greška ili filter isključen): ne skriva se.
+     */
+    val availability: Map<TitleRef, Availability> = emptyMap(),
 )
 
 /** Odgovor Claude-a parsiran po šemi iz ODLUKE §3 (AD-2). */

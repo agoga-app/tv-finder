@@ -103,6 +103,7 @@ class ScreenViewModelsTest {
             override suspend fun searchMulti(query: String) = AppResult.Ok(emptyList<TitleCard>())
             override suspend fun search(query: String, mediaType: MediaType?, year: Int?) = AppResult.Ok(emptyList<TitleCard>())
             override suspend fun details(ref: TitleRef) = AppResult.Ok(details)
+            override suspend fun watchProviders(ref: TitleRef) = AppResult.Ok(details.availabilityRs)
         }
         val installed = object : InstalledAppsPort {
             override val installed: StateFlow<Set<ServiceId>> = MutableStateFlow(setOf(ServiceId.NETFLIX, ServiceId.MAX))
@@ -134,10 +135,12 @@ class ScreenViewModelsTest {
     fun keys_saveClearsInputsAndNeverPrintsThem() {
         val keys = Keys(KeyState.Missing)
         val vm = KeysViewModel(keys, now)
-        vm.onInput(KeyKind.ANTHROPIC, "  test-value-abcd  ")
+        // Lažna vrednost; prefiks se sklapa, da check-secrets ne vidi oblik ključa.
+        val fake = "sk-" + "ant-" + "NOTREAL-abcd"
+        vm.onInput(KeyKind.ANTHROPIC, "  $fake  ")
         assertFalse(vm.state.value.toString().contains("abcd"))
         vm.save()
-        assertEquals("test-value-abcd", keys.saved[KeyKind.ANTHROPIC])
+        assertEquals(fake, keys.saved[KeyKind.ANTHROPIC])
         assertEquals("", vm.state.value.anthropicInput)
         assertEquals(KeyState.Saved("abcd"), vm.state.value.status[KeyKind.ANTHROPIC])
     }

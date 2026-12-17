@@ -1,6 +1,7 @@
 package rs.agoga.tvfinder.domain.port
 
 import rs.agoga.tvfinder.domain.model.AppResult
+import rs.agoga.tvfinder.domain.model.Availability
 import rs.agoga.tvfinder.domain.model.MediaType
 import rs.agoga.tvfinder.domain.model.TitleCard
 import rs.agoga.tvfinder.domain.model.TitleDetails
@@ -19,6 +20,12 @@ interface TmdbPort {
 
     /** Jedan poziv sa `append_to_response=watch/providers,external_ids,translations`; region RS. */
     suspend fun details(ref: TitleRef): AppResult<TitleDetails>
+
+    /**
+     * Samo `{movie|tv}/{id}/watch/providers`, region RS (prototip #200): značke na karticama rezultata.
+     * Adapter kešira u memoriji; kartica ga traži tek kad se vidi.
+     */
+    suspend fun watchProviders(ref: TitleRef): AppResult<Availability>
 }
 
 /** Ime koje koristi plan prototipa (#188); isto što i [TmdbPort]. */

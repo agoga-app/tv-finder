@@ -8,10 +8,13 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withTimeout
 import rs.agoga.tvfinder.domain.model.AppError
 import rs.agoga.tvfinder.domain.model.AppResult
+import rs.agoga.tvfinder.domain.model.Availability
 import rs.agoga.tvfinder.domain.model.Backend
 import rs.agoga.tvfinder.domain.model.ClaudeAnswer
 import rs.agoga.tvfinder.domain.model.ClaudeIntent
@@ -21,19 +24,27 @@ import rs.agoga.tvfinder.domain.model.Query
 import rs.agoga.tvfinder.domain.model.QueryState
 import rs.agoga.tvfinder.domain.model.Suggestion
 import rs.agoga.tvfinder.domain.model.TitleCard
+import rs.agoga.tvfinder.domain.model.TitleRef
+import rs.agoga.tvfinder.domain.model.getOrNull
 import rs.agoga.tvfinder.domain.port.TmdbPort
 import kotlin.math.abs
 
 /**
  * Jedini vlasnik rezultata upita (AD-3). TMDB prvi i odmah; Claude je opcioni sloj sa rokom
  * od 12 s; kad Claude ne radi, ostaje pretraga po naslovu. ViewModel skuplja sa flatMapLatest.
+ * Prototip #200/#202: sirovi TMDB rezultati se rangiraju ([TitleRanking]); za svaki naslov i predlog se pre
+ * prikaza dohvata dostupnost u regionu TV-a ([providers], najviše [PROVIDER_CONCURRENCY] odjednom; adapter kešira).
+ * Otkazivanje upita otkazuje i ta dohvatanja (sve je u channelFlow-u upita).
  */
 class QueryRouter(
     private val tmdb: TmdbPort,
     private val claude: suspend (String) -> AppResult<ClaudeAnswer>,
     private val claudeDeadlineMs: Long = CLAUDE_DEADLINE_MS,
+    /** Null: bez dostupnosti (i bez filtera po regionu). */
+    private val providers: (suspend (TitleRef) -> AppResult<Availability>)? = null,
 ) {
-    constructor(tmdb: TmdbPort, claude: GuardedClaude) : this(tmdb, { q: String -> claude.ask(q) })
+    constructor(tmdb: TmdbPort, claude: GuardedClaude) :
+        this(tmdb, { q: String -> claude.ask(q) }, CLAUDE_DEADLINE_MS, { ref: TitleRef -> tmdb.watchProviders(ref) })
 
     /** Potvrđen upit: TMDB + Claude. */
     fun run(query: Query): Flow<QueryState> = flow(query, withClaude = true)
@@ -47,6 +58,18 @@ class QueryRouter(
         val lock = Mutex()
         var rawTitles = emptyList<TitleCard>()
         var claudeTitles = emptyList<TitleCard>()
+        var availability = emptyMap<TitleRef, Availability>()
+        val permits = Semaphore(PROVIDER_CONCURRENCY)
+
+        suspend fun fetchAvailability(cards: List<TitleCard>) {
+            val fetch = providers ?: return
+            val known = lock.withLock { availability.keys }
+            val missing = cards.map { it.ref }.distinct().filter { it !in known }
+            val got = coroutineScope {
+                missing.map { ref -> async { permits.withPermit { ref to fetch(ref).getOrNull() } } }.awaitAll()
+            }
+            lock.withLock { availability = availability + got.mapNotNull { (ref, av) -> av?.let { ref to it } } }
+        }
         var state = QueryState(
             queryId = query.id,
             titles = emptyList(),
@@ -55,7 +78,9 @@ class QueryRouter(
         )
 
         suspend fun emit(change: (QueryState) -> QueryState) = lock.withLock {
-            state = change(state).let { it.copy(titles = (claudeTitles + rawTitles).distinctBy { c -> c.ref }) }
+            state = change(state).let {
+                it.copy(titles = (claudeTitles + rawTitles).distinctBy { c -> c.ref }, availability = availability)
+            }
             send(state)
         }
 
@@ -65,7 +90,9 @@ class QueryRouter(
         launch {
             when (val r = tmdb.searchMulti(cleaned)) {
                 is AppResult.Ok -> {
-                    lock.withLock { rawTitles = r.value }
+                    val ranked = TitleRanking.rank(cleaned, r.value)
+                    fetchAvailability(ranked)
+                    lock.withLock { rawTitles = ranked }
                     emit { it.copy(tmdbDone = true) }
                 }
                 is AppResult.Err -> emit { it.copy(tmdbDone = true, tmdbError = r.error) }
@@ -83,11 +110,13 @@ class QueryRouter(
                 is AppResult.Ok -> when (answer.value.intent) {
                     ClaudeIntent.TITLE -> {
                         val hits = resolveQueries(answer.value)
+                        fetchAvailability(hits)
                         lock.withLock { claudeTitles = hits }
                         emit { it.copy(claude = ClaudeStatus.Done) }
                     }
                     ClaudeIntent.RECOMMEND -> {
                         val suggestions = resolveRecommendations(answer.value.recommendations)
+                        fetchAvailability(suggestions.map { it.card })
                         emit { it.copy(suggestions = suggestions, claude = ClaudeStatus.Done) }
                     }
                     ClaudeIntent.UNCLEAR -> emit { it.copy(claude = ClaudeStatus.Done) }
@@ -130,5 +159,6 @@ class QueryRouter(
         const val HITS_PER_QUERY = 3
         const val MAX_RECOMMENDATIONS = 6
         const val MAX_REASON = 200
+        const val PROVIDER_CONCURRENCY = 6
     }
 }

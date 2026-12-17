@@ -29,7 +29,7 @@ class TmdbClientTest {
 
     @Before fun setUp() {
         server.start()
-        client = TmdbClient(Http.client(), keys, server.url("/3/").toString())
+        client = TmdbClient(Http.client(), keys, server.url("/3/").toString(), FixedRegion("RS"))
     }
 
     @After fun tearDown() = server.close()
@@ -105,7 +105,7 @@ class TmdbClientTest {
     }
 
     @Test fun missingKeyNeverCallsServer() {
-        val c = TmdbClient(Http.client(), FakeKeys(), server.url("/3/").toString())
+        val c = TmdbClient(Http.client(), FakeKeys(), server.url("/3/").toString(), FixedRegion("RS"))
         assertEquals(AppResult.Err(AppError.KeyMissing(Backend.TMDB)), run { c.searchMulti("x") })
         assertEquals(0, server.requestCount)
     }

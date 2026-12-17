@@ -24,18 +24,29 @@ data class TitleCard(
     val year: Int?,
     val overview: String,
     val posterPath: String?,
+    /** TMDB `popularity` i `vote_count` (samo za rangiranje rezultata, prototip #200). */
+    val popularity: Double = 0.0,
+    val voteCount: Int = 0,
 )
 
 /** Pružalac iz TMDB `watch/providers` (podaci JustWatch-a, NFR-5). */
 data class Provider(val providerId: Int, val name: String, val logoPath: String?)
 
-/** Dostupnost u regionu RS: tri grupe redom flatrate, rent, buy (AD-5, FR-6). */
+/**
+ * Dostupnost u regionu TV-a (RegionPort, #202): flatrate, rent, buy; [free] i [ads] su besplatno
+ * (sa reklamama) gledanje i računaju se kao „streaming“ zajedno sa flatrate (AD-5, FR-6).
+ */
 data class Availability(
     val flatrate: List<Provider>,
     val rent: List<Provider>,
     val buy: List<Provider>,
+    val free: List<Provider> = emptyList(),
+    val ads: List<Provider> = emptyList(),
 ) {
-    val isEmpty: Boolean get() = flatrate.isEmpty() && rent.isEmpty() && buy.isEmpty()
+    val isEmpty: Boolean get() = streaming.isEmpty() && rent.isEmpty() && buy.isEmpty()
+
+    /** Gleda se bez kupovine/iznajmljivanja: flatrate, pa free, pa ads (bez duplikata). */
+    val streaming: List<Provider> get() = (flatrate + free + ads).distinctBy { it.providerId }
 
     companion object {
         val NONE = Availability(emptyList(), emptyList(), emptyList())
@@ -48,6 +59,7 @@ data class TitleDetails(
     /** Naziv za Srbiju iz `translations` (`sr`), ako postoji. */
     val serbianTitle: String?,
     val numberOfSeasons: Int?,
+    /** Dostupnost u regionu TV-a (RegionPort); ime polja je ostalo iz vremena kad je region bio samo RS. */
     val availabilityRs: Availability,
     /** Wikidata Q-identifikator iz `external_ids.wikidata_id` (npr. "Q1234"). */
     val wikidataId: String?,

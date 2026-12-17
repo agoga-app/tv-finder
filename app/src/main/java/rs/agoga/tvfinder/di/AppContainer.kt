@@ -15,7 +15,9 @@ import rs.agoga.tvfinder.domain.model.TmdbImages
 import rs.agoga.tvfinder.domain.port.InstalledAppsPort
 import rs.agoga.tvfinder.domain.port.KeyStorePort
 import rs.agoga.tvfinder.domain.port.LauncherPort
+import rs.agoga.tvfinder.domain.port.MaxIdPort
 import rs.agoga.tvfinder.domain.port.NetflixIdPort
+import rs.agoga.tvfinder.domain.port.RegionPort
 import rs.agoga.tvfinder.domain.port.RecommendationPort
 import rs.agoga.tvfinder.domain.port.SettingsPort
 import rs.agoga.tvfinder.domain.port.TmdbPort
@@ -25,6 +27,7 @@ import rs.agoga.tvfinder.domain.usecase.QueryRouter
 import rs.agoga.tvfinder.domain.usecase.SpendGuard
 import rs.agoga.tvfinder.platform.launcher.LauncherAdapter
 import rs.agoga.tvfinder.platform.packages.InstalledAppsAdapter
+import rs.agoga.tvfinder.platform.region.RegionAdapter
 
 /**
  * Ručno spajanje (spine, di/): svi adapteri i slučajevi upotrebe žive koliko i proces. Bez DI biblioteke.
@@ -46,13 +49,18 @@ class AppContainer(context: Context) {
     /** Jedan deljeni klijent (AD-10). */
     val http = Http.client()
 
-    val tmdb: TmdbPort = TmdbClient(http, keys, TMDB_API)
+    /** Region TV-a sa uređaja (#202): vremenska zona, pa Locale, pa RS. */
+    val region: RegionPort = RegionAdapter()
+
+    val tmdb: TmdbPort = TmdbClient(http, keys, TMDB_API, region)
     val claudePort: RecommendationPort = ClaudeClient(http, keys, ANTHROPIC_API)
-    val netflixIds: NetflixIdPort = WikidataClient(http, WIKIDATA_API)
+    private val wikidata = WikidataClient(http, WIKIDATA_API)
+    val netflixIds: NetflixIdPort = wikidata
+    val maxIds: MaxIdPort = wikidata
 
     val claude = GuardedClaude(claudePort, spendGuard, settings)
     val queryRouter = QueryRouter(tmdb, claude)
-    val launchPlanner = LaunchPlanner(netflixIds)
+    val launchPlanner = LaunchPlanner(netflixIds, maxIds = maxIds)
 
     val installedApps: InstalledAppsPort = InstalledAppsAdapter(appContext)
     val launcher: LauncherPort = LauncherAdapter(appContext, installedApps)

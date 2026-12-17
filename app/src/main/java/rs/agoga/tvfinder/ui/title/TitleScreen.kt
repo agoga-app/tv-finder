@@ -63,6 +63,8 @@ fun TitleScreen(
     rememberedFocus: String?,
     onFocusChanged: (String) -> Unit,
     onBack: () -> Unit,
+    /** Zemlja TV-a za poruku „Not available in …“ (#202). */
+    country: String = "Serbia",
     onOpenSearchInApp: (service: ServiceId, title: String, originalTitle: String?, yearAndType: String, fromFocus: String) -> Unit,
 ) {
     val state by viewModel.state.collectAsState()
@@ -114,7 +116,7 @@ fun TitleScreen(
                         BackToResults(requesterFor, focus, onBack)
                     }
                     is WhereToWatch.NotInSerbia -> {
-                        Text(text = stringResource(R.string.title_not_in_serbia), style = AppType.title, color = AppColors.inkPrimary)
+                        Text(text = stringResource(R.string.title_not_in_serbia, country), style = AppType.title, color = AppColors.inkPrimary)
                         RentBuy(where.rent, where.buy)
                         BackToResults(requesterFor, focus, onBack)
                     }

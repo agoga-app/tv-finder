@@ -97,6 +97,8 @@ object DesignTokens {
         const val WIDTH_DP = 130
         /** Plakat 2:3 (širina : visina). */
         const val ASPECT = 2f / 3f
+        /** Značka usluge na plakatu (prototip #200): logo TMDB w92 prikazan u ovoj veličini. */
+        const val LOGO_DP = 28
     }
 
     /** `query-bar` iz DESIGN.md: visina 64 dp. Širina polja je izbor prototipa (Amelia-UI), nije u DESIGN.md. */

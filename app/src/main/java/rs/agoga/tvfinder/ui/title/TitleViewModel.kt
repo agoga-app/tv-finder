@@ -104,16 +104,33 @@ class TitleViewModel(
     fun watch(button: WatchButton) {
         _state.update { it.copy(missingService = null) }
         when (button.plan) {
-            // Usluga se otvara na početku: prvo E3, da Aleksandar vidi naziv (EXPERIENCE.md).
-            is LaunchPlan.Home -> _state.update { it.copy(nav = TitleNav.SearchInApp(button.service)) }
-            is LaunchPlan.TitleLink -> when (launcher.launch(button.plan)) {
-                LaunchOutcome.NeedsHome -> _state.update { it.copy(nav = TitleNav.SearchInApp(button.service)) }
-                LaunchOutcome.ServiceUnavailable -> {
-                    _state.update { it.copy(missingService = button.service) }
-                    installedApps.refresh()
+            // #202 item 8: plan je možda Home samo zato što Wikidata nije stigla u roku dok se ekran crtao
+            // (prva TLS veza ka www.wikidata.org na TV-u). Pre E3 se plan računa ponovo, sa dužim rokom.
+            is LaunchPlan.Home -> {
+                val details = _state.value.details
+                if (details == null || !planner.canLinkTitle(button.service, details)) {
+                    _state.update { it.copy(nav = TitleNav.SearchInApp(button.service)) }
+                    return
                 }
-                LaunchOutcome.OpenedTitle, LaunchOutcome.OpenedHome -> Unit
+                scope.launch {
+                    when (val again = planner.plan(button.service, details, LaunchPlanner.PRESS_DEADLINE_MS)) {
+                        is LaunchPlan.TitleLink -> launchLink(WatchButton(button.service, again))
+                        is LaunchPlan.Home -> _state.update { it.copy(nav = TitleNav.SearchInApp(button.service)) }
+                    }
+                }
             }
+            is LaunchPlan.TitleLink -> launchLink(button)
+        }
+    }
+
+    private fun launchLink(button: WatchButton) {
+        when (launcher.launch(button.plan)) {
+            LaunchOutcome.NeedsHome -> _state.update { it.copy(nav = TitleNav.SearchInApp(button.service)) }
+            LaunchOutcome.ServiceUnavailable -> {
+                _state.update { it.copy(missingService = button.service) }
+                installedApps.refresh()
+            }
+            LaunchOutcome.OpenedTitle, LaunchOutcome.OpenedHome -> Unit
         }
     }
 

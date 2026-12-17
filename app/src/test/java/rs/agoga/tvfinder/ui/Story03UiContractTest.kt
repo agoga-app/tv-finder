@@ -112,10 +112,12 @@ class Story03UiContractTest {
     @Test
     fun story03_backOnlyThroughStackAndOnlyWhenItCanPop() {
         // UX-DR4: Back jedan korak; na korenu Back pripada sistemu (izlaz bez dijaloga).
+        // #200: na korenu E1 sme da zatraži Back preko povratnog poziva (fokus nazad u polje upita); BackHandler je i dalje samo u AppRoot.
         val withBack = uiCode.filterValues { it.contains("BackHandler") || it.contains("onBackPressedDispatcher") }.keys
         assertEquals(setOf("AppRoot.kt"), withBack)
         val root = uiCode.getValue("AppRoot.kt")
-        assertTrue(root.contains("BackHandler(enabled = stack.size > 1) { viewModel.back() }"))
+        assertTrue(root.contains("BackHandler(enabled = stack.size > 1 || rootBack != null) { if (stack.size > 1) viewModel.back() else rootBack?.invoke() }"))
+        assertTrue("E1 prijavljuje Back kroz povratni poziv", root.contains("onRootBack = { rootBack = it }"))
         assertTrue("sealed interface Screen", uiCode.getValue("AppViewModel.kt").contains("sealed interface Screen"))
     }
 

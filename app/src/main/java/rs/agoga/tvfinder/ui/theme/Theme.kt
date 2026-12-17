@@ -103,6 +103,7 @@ object AppDimens {
     val buttonPrimaryMinWidth: Dp = DesignTokens.ButtonPrimary.MIN_WIDTH_DP.dp
     val buttonSecondaryHeight: Dp = DesignTokens.ButtonSecondary.HEIGHT_DP.dp
     val posterWidth: Dp = DesignTokens.PosterCard.WIDTH_DP.dp
+    val posterLogo: Dp = DesignTokens.PosterCard.LOGO_DP.dp
     val queryBarHeight: Dp = DesignTokens.QueryBar.HEIGHT_DP.dp
     val s1: Dp = DesignTokens.Spacing.S1.dp
     val detailPosterWidth: Dp = (DesignTokens.PosterCard.WIDTH_DP * 2).dp

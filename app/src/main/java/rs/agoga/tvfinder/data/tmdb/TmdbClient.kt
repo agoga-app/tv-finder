@@ -16,7 +16,9 @@ import rs.agoga.tvfinder.data.net.ioError
 import rs.agoga.tvfinder.data.tmdb.dto.DetailsDto
 import rs.agoga.tvfinder.data.tmdb.dto.ProviderDto
 import rs.agoga.tvfinder.data.tmdb.dto.ResultDto
+import rs.agoga.tvfinder.data.tmdb.dto.RegionProvidersDto
 import rs.agoga.tvfinder.data.tmdb.dto.SearchResponse
+import rs.agoga.tvfinder.data.tmdb.dto.WatchProvidersOnlyDto
 import rs.agoga.tvfinder.domain.model.AppError
 import rs.agoga.tvfinder.domain.model.AppResult
 import rs.agoga.tvfinder.domain.model.Availability
@@ -28,23 +30,30 @@ import rs.agoga.tvfinder.domain.model.TitleCard
 import rs.agoga.tvfinder.domain.model.TitleDetails
 import rs.agoga.tvfinder.domain.model.TitleRef
 import rs.agoga.tvfinder.domain.port.KeyStorePort
+import rs.agoga.tvfinder.domain.port.RegionPort
 import rs.agoga.tvfinder.domain.port.TmdbPort
 import java.io.IOException
 
 /**
  * TMDB v3 sa v4 Bearer tokenom (AD-5, ODLUKE §4). 401/403 -> KeyStorePort.markRejected(TMDB).
- * Keš detalja u memoriji, LRU 50 (spine, Keš).
+ * Keš detalja u memoriji, LRU 50 (spine, Keš); keš samih watch/providers LRU 300 (prototip #200).
+ * Region dostupnosti je region TV-a iz [regions] (#202).
  */
 class TmdbClient(
     private val http: OkHttpClient,
     private val keys: KeyStorePort,
     baseUrl: String,
+    private val regions: RegionPort,
     private val io: CoroutineDispatcher = Dispatchers.IO,
 ) : TmdbPort {
     private val base: HttpUrl = baseUrl.toHttpUrl()
 
     private val cache = object : LinkedHashMap<TitleRef, TitleDetails>(16, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<TitleRef, TitleDetails>?) = size > CACHE_SIZE
+    }
+
+    private val providersCache = object : LinkedHashMap<TitleRef, Availability>(64, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<TitleRef, Availability>?) = size > PROVIDERS_CACHE_SIZE
     }
 
     override suspend fun searchMulti(query: String): AppResult<List<TitleCard>> =
@@ -65,8 +74,17 @@ class TmdbClient(
         val r = get(
             DetailsDto.serializer(), "${ref.mediaType.tmdbPath}/${ref.tmdbId}",
             "append_to_response" to "watch/providers,external_ids,translations",
-        ).mapOk { toDetails(it, ref) }
+        ).mapOk { toDetails(it, ref, regions.region.code) }
         if (r is AppResult.Ok) synchronized(cache) { cache[ref] = r.value }
+        return r
+    }
+
+    override suspend fun watchProviders(ref: TitleRef): AppResult<Availability> {
+        synchronized(cache) { cache[ref] }?.let { return AppResult.Ok(it.availabilityRs) }
+        synchronized(providersCache) { providersCache[ref] }?.let { return AppResult.Ok(it) }
+        val r = get(WatchProvidersOnlyDto.serializer(), "${ref.mediaType.tmdbPath}/${ref.tmdbId}/watch/providers")
+            .mapOk { availability(it.results[regions.region.code]) }
+        if (r is AppResult.Ok) synchronized(providersCache) { providersCache[ref] = r.value }
         return r
     }
 
@@ -107,7 +125,13 @@ class TmdbClient(
 
     companion object {
         const val CACHE_SIZE = 50
-        const val REGION = "RS"
+        const val PROVIDERS_CACHE_SIZE = 300
+
+        fun availability(dto: RegionProvidersDto?): Availability {
+            dto ?: return Availability.NONE
+            fun List<ProviderDto>.map() = map { Provider(it.providerId, it.providerName, it.logoPath) }
+            return Availability(dto.flatrate.map(), dto.rent.map(), dto.buy.map(), dto.free.map(), dto.ads.map())
+        }
 
         fun year(date: String?): Int? = date?.takeIf { it.length >= 4 }?.substring(0, 4)?.toIntOrNull()
 
@@ -121,13 +145,14 @@ class TmdbClient(
                 year = year(dto.releaseDate ?: dto.firstAirDate),
                 overview = dto.overview.orEmpty(),
                 posterPath = dto.posterPath?.takeIf { it.isNotBlank() },
+                popularity = dto.popularity ?: 0.0,
+                voteCount = dto.voteCount ?: 0,
             )
         }
 
-        fun toDetails(dto: DetailsDto, ref: TitleRef): TitleDetails {
+        fun toDetails(dto: DetailsDto, ref: TitleRef, region: String): TitleDetails {
             val title = dto.title ?: dto.name ?: ""
-            val rs = dto.watchProviders?.results?.get(REGION)
-            fun List<ProviderDto>.map() = map { Provider(it.providerId, it.providerName, it.logoPath) }
+            val inRegion = dto.watchProviders?.results?.get(region)
             val sr = dto.translations?.translations
                 ?.firstOrNull { it.language == "sr" }?.data
                 ?.let { it.title ?: it.name }?.takeIf { it.isNotBlank() }
@@ -142,8 +167,7 @@ class TmdbClient(
                 ),
                 serbianTitle = sr,
                 numberOfSeasons = if (ref.mediaType == MediaType.TV) dto.numberOfSeasons else null,
-                availabilityRs = rs?.let { Availability(it.flatrate.map(), it.rent.map(), it.buy.map()) }
-                    ?: Availability.NONE,
+                availabilityRs = availability(inRegion),
                 wikidataId = dto.externalIds?.wikidataId?.takeIf { it.isNotBlank() },
             )
         }

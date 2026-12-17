@@ -12,28 +12,35 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import rs.agoga.tvfinder.data.net.Http
 import rs.agoga.tvfinder.data.net.await
+import rs.agoga.tvfinder.domain.port.MaxIdPort
 import rs.agoga.tvfinder.domain.port.NetflixIdPort
 import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Netflix ID iz Wikidata P1874 preko `wbgetclaims` na www.wikidata.org (AD-7, ODLUKE §6).
- * Bez ključa; opšti User-Agent; keš u memoriji po Q. Svaka greška je null (nikad na ekran).
+ * PROTOTIP (#200, item 6): i Max ID iz P8298 („HBO Max ID“, formatter https://play.max.com/$1).
+ * Bez ključa; opšti User-Agent; keš u memoriji po (Q, svojstvo). Svaka greška je null (nikad na ekran).
  */
 class WikidataClient(
     private val http: OkHttpClient,
     private val apiUrl: String,
     private val io: CoroutineDispatcher = Dispatchers.IO,
-) : NetflixIdPort {
+) : NetflixIdPort, MaxIdPort {
     private val cache = ConcurrentHashMap<String, String>()
     private val none = "" // keširan „nema ID-ja“
 
-    override suspend fun netflixId(wikidataId: String): String? {
+    override suspend fun netflixId(wikidataId: String): String? = claim(wikidataId, NETFLIX_PROPERTY, ::parse)
+
+    override suspend fun maxId(wikidataId: String): String? = claim(wikidataId, MAX_PROPERTY, ::parseMax)
+
+    private suspend fun claim(wikidataId: String, property: String, parser: (String) -> String?): String? {
         if (!Q_ID.matches(wikidataId)) return null
-        cache[wikidataId]?.let { return it.ifEmpty { null } }
+        val key = "$wikidataId/$property"
+        cache[key]?.let { return it.ifEmpty { null } }
         val url = apiUrl.toHttpUrl().newBuilder()
             .addQueryParameter("action", "wbgetclaims")
             .addQueryParameter("entity", wikidataId)
-            .addQueryParameter("property", NETFLIX_PROPERTY)
+            .addQueryParameter("property", property)
             .addQueryParameter("format", "json")
             .build()
         val request = Request.Builder().url(url).header("User-Agent", Http.USER_AGENT).build()
@@ -41,31 +48,46 @@ class WikidataClient(
             try {
                 http.newCall(request).await().use { resp ->
                     if (!resp.isSuccessful) return@use null
-                    parse(resp.body.string()) ?: none
+                    parser(resp.body.string()) ?: none
                 }
             } catch (_: java.io.IOException) {
                 null
             }
         } ?: return null
-        cache[wikidataId] = id
+        cache[key] = id
         return id.ifEmpty { null }
     }
 
     companion object {
         const val NETFLIX_PROPERTY = "P1874"
+        const val MAX_PROPERTY = "P8298"
         private val Q_ID = Regex("^Q[0-9]+$")
         private val NETFLIX_ID = Regex("^[0-9]{3,12}$")
 
+        /** Današnji oblik Max ID-ja: "movie/<uuid>" ili "show/<uuid>" (npr. Q61117344). */
+        private val MAX_ID_NEW = Regex("^(movie|show)/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
+
+        /** Stari HBO Max oblik: "feature/urn:hbo:feature:<id>" ili "series/urn:hbo:series:<id>" (npr. Q23572). */
+        private val MAX_ID_OLD = Regex("^(feature|series)/urn:hbo:(feature|series):[A-Za-z0-9_-]{5,40}$")
+
         /** Prvi P1874 string vrednosti koji je čist broj; inače null. */
-        fun parse(body: String): String? = try {
+        fun parse(body: String): String? = values(body, NETFLIX_PROPERTY).firstOrNull { NETFLIX_ID.matches(it) }
+
+        /** P8298: prednost ima novi oblik (movie/show + uuid), pa stari urn oblik; ostalo se odbacuje. */
+        fun parseMax(body: String): String? {
+            val all = values(body, MAX_PROPERTY)
+            return all.firstOrNull { MAX_ID_NEW.matches(it) } ?: all.firstOrNull { MAX_ID_OLD.matches(it) }
+        }
+
+        private fun values(body: String, property: String): List<String> = try {
             val root = Http.json.parseToJsonElement(body).jsonObject
-            (root["claims"] as? JsonObject)?.get(NETFLIX_PROPERTY)?.jsonArray
-                ?.firstNotNullOfOrNull { claim ->
+            (root["claims"] as? JsonObject)?.get(property)?.jsonArray
+                ?.mapNotNull { claim ->
                     claim.jsonObject["mainsnak"]?.jsonObject?.get("datavalue")?.jsonObject
-                        ?.get("value")?.jsonPrimitive?.content?.takeIf { NETFLIX_ID.matches(it) }
-                }
+                        ?.get("value")?.jsonPrimitive?.content
+                }.orEmpty()
         } catch (_: Exception) {
-            null
+            emptyList()
         }
     }
 }

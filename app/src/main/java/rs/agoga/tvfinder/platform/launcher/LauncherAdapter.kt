@@ -12,7 +12,8 @@ import rs.agoga.tvfinder.domain.port.LauncherPort
 
 /**
  * AD-7. TitleLink: ACTION_VIEW sa paketom usluge (+ extras); ActivityNotFound/Security -> NeedsHome.
- * Home: getLeanbackLaunchIntentForPackage, pa getLaunchIntentForPackage. Nema paketa -> ServiceUnavailable.
+ * Home: ako plan ima searchUri (Max, #200 item 6), prvo VIEW ka ekranu pretrage sa paketom usluge; inače ili
+ * ako to ne prođe: getLeanbackLaunchIntentForPackage, pa getLaunchIntentForPackage. Nema paketa -> ServiceUnavailable.
  */
 class LauncherAdapter(
     context: Context,
@@ -43,7 +44,7 @@ class LauncherAdapter(
                     LaunchOutcome.NeedsHome
                 }
             }
-            is LaunchPlan.Home -> try {
+            is LaunchPlan.Home -> plan.searchUri?.let { uri -> openSearch(pkg, uri) } ?: try {
                 ctx.startActivity(home.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                 LaunchOutcome.OpenedHome
             } catch (_: ActivityNotFoundException) {
@@ -53,6 +54,19 @@ class LauncherAdapter(
                 installedApps.refresh()
                 LaunchOutcome.ServiceUnavailable
             }
+        }
+    }
+
+    /** VIEW ka ekranu pretrage usluge; null kad aplikacija ne primi adresu (tada ide početni ekran). */
+    private fun openSearch(pkg: String, uri: String): LaunchOutcome? {
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(uri)).setPackage(pkg).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        return try {
+            ctx.startActivity(intent)
+            LaunchOutcome.OpenedHome
+        } catch (_: ActivityNotFoundException) {
+            null
+        } catch (_: SecurityException) {
+            null
         }
     }
 }

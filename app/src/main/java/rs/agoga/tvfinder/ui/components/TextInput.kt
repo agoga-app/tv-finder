@@ -25,6 +25,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -63,6 +64,8 @@ fun TextInput(
         cursorBrush = SolidColor(AppColors.accent),
         visualTransformation = if (secret) PasswordVisualTransformation() else VisualTransformation.None,
         keyboardOptions = KeyboardOptions(
+            // #200: tastatura TV-a ne sme da pretvori prvo slovo ključa u veliko (eyJ -> EyJ).
+            capitalization = KeyboardCapitalization.None,
             keyboardType = if (secret) KeyboardType.Password else KeyboardType.Text,
             imeAction = if (secret) ImeAction.Done else ImeAction.Search,
             autoCorrectEnabled = !secret,
