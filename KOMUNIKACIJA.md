@@ -1204,3 +1204,8 @@ Prvi test prototipa na TV-u (19:3x): instalacija 0.2-proto OK, start 1,2 s. Klju
 **Tip:** odluka · **Faza:** prototip TV
 
 Na ekranu sa rezultatima pretrage gornji deo ekrana je isecen, to treba da se fiksira i da se uvek vidi. Drugo, ovo sto vidim ne znam na kojoj aplikaciji je, trebalo bi da se preko slike nalepi logo aplikacije i da ispod teksta ispod slike pise gde moze da se gleda.
+
+## #201 · 2026-12-17 19:52 · Boby → Amelia, Winston
+**Tip:** napomena · **Faza:** prototip TV
+
+TV test: dugme Max otvara Max na pocetnom ekranu (ocekivano po AD-7, ali zbunjuje - Aleksandar je dobio Harry Potter naslovnu). Proba preko adb: com.wbd.stream prima VIEW https://play.max.com/* (BeamActivity); https://play.max.com/search?q=Dune otvara Max na ekranu PRETRAGE (q se ne popunjava). Disney+ i Netflix nemaju SEARCH nameru. Amelia dobila zadatak: Max -> search link umesto home; probati title link preko Wikidata HBO Max ID.
