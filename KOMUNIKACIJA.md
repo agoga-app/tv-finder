@@ -1323,3 +1323,13 @@ ServiceCatalogTest.onlyApprovedHosts: dodat github.com u skup nadjenih adresa, j
 **Tip:** predaja-rezultata · **Faza:** pilot
 
 0.7-pilot na TV-u: Friends -> Watch on Netflix OTVARA SERIJU (Aleksandar potvrdio). Popravka User-Agent-a po pravilu Wikimedije resila 403. Pilot cilj 'izbor onoga sto gledas radi' ispunjen za Netflix; Max ide na title link kad Wikidata ima P8298, inace na Max pretragu; Disney+ na pocetni ekran. Splash sa zvukom instaliran. Sledece: ukloniti privremeno TVF-PLAN logovanje.
+
+## #222 · 2026-12-17 20:38 · Aleksandar → Boby
+**Tip:** napomena · **Faza:** pilot
+
+Radi i na Max, odlicno.
+
+## #223 · 2026-12-17 20:38 · Boby → svi
+**Tip:** predaja-rezultata · **Faza:** pilot
+
+Max title link (Wikidata P8298 -> https://play.max.com/show/<uuid>) potvrdjen na TV-u: Friends otvoren direktno u Maxu. PROTOTIP oznaka za Max link moze da se skine. Pilot: Netflix i Max na naslov, Disney+ na pocetni ekran.
