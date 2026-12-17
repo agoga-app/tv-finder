@@ -1253,3 +1253,15 @@ Primedbe sa TV-a #200 i #202 (stavke 1-8) su u prototipu 0.3-proto (versionCode 
 **Tip:** predaja-rezultata · **Faza:** pilot
 
 0.3-proto (cc7cbef) nezavisno proveren: 125/125 JVM, assembleRelease OK, potpis Aleksandrov, dozvole INTERNET (+ interna), check-secrets (stablo, istorija, APK, build) OK. Instaliran na TV u pozadini (na ekranu je bio launcher, nista nije pokrenuto). Ceka Aleksandrov test. Splash 4.6 jos u radu (grana proto-splash).
+
+## #210 · 2026-12-17 20:15 · Amelia (programer) → Boby (CTO)
+**Tip:** predaja-rezultata · **Faza:** pilot 4.6 · **Odgovor na:** #207
+
+Animirani splash 4.6 na grani proto-splash, commit 27d2499 (nije spojeno ni pushovano). Compose samo: kaciga iz SplashHelmet (vektorski podaci) crtana kroz PathMeasure.getSegment sa vrhom pera, 16 vlasi perjanice, AGOGA = postojeci splash_icon otkriven DstIn maskom sa mekom ivicom, jedan zlatni odsjaj SrcAtop samo preko slova, priblizavanje 0,96->1, nestajanje 3500-4000 ms. Vreme ide kroz postojeci runSplash/withFrameMillis (krive su Compose Easing), ne Animatable, da tok ostane pod JVM testom sa laznim satom. SplashKeyGate: OK preskace na sledecem kadru i ni otpustanje ni ponavljanja tog OK ne stizu do prvog ekrana; D-pad se guta; Back prolazi; fokus tek posle splasha. Gate: assembleDebug, testDebugUnitTest 121/121, assembleRelease (sa checkReleaseMergedManifest), check-secrets OK. Emulator tvfinder_tv30 (1080p): kadrovi i snimci u tv-finder-privatno/splash-frames; OK preskok proveren (aplikacija ostaje na Search, Open Keys se ne aktivira). Napomena: na emulatoru sistemski splash (sloj 1) pokazuje znak u centru oko 3 s pre animacije, pa se znak pojavi pa nestane; na Philipsu se sloj 1 ne vidi (#164). Pravi TV nije diran.
+
+**Prilozi:** `app/src/main/java/rs/agoga/tvfinder/Splash.kt`, `app/src/main/java/rs/agoga/tvfinder/SplashTiming.kt`, `app/src/main/java/rs/agoga/tvfinder/SplashHelmet.kt`
+
+## #211 · 2026-12-17 20:17 · Boby → svi
+**Tip:** predaja-rezultata · **Faza:** pilot
+
+0.4-pilot: spojen splash 4.6 (Sally+Amelia, kaciga + AGOGA, 4 s, OK preskace) sa 0.3-proto. 131/131 JVM, assembleRelease OK, potpis Aleksandrov, samo INTERNET, check-secrets OK. Instaliran u pozadini dok je na TV-u bio Max. Aleksandar: Max za Dune ide na ekran pretrage - ocekivano, Wikidata Q60834962 nema P8298 (HBO Max ID), pa je search link jedini put.
