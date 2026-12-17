@@ -33,6 +33,10 @@ object AppColors {
     val error = Color(DesignTokens.Colors.ERROR)
     val scrim = Color(DesignTokens.Colors.SCRIM)
     val transparent = Color.Transparent
+
+    /** QR: crni moduli na belom, bez obzira na tamnu temu (kamere telefona to najlakše čitaju). */
+    val qrDark = Color.Black
+    val qrLight = Color.White
     val showcasePosterTop = Color(DesignTokens.ShowcasePoster.TOP)
     val showcasePosterBottom = Color(DesignTokens.ShowcasePoster.BOTTOM)
 }
@@ -108,6 +112,7 @@ object AppDimens {
     val s1: Dp = DesignTokens.Spacing.S1.dp
     val detailPosterWidth: Dp = (DesignTokens.PosterCard.WIDTH_DP * 2).dp
     val textFieldWidth: Dp = DesignTokens.QueryBar.FIELD_WIDTH_DP.dp
+    val qrSize: Dp = DesignTokens.PhoneQr.SIZE_DP.dp
 }
 
 @Composable

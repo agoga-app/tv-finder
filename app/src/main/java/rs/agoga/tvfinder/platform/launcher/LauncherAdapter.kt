@@ -9,7 +9,6 @@ import rs.agoga.tvfinder.domain.model.LaunchPlan
 import rs.agoga.tvfinder.domain.model.ServiceCatalog
 import rs.agoga.tvfinder.domain.port.InstalledAppsPort
 import rs.agoga.tvfinder.domain.port.LauncherPort
-import rs.agoga.tvfinder.domain.usecase.PlanTrace
 
 /**
  * AD-7. TitleLink: ACTION_VIEW sa paketom usluge (+ extras); ActivityNotFound/Security -> NeedsHome.
@@ -30,7 +29,6 @@ class LauncherAdapter(
             installedApps.refresh()
             return LaunchOutcome.ServiceUnavailable
         }
-        PlanTrace.log("launch ${plan.serviceId}: ${if (plan is LaunchPlan.TitleLink) "TitleLink ${plan.uri}" else "Home"}")
         return when (plan) {
             is LaunchPlan.TitleLink -> {
                 val intent = Intent(Intent.ACTION_VIEW, Uri.parse(plan.uri))
@@ -39,13 +37,10 @@ class LauncherAdapter(
                 plan.extras.forEach { (k, v) -> intent.putExtra(k, v) }
                 try {
                     ctx.startActivity(intent)
-                    PlanTrace.log("launch ${plan.serviceId}: VIEW poslat")
                     LaunchOutcome.OpenedTitle
                 } catch (_: ActivityNotFoundException) {
-                    PlanTrace.log("launch ${plan.serviceId}: VIEW ActivityNotFoundException -> NeedsHome")
                     LaunchOutcome.NeedsHome
                 } catch (_: SecurityException) {
-                    PlanTrace.log("launch ${plan.serviceId}: VIEW SecurityException -> NeedsHome")
                     LaunchOutcome.NeedsHome
                 }
             }

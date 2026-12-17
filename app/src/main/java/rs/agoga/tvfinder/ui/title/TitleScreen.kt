@@ -23,6 +23,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -36,6 +39,7 @@ import rs.agoga.tvfinder.ui.components.serviceName
 import rs.agoga.tvfinder.ui.components.yearAndType
 import rs.agoga.tvfinder.ui.focus.FocusGrid
 import rs.agoga.tvfinder.ui.focus.FocusHost
+import rs.agoga.tvfinder.ui.focus.FocusTarget
 import rs.agoga.tvfinder.domain.model.LaunchPlan
 import rs.agoga.tvfinder.domain.model.ServiceId
 import rs.agoga.tvfinder.ui.theme.AppColors
@@ -47,6 +51,21 @@ object TitleFocus {
     const val BACK = "back_results"
     fun watch(service: ServiceId) = "watch:$service"
 }
+
+/**
+ * Početni fokus E2 kad stignu dugmad (0.8-pilot): dugme koje otvara baš naslov (TitleLink), Netflix pa Max pa ostale;
+ * bez TitleLink-a prvo dugme po redosledu kataloga. Zapamćen element (povratak sa E3) ima prednost. Bez dugmadi: null.
+ */
+fun titleInitialFocus(where: WhereToWatch, remembered: String? = null): String? {
+    val buttons = (where as? WhereToWatch.Buttons)?.buttons?.takeIf { it.isNotEmpty() } ?: return null
+    val keys = buttons.map { TitleFocus.watch(it.service) }
+    if (remembered != null && remembered in keys) return remembered
+    val linked = buttons.filter { it.plan is LaunchPlan.TitleLink }
+        .sortedBy { TITLE_LINK_PRIORITY.indexOf(it.service).let { i -> if (i < 0) Int.MAX_VALUE else i } }
+    return TitleFocus.watch((linked.firstOrNull() ?: buttons.first()).service)
+}
+
+private val TITLE_LINK_PRIORITY = listOf(ServiceId.NETFLIX, ServiceId.MAX)
 
 /** Redosled fokusa E2: dugmad za gledanje u koloni; bez njih Try again / Back to results. */
 fun titleGrid(where: WhereToWatch): FocusGrid<String> = FocusGrid(
@@ -77,9 +96,17 @@ fun TitleScreen(
         onOpenSearchInApp(nav.service, state.details?.serbianTitle ?: card.title, card.originalTitle, yearType, TitleFocus.watch(nav.service))
     }
 
+    // Kad stignu dugmad, fokus ide na ono koje otvara naslov (0.8-pilot), a ne ostaje na nestalom „Back to results“.
+    val initial = titleInitialFocus(state.where, rememberedFocus)
+    var target by remember { mutableStateOf<FocusTarget<String>?>(null) }
+    LaunchedEffect(initial) {
+        if (initial != null) target = FocusTarget(initial, (target?.seq ?: 0L) + 1)
+    }
+
     FocusHost(
         grid = titleGrid(state.where),
         remembered = rememberedFocus,
+        focusTarget = target,
         modifier = Modifier.fillMaxSize().padding(horizontal = AppDimens.safeX, vertical = AppDimens.safeY),
     ) { requesterFor, focused ->
         val focus: (String) -> Unit = { key ->

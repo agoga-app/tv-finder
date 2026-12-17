@@ -55,6 +55,7 @@ import rs.agoga.tvfinder.ui.theme.AppType
 object SearchFocus {
     const val OPEN_KEYS = "open_keys"
     const val QUERY = "query"
+    const val PHONE = "phone"
     const val SEARCH = "search"
     const val SETTINGS = "settings"
     const val RETRY = "retry"
@@ -69,7 +70,7 @@ object SearchFocus {
 fun searchRows(state: SearchUiState): List<List<String>> {
     val rows = mutableListOf<List<String>>()
     if (state.keysMissing) rows += listOf(SearchFocus.OPEN_KEYS)
-    rows += listOf(SearchFocus.QUERY, SearchFocus.SEARCH, SearchFocus.SETTINGS)
+    rows += listOf(SearchFocus.QUERY, SearchFocus.PHONE, SearchFocus.SEARCH, SearchFocus.SETTINGS)
     when (val phase = state.phase) {
         is SearchPhase.Results -> {
             if (phase.suggestions.isNotEmpty()) rows += phase.suggestions.map { cardKey(SearchFocus.SUGGESTION, it.card) }
@@ -94,7 +95,8 @@ fun searchGrid(state: SearchUiState): FocusGrid<String> = FocusGrid(searchRows(s
 
 /** Zaglavlje (keys + traka upita) je fiksno; sve ispod je oblast rezultata koja se skroluje (#200). */
 fun isHeaderKey(key: String?): Boolean =
-    key == SearchFocus.OPEN_KEYS || key == SearchFocus.QUERY || key == SearchFocus.SEARCH || key == SearchFocus.SETTINGS
+    key == SearchFocus.OPEN_KEYS || key == SearchFocus.QUERY || key == SearchFocus.PHONE || key == SearchFocus.SEARCH ||
+        key == SearchFocus.SETTINGS
 
 /** Gore iz prvog reda ispod trake upita uvek vraća na polje upita (#200), bez obzira na kolonu. */
 fun searchRedirect(state: SearchUiState, from: String, direction: Direction): String? {
@@ -147,11 +149,19 @@ fun SearchScreen(
         }
     }
 
-    val consumesBack = searchConsumesBack(state, focusedKey)
-    val backToQuery by rememberUpdatedState { target = FocusTarget(SearchFocus.QUERY, ++targetSeq) }
+    // Otvoren QR ekran troši Back i zatvara se (0.8-pilot).
+    val consumesBack = state.phone != null || searchConsumesBack(state, focusedKey)
+    val backToQuery by rememberUpdatedState {
+        if (state.phone != null) viewModel.dismissPhoneInput() else target = FocusTarget(SearchFocus.QUERY, ++targetSeq)
+    }
     DisposableEffect(consumesBack) {
         onRootBack(if (consumesBack) ({ backToQuery() }) else null)
         onDispose { onRootBack(null) }
+    }
+
+    state.phone?.let { phone ->
+        PhoneInputOverlay(phone = phone, onClose = viewModel::dismissPhoneInput)
+        return
     }
 
     FocusHost(
@@ -182,7 +192,7 @@ fun SearchScreen(
                     )
                 }
             }
-            QueryBar(state, viewModel, requesterFor, focus, onOpenSettings)
+            QueryBar(state, viewModel, requesterFor, focus, onOpenSettings) { target = null }
             Column(
                 verticalArrangement = Arrangement.spacedBy(AppDimens.s5),
                 modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll),
@@ -304,13 +314,9 @@ private fun QueryBar(
     requesterFor: (String) -> FocusRequester,
     focus: (String) -> Unit,
     onOpenSettings: (String) -> Unit,
+    onOpenPhone: () -> Unit,
 ) {
     Row(horizontalArrangement = Arrangement.spacedBy(AppDimens.s4), verticalAlignment = Alignment.CenterVertically) {
-        // Glas je kasniji odsečak (Boby #188): dugme se vidi, ali nije fokusabilno.
-        Column {
-            Text(text = stringResource(R.string.search_speak), style = AppType.title, color = AppColors.inkMuted)
-            Text(text = stringResource(R.string.search_voice_soon), style = AppType.caption, color = AppColors.inkMuted)
-        }
         TextInput(
             value = state.query,
             onValueChange = viewModel::onQueryChange,
@@ -320,6 +326,17 @@ private fun QueryBar(
             onFocused = { focus(SearchFocus.QUERY) },
             onSubmit = viewModel::submit,
             modifier = Modifier.width(AppDimens.textFieldWidth),
+        )
+        // „Type on phone“ (Aleksandar #228): TV nema mikrofon, tastatura Philips aplikacije je blokirana.
+        SecondaryButton(
+            text = stringResource(R.string.search_phone),
+            contentDescription = stringResource(R.string.search_phone_description),
+            focusRequester = requesterFor(SearchFocus.PHONE),
+            onFocused = { focus(SearchFocus.PHONE) },
+            onClick = {
+                onOpenPhone()
+                viewModel.openPhoneInput()
+            },
         )
         PrimaryButton(
             text = stringResource(R.string.search_button),

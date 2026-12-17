@@ -32,3 +32,26 @@ interface NetflixIdPort {
 interface MaxIdPort {
     suspend fun maxId(wikidataId: String): String?
 }
+
+/**
+ * „Type on phone“ (0.8-pilot, Boby #229): jednokratni lokalni HTTP server u kućnoj mreži. [open] ga pokreće i vraća
+ * sesiju sa URL-om za QR; null kad TV nema LAN IPv4 adresu ili server ne može da se veže.
+ * [onQuery] dobija tekst upita (najviše 300 znakova) sa pozadinske niti; posle njega sesija se sama zatvara.
+ * [onClosed] se zove tačno jednom, sa razlogom.
+ */
+interface PhoneInputPort {
+    fun open(onQuery: (String) -> Unit, onClosed: (PhoneInputEnd) -> Unit): PhoneInputSession?
+}
+
+interface PhoneInputSession {
+    /** `http://<LAN IPv4>:<port>/t/<token>`; nikad se ne loguje. */
+    val url: String
+
+    /** Koliko još server prima upit (0 kad je istekao ili zatvoren). */
+    fun remainingMs(): Long
+
+    /** Zaustavlja server; posle ovoga token ne važi. Bezbedno je zvati više puta. */
+    fun close()
+}
+
+enum class PhoneInputEnd { SUBMITTED, TIMEOUT, CLOSED, FAILED }

@@ -15,12 +15,20 @@
 
     <!-- E1 Search (EXPERIENCE.md). Tekstovi tačno kao kod Sally; ono što ona ne propisuje je izbor prototipa.
          search_try: srpski primer je namerno na srpskom (Sally); š i ć su zapisani kao \\u escape, jer test 0.3 ne pušta dijakritike u strings.xml. -->
-    <string name="search_placeholder">Say or type what you want to watch</string>
+    <string name="search_placeholder">Type what you want to watch</string>
     <string name="search_try">Try: \"Shogun\" or \"ne\u0161to kao Dark, ali kra\u0107e\"</string>
     <string name="search_field_description">Search text. Press OK to type.</string>
     <string name="search_button">Search</string>
-    <string name="search_speak">Speak</string>
-    <string name="search_voice_soon">Voice coming soon</string>
+    <!-- Type on phone (0.8-pilot, Aleksandar #228, Boby #229): QR ekran preko E1. -->
+    <string name="search_phone">Type on phone</string>
+    <string name="search_phone_description">Type on phone. Shows a QR code to type your search on your phone.</string>
+    <string name="phone_title">Type on your phone</string>
+    <string name="phone_hint">Scan with your phone camera. Works on your home Wi-Fi.</string>
+    <string name="phone_or_open">Or open this address on your phone:</string>
+    <string name="phone_closes_in">Closes in %1$d s</string>
+    <string name="phone_close">Close</string>
+    <string name="phone_qr_description">QR code that opens a page for typing your search on your phone</string>
+    <string name="phone_unavailable">This TV isn\'t on a home network right now, so your phone can\'t reach it.</string>
     <string name="search_settings">Settings</string>
     <string name="search_searching">Searching for \"%1$s\"…</string>
     <string name="search_finding_suggestions">Finding suggestions…</string>

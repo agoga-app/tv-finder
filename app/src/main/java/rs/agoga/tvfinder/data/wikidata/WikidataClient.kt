@@ -14,7 +14,6 @@ import rs.agoga.tvfinder.data.net.Http
 import rs.agoga.tvfinder.data.net.await
 import rs.agoga.tvfinder.domain.port.MaxIdPort
 import rs.agoga.tvfinder.domain.port.NetflixIdPort
-import rs.agoga.tvfinder.domain.usecase.PlanTrace
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -35,16 +34,9 @@ class WikidataClient(
     override suspend fun maxId(wikidataId: String): String? = claim(wikidataId, MAX_PROPERTY, ::parseMax)
 
     private suspend fun claim(wikidataId: String, property: String, parser: (String) -> String?): String? {
-        if (!Q_ID.matches(wikidataId)) {
-            PlanTrace.log("wikidata $property: Q-ID nije ispravan")
-            return null
-        }
+        if (!Q_ID.matches(wikidataId)) return null
         val key = "$wikidataId/$property"
-        cache[key]?.let {
-            PlanTrace.log("wikidata $wikidataId $property: iz keša, ID ${if (it.isEmpty()) "nema" else "ima"}")
-            return it.ifEmpty { null }
-        }
-        PlanTrace.log("wikidata $wikidataId $property: zahtev")
+        cache[key]?.let { return it.ifEmpty { null } }
         val url = apiUrl.toHttpUrl().newBuilder()
             .addQueryParameter("action", "wbgetclaims")
             .addQueryParameter("entity", wikidataId)
@@ -59,25 +51,14 @@ class WikidataClient(
         val id = withContext(io) {
             try {
                 http.newCall(request).await().use { resp ->
-                    PlanTrace.log("wikidata $wikidataId $property: HTTP ${resp.code}")
                     if (!resp.isSuccessful) {
-                        // PRIVREMENO (TVF-PLAN): telo odbijanja Wikimedie kaže razlog; nema tajni (zahtev nema ključ).
-                        val reason = runCatching { resp.peekBody(LOG_BODY_BYTES).string() }.getOrDefault("")
-                            .replace(Regex("\\s+"), " ").take(200)
-                        PlanTrace.log("wikidata $wikidataId $property: telo: $reason")
                         // Greška se nikad ne kešira kao „nema ID-ja“: sledeći pritisak pita ponovo.
                         return@use null
                     }
-                    val parsed = parser(resp.body.string())
-                    PlanTrace.log("wikidata $wikidataId $property: ID ${if (parsed == null) "nije nađen" else "nađen"}")
-                    parsed ?: none
+                    parser(resp.body.string()) ?: none
                 }
-            } catch (e: java.io.IOException) {
-                PlanTrace.log("wikidata $wikidataId $property: mreža ${e.javaClass.name}")
+            } catch (_: java.io.IOException) {
                 null
-            } catch (e: RuntimeException) {
-                PlanTrace.log("wikidata $wikidataId $property: izuzetak ${e.javaClass.name}")
-                throw e
             }
         } ?: return null
         cache[key] = id
@@ -87,7 +68,6 @@ class WikidataClient(
     companion object {
         const val NETFLIX_PROPERTY = "P1874"
         const val MAX_PROPERTY = "P8298"
-        private const val LOG_BODY_BYTES = 2_048L
         private val Q_ID = Regex("^Q[0-9]+$")
         private val NETFLIX_ID = Regex("^[0-9]{3,12}$")
 

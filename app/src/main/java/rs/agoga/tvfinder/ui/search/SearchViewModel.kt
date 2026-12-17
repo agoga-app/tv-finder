@@ -17,6 +17,8 @@ import rs.agoga.tvfinder.domain.model.AppError
 import rs.agoga.tvfinder.domain.model.ClaudeStatus
 import rs.agoga.tvfinder.domain.model.KeyState
 import rs.agoga.tvfinder.domain.port.KeyStorePort
+import rs.agoga.tvfinder.domain.port.PhoneInputPort
+import rs.agoga.tvfinder.domain.port.PhoneInputSession
 import rs.agoga.tvfinder.domain.model.Query
 import rs.agoga.tvfinder.domain.model.QueryState
 import rs.agoga.tvfinder.domain.model.Suggestion
@@ -60,6 +62,15 @@ sealed interface SearchPhase {
     data class Failed(val text: String, val failure: SearchFailure) : SearchPhase
 }
 
+/** „Type on phone“ (0.8-pilot): QR ekran preko E1. */
+sealed interface PhoneInputUi {
+    /** Server radi: QR i adresa [url], odbrojavanje [secondsLeft]. */
+    data class Showing(val url: String, val secondsLeft: Int) : PhoneInputUi
+
+    /** TV nema LAN adresu (ili server nije mogao da krene): samo poruka i Close. */
+    data object Unavailable : PhoneInputUi
+}
+
 data class SearchUiState(
     val query: String = "",
     val phase: SearchPhase = SearchPhase.Idle,
@@ -73,6 +84,8 @@ data class SearchUiState(
     val showAll: Boolean = false,
     /** Instalirane usluge iz kataloga: njihovi logoi idu prvi i istaknuti (#200). */
     val installed: Set<ServiceId> = emptySet(),
+    /** Otvoren QR ekran „Type on phone“; null kad je zatvoren. */
+    val phone: PhoneInputUi? = null,
 )
 
 /** E1 Search (AD-3): upit ide u QueryRouter; novi upit otkazuje stari, stanje sa tuđim queryId se odbacuje. */
@@ -86,6 +99,8 @@ class SearchViewModel(
     installedApps: StateFlow<Set<ServiceId>>? = null,
     /** Region TV-a (#202): samo za tekst poruka; filtriranje radi QueryRouter + [reduce]. */
     val region: DetectedRegion = DetectedRegion(RegionDetector.FALLBACK, RegionSource.DEFAULT),
+    /** „Type on phone“ (Boby #229); null u testovima koji ga ne koriste. */
+    private val phoneInput: PhoneInputPort? = null,
 ) : ScreenViewModel(testScope) {
 
     private val _state = MutableStateFlow(SearchUiState())
@@ -149,6 +164,64 @@ class SearchViewModel(
         }
     }
 
+    private var phoneSession: PhoneInputSession? = null
+    private var phoneTicker: Job? = null
+
+    /** Raste sa svakim otvaranjem i zatvaranjem: povratni poziv stare sesije se odbacuje. */
+    private var phoneGen = 0L
+
+    /**
+     * „Type on phone“: pokreće jednokratni server i prikazuje QR. Upit sa telefona ide u traku i odmah u pretragu
+     * (TMDB + Claude), QR se zatvara. Odbrojavanje zatvara QR kad server istekne (najviše 120 s).
+     */
+    fun openPhoneInput() {
+        dismissPhoneInput()
+        val gen = phoneGen
+        val session = phoneInput?.open(
+            onQuery = { text -> scope.launch { if (gen == phoneGen) phoneQuery(text) } },
+            onClosed = { scope.launch { if (gen == phoneGen) dismissPhoneInput() } },
+        )
+        if (session == null) {
+            _state.update { it.copy(phone = PhoneInputUi.Unavailable) }
+            return
+        }
+        phoneSession = session
+        _state.update { it.copy(phone = PhoneInputUi.Showing(session.url, secondsLeft(session))) }
+        phoneTicker = scope.launch {
+            while (true) {
+                delay(TICK_MS)
+                val left = secondsLeft(session)
+                if (left <= 0) {
+                    dismissPhoneInput()
+                    break
+                }
+                _state.update { s -> (s.phone as? PhoneInputUi.Showing)?.let { s.copy(phone = it.copy(secondsLeft = left)) } ?: s }
+            }
+        }
+    }
+
+    /** Close, Back ili kraj sesije: server staje, token više ne važi. */
+    fun dismissPhoneInput() {
+        phoneGen++
+        val ticker = phoneTicker
+        phoneTicker = null
+        phoneSession?.close()
+        phoneSession = null
+        _state.update { it.copy(phone = null) }
+        ticker?.cancel()
+    }
+
+    private fun phoneQuery(text: String) {
+        dismissPhoneInput()
+        _state.update { it.copy(query = text.take(MAX_QUERY)) }
+        submit()
+    }
+
+    override fun onCleared() {
+        dismissPhoneInput()
+        super.onCleared()
+    }
+
     /** „Show all results“ (#202): isti upit, bez filtera po regionu; fokus ide na prvi rezultat. */
     fun showAll() {
         val (text, qs) = last ?: return
@@ -172,6 +245,9 @@ class SearchViewModel(
         const val MAX_QUERY = Query.MAX_LENGTH
         const val LIVE_MIN_CHARS = 3
         const val LIVE_DEBOUNCE_MS = 300L
+        const val TICK_MS = 1_000L
+
+        fun secondsLeft(session: PhoneInputSession): Int = ((session.remainingMs() + 999) / 1_000).toInt()
 
         fun reduce(text: String, qs: QueryState, showAll: Boolean = false): SearchPhase {
             val notice = (qs.claude as? ClaudeStatus.Unavailable)?.cause?.let(::noticeFor)

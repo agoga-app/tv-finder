@@ -68,6 +68,7 @@ fun AppRoot(viewModel: AppViewModel, splashActive: Boolean) {
                             SearchViewModel(
                                 deps.queryRouter::run, deps.keyStore, deps.queryRouter::live,
                                 installedApps = deps.installedApps.installed, region = deps.region.region,
+                                phoneInput = deps.phoneInput,
                             )
                         },
                         rememberedFocus = entry.focusKey,

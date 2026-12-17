@@ -5,6 +5,7 @@ import rs.agoga.tvfinder.di.AppContainer
 import rs.agoga.tvfinder.domain.port.InstalledAppsPort
 import rs.agoga.tvfinder.domain.port.KeyStorePort
 import rs.agoga.tvfinder.domain.port.LauncherPort
+import rs.agoga.tvfinder.domain.port.PhoneInputPort
 import rs.agoga.tvfinder.domain.port.RegionPort
 import rs.agoga.tvfinder.domain.port.SettingsPort
 import rs.agoga.tvfinder.domain.port.TmdbPort
@@ -26,9 +27,10 @@ class UiDeps(
     val settings: SettingsPort,
     val spendGuard: SpendGuard,
     val region: RegionPort,
+    val phoneInput: PhoneInputPort,
 ) {
     companion object {
-        fun from(c: AppContainer) = UiDeps(c.queryRouter, c.tmdb, c.installedApps, c.launchPlanner, c.launcher, c.keys, c.settings, c.spendGuard, c.region)
+        fun from(c: AppContainer) = UiDeps(c.queryRouter, c.tmdb, c.installedApps, c.launchPlanner, c.launcher, c.keys, c.settings, c.spendGuard, c.region, c.phoneInput)
     }
 }
 

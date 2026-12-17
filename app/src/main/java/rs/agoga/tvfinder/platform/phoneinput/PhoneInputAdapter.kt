@@ -1,0 +1,71 @@
+package rs.agoga.tvfinder.platform.phoneinput
+
+import android.os.SystemClock
+import android.util.Log
+import rs.agoga.tvfinder.domain.port.PhoneInputEnd
+import rs.agoga.tvfinder.domain.port.PhoneInputPort
+import rs.agoga.tvfinder.domain.port.PhoneInputSession
+import java.io.IOException
+import java.net.Inet4Address
+import java.net.NetworkInterface
+import java.security.SecureRandom
+
+/** LAN IPv4 adresa TV-a preko NetworkInterface (bez ACCESS_WIFI_STATE, Boby #229). */
+object LanAddress {
+    data class Candidate(val interfaceName: String, val address: Inet4Address)
+
+    /** Samo privatne (site-local) IPv4 adrese; prednost imaju wlan i eth, pa prva ostala. Null ako nema nijedne. */
+    fun choose(candidates: List<Candidate>): Inet4Address? {
+        val lan = candidates.filter { it.address.isSiteLocalAddress && !it.address.isLoopbackAddress }
+        return (lan.firstOrNull { it.interfaceName.startsWith("wlan") || it.interfaceName.startsWith("eth") } ?: lan.firstOrNull())
+            ?.address
+    }
+
+    fun find(): Inet4Address? = runCatching {
+        NetworkInterface.getNetworkInterfaces()?.toList().orEmpty()
+            .filter { it.isUp && !it.isLoopback && !it.isVirtual && !it.isPointToPoint }
+            .flatMap { ni -> ni.inetAddresses.toList().filterIsInstance<Inet4Address>().map { Candidate(ni.name, it) } }
+    }.getOrNull()?.let(::choose)
+}
+
+/** Jednokratni token: 128 nasumičnih bita kao 32 heksa znaka (Boby #229). */
+object PhoneInputToken {
+    fun new(random: SecureRandom = SecureRandom()): String =
+        ByteArray(16).also(random::nextBytes).joinToString("") { "%02x".format(it.toInt() and 0xFF) }
+}
+
+/** Android strana porta: LAN adresa, nasumičan port, monotoni sat. Loguje samo port i razlog zaustavljanja. */
+class PhoneInputAdapter : PhoneInputPort {
+    private val random = SecureRandom()
+
+    override fun open(onQuery: (String) -> Unit, onClosed: (PhoneInputEnd) -> Unit): PhoneInputSession? {
+        val address = LanAddress.find() ?: run {
+            Log.i(TAG, "nema LAN IPv4 adrese")
+            return null
+        }
+        val token = PhoneInputToken.new(random)
+        // Nasumičan port iz dinamičkog opsega; ako je zauzet, još par pokušaja, pa port koji da sistem.
+        val ports = List(PORT_ATTEMPTS) { DYNAMIC_PORT_MIN + random.nextInt(DYNAMIC_PORT_COUNT) } + 0
+        for (port in ports) {
+            try {
+                return PhoneInputServer(
+                    address, token, onQuery, onClosed,
+                    clock = SystemClock::elapsedRealtime,
+                    port = port,
+                    log = { Log.i(TAG, it) },
+                ).start()
+            } catch (_: IOException) {
+                // port zauzet: sledeći
+            }
+        }
+        Log.i(TAG, "server nije mogao da se veže")
+        return null
+    }
+
+    private companion object {
+        const val TAG = "PhoneInput"
+        const val PORT_ATTEMPTS = 4
+        const val DYNAMIC_PORT_MIN = 49_152
+        const val DYNAMIC_PORT_COUNT = 16_384
+    }
+}

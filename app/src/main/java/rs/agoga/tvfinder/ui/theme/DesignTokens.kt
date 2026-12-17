@@ -108,6 +108,12 @@ object DesignTokens {
     }
 
     /** Samo ekran za probu iz 0.3: lažni plakat (prelaz dve boje). Nije deo DESIGN.md; „plakat nosi boju“. */
+    /** QR za „Type on phone“ (0.8-pilot): na TV-u najmanje 400 px (320 dp je 427 px već na tvdpi). */
+    object PhoneQr {
+        const val SIZE_DP = 320
+        const val QUIET_ZONE_MODULES = 4
+    }
+
     object ShowcasePoster {
         const val TOP = 0xFF2B5876
         const val BOTTOM = 0xFF4E4376
