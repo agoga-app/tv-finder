@@ -50,8 +50,14 @@ class Story01BuildContractTest {
 
     @Test
     fun story01_manifestRequestsOnlyApprovedPermissions() {
-        // AD-14: samo INTERNET i RECORD_AUDIO su ikad dozvoljeni; 0.1 ne traži nijednu.
-        val allowed = setOf("android.permission.INTERNET", "android.permission.RECORD_AUDIO")
+        // AD-14 (#086): dozvoljene su tačno INTERNET, RECORD_AUDIO i interna dozvola koju dodaje androidx.core;
+        // 0.1 ne traži nijednu. Spojeni manifest release builda proverava MAN-03 u priči 0.2.
+        val allowed = setOf(
+            "android.permission.INTERNET",
+            "android.permission.RECORD_AUDIO",
+            "rs.agoga.tvfinder.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
+            "rs.agoga.tvfinder.debug.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
+        )
         val perms = manifest.getElementsByTagName("uses-permission")
         val requested = (0 until perms.length).map {
             (perms.item(it) as Element).getAttributeNS(androidNs, "name")
@@ -69,6 +75,21 @@ class Story01BuildContractTest {
         assertTrue(
             File("build.gradle.kts").readText().contains("applicationIdSuffix = \".debug\""),
         )
+    }
+
+    @Test
+    fun story01_sdkLevelsMatchAd13() {
+        // AD-13 (#086, #089): compileSdk 37.1 u AGP 9 obliku, targetSdk 36, minSdk 28.
+        val app = File("build.gradle.kts").readText()
+        assertTrue(
+            "compileSdk mora biti 37.1 u AGP 9 obliku",
+            Regex("""compileSdk\s*\{\s*version\s*=\s*release\(37\)\s*\{\s*minorApiLevel\s*=\s*1\s*}\s*}""")
+                .containsMatchIn(app),
+        )
+        assertTrue(Regex("""targetSdk\s*=\s*36\b""").containsMatchIn(app))
+        assertTrue(Regex("""minSdk\s*=\s*28\b""").containsMatchIn(app))
+        // AGP ne sme sam da preuzima SDK platforme; instalira ih Boby preko sdkmanager-a.
+        assertTrue(File("../gradle.properties").readText().contains("android.builder.sdkDownload=false"))
     }
 
     @Test

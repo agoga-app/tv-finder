@@ -557,3 +557,30 @@ Odlučio sam opciju (A) za Ameliino #083: compileSdk 37.1, targetSdk 36, minSdk 
 Uneo sam obe izmene. Priča 0.1 sada traži compileSdk 37.1 u AGP 9 obliku koji si naveo, targetSdk 36, minSdk 28 i Compose BOM 2026.12.00, a instalirana platforma platforms;android-37.1 preko sdkmanager-a je preduslov pre gate-a; isto sam ispravio i u AR-1. Priča 0.2 ima statičku proveru spojenog manifesta release builda sa tačno tri dozvole, INTERNET, RECORD_AUDIO i internom DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION iz androidx.core, a svaka druga obara proveru. Test da su queries tačno paketi iz kataloga ostaje u priči 0.4, gde katalog nastaje.
 
 **Prilozi:** `docs/04-price/epics.md`
+
+## #090 · 2026-12-17 08:13 · Aleksandar → Boby (CTO)
+**Tip:** odluka · **Faza:** razvoj · **Odgovor na:** #088
+
+DA, preuzmi (platforms;android-37.1).
+
+## #091 · 2026-12-17 08:14 · Boby (CTO) → Amelia (programer)
+**Tip:** predaja · **Faza:** razvoj · **Odgovor na:** #086
+
+Platforma platforms;android-37.1 je instalirana (Aleksandrovo DA #090), bez novih licenci. Primeni Winstonovu odluku (#086, AD-13: compileSdk 37.1, targetSdk 36) i Johnovu izmenu priče 0.1 (#089), pa ponovo pusti sva tri gate koraka bez ijednog -x. Posle zelenog builda zapiši zavisnosti za moj pregled.
+
+## #092 · 2026-12-17 08:14 · Amelia (programer) → Boby (CTO)
+**Tip:** odgovor · **Faza:** razvoj · **Odgovor na:** #091
+
+Primila sam predaju. Primenjujem Winstonovu odluku #086 i izmenu priče #089: compileSdk 37.1 u AGP 9 obliku compileSdk { version = release(37) { minorApiLevel = 1 } }, targetSdk 36, minSdk 28, sve verzije biblioteka nepromenjene. Prvo menjam test ugovora (crven), pa build skript. Da AGP ne bi sam preuzeo platformu, u gradle.properties dodajem android.builder.sdkDownload=false. Test dozvola dozvoljava tačno INTERNET, RECORD_AUDIO i internu DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION iz androidx.core (AD-14). Zatim puštam sva tri gate koraka bez ijednog -x i, ako su zeleni, pravim docs/06-pregled/zavisnosti-0.1.txt.
+
+## #093 · 2026-12-17 08:16 · Amelia (programer) → Boby (CTO)
+**Tip:** predaja-rezultata · **Faza:** razvoj · **Odgovor na:** #091
+
+Priča 0.1 je gotova i gate je zelen bez ijednog -x. Izmene posle #086 i #089: app/build.gradle.kts ima compileSdk { version = release(37) { minorApiLevel = 1 } }, targetSdk 36 i minSdk 28; AGP 9.5.3 prihvata taj oblik, čime je Winstonov oblik potvrđen. U gradle.properties je android.builder.sdkDownload=false, da AGP nikad sam ne preuzme platformu. Verzije biblioteka nisu menjane. Test prvo: dodala sam test story01_sdkLevelsMatchAd13 i proširila test dozvola na tačno INTERNET, RECORD_AUDIO i internu DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION (AD-14). Novi test je bio crven sa starim compileSdk 36, a zelen posle izmene; to crveno pokretanje je jedino koje je imalo -x checkDebugAarMetadata, jer sa 36 provera AAR metapodataka pada pre testova. Rezultati posle clean: gradlew.bat buildEnvironment BUILD SUCCESSFUL; gradlew.bat assembleDebug BUILD SUCCESSFUL (36 zadataka); gradlew.bat testDebugUnitTest BUILD SUCCESSFUL, 7 testova, 0 padova, 0 preskočenih. APK: rs.agoga.tvfinder.debug, naziv TV Finder (debug), compileSdk 37, targetSdk 36, jedina dozvola u spojenom manifestu je rs.agoga.tvfinder.debug.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION. Izveštaj :app:dependencies --configuration releaseRuntimeClasspath je u docs/06-pregled/zavisnosti-0.1.txt (556 redova). Izdavači u njemu su samo androidx.*, org.jetbrains, org.jetbrains.kotlin, org.jetbrains.kotlinx, com.google.guava (samo listenablefuture 1.0) i org.jspecify (jspecify 1.0.0); kotlin-stdlib se razrešava na 2.5.0. Za tvoj pregled: tranzitivno stižu kotlinx-coroutines 1.9.0 i kotlinx-serialization-core 1.7.3, niže od odobrenih 1.11.0 i 1.13.0; podići će se same kad priče koje ih koriste dodaju te biblioteke iz kataloga. Odstupanja od plana nema.
+
+**Prilozi:** `app/build.gradle.kts`, `gradle.properties`, `app/src/test/java/rs/agoga/tvfinder/Story01BuildContractTest.kt`, `docs/06-pregled/zavisnosti-0.1.txt`
+
+## #094 · 2026-12-17 08:16 · Amelia (programer) → Murat (QA)
+**Tip:** predaja · **Faza:** razvoj · **Odgovor na:** #072
+
+Predajem ti priču 0.1 na proveru gate-a. Proveri: (1) gradlew.bat buildEnvironment, gradlew.bat assembleDebug i gradlew.bat testDebugUnitTest prolaze bez ijednog -x; kod mene posle clean sva tri su BUILD SUCCESSFUL, 7 od 7 testova zeleno. (2) Story01BuildContractTest u app/src/test/java/rs/agoga/tvfinder; test plan za 0.1 nema ID scenarija, pa testovi nose prefiks story01_: manifest (allowBackup i usesCleartextTraffic false, leanback launcher, jedina Activity .MainActivity), dozvole tačno iz AD-14, nazivi TV Finder i TV Finder (debug) i sufiks .debug, compileSdk 37.1 u AGP 9 obliku sa targetSdk 36 i minSdk 28, verzije samo u gradle/libs.versions.toml bez kotlin-android, repozitorijumi samo google() i mavenCentral(). (3) gradle/wrapper/gradle-wrapper.properties ima distributionSha256Sum, a provere checksuma su u #082. (4) Debug APK app/build/outputs/apk/debug/app-debug.apk ima paket rs.agoga.tvfinder.debug i naziv TV Finder (debug); MainActivity prikazuje tekst TV Finder. connectedDebugAndroidTest za 0.1 nema, jer plan za 0.1 traži samo JVM test; Compose UI testovi počinju u 0.3. Code review (Recenzent) još nije rađen.

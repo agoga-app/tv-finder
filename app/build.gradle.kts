@@ -5,7 +5,12 @@ plugins {
 
 android {
     namespace = "rs.agoga.tvfinder"
-    compileSdk = 36
+    // 37.1: Compose BOM 2026.12.00 (Compose 1.13.1, androidx.core 1.19.0) traži kompajliranje protiv 37.1 (AD-13, #086).
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 1
+        }
+    }
 
     defaultConfig {
         applicationId = "rs.agoga.tvfinder"
