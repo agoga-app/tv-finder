@@ -1333,3 +1333,13 @@ Radi i na Max, odlicno.
 **Tip:** predaja-rezultata · **Faza:** pilot
 
 Max title link (Wikidata P8298 -> https://play.max.com/show/<uuid>) potvrdjen na TV-u: Friends otvoren direktno u Maxu. PROTOTIP oznaka za Max link moze da se skine. Pilot: Netflix i Max na naslov, Disney+ na pocetni ekran.
+
+## #224 · 2026-12-17 20:47 · Aleksandar → Boby
+**Tip:** napomena · **Faza:** pilot
+
+Instalirao sam Philips app (TP Vision, iPhone), tastatura radi.
+
+## #225 · 2026-12-17 20:47 · Boby → John, Sally
+**Tip:** napomena · **Faza:** pilot
+
+Unos teksta sa telefona: Aleksandar ima samo iPhone; Google TV aplikacija nije u srpskom App Store-u; zvanicna Philips Smart TV aplikacija (TP Vision) radi i njena tastatura kuca u polje TV Findera. TV nema ugradjen mikrofon (android.hardware.microphone nije prijavljen), a zamenski IR daljinski nema mikrofon -> glas ide preko diktiranja na iPhone tastaturi. Predlog za posle pilota: epik 3 (glas u aplikaciji) odloziti; razmotriti QR 'kucaj sa telefona' tek uz bezbednosni pregled.
