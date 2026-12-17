@@ -162,6 +162,8 @@ tasks.withType<Test>().configureEach {
         "src/main/res/xml/data_extraction_rules.xml",
         "src/main/res",
         "src/main/java/rs/agoga/tvfinder/MainActivity.kt",
+        // Priča 0.1b: Story01bSplashContractTest čita sve .kt fajlove u paketu (Splash.kt, SplashTiming.kt).
+        "src/main/java",
         "build.gradle.kts",
         "proguard-rules.pro",
         "README.md",

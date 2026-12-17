@@ -1,6 +1,7 @@
 package rs.agoga.tvfinder
 
 import android.os.Bundle
+import android.view.KeyEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Box
@@ -26,17 +27,30 @@ private val TemporaryDarkColors = darkColorScheme(
 
 /** Jedina Activity (AD-11). U 0.1 prikazuje jedan Compose for TV ekran sa tekstom „TV Finder“. */
 class MainActivity : ComponentActivity() {
+
+    /** Dok traje splash iz priče 0.1b (sa prelazom), D-pad i OK se ne prosleđuju prvom ekranu. */
+    private var splashActive = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
-        // Splash (priča 0.1a) je početna tema iz manifesta; glavna tema se vraća pre super.onCreate,
-        // pa splash nestaje čim se prvi ekran iscrta. Bez core-splashscreen biblioteke.
+        // Sistemski splash (priča 0.1a, sloj 1) je početna tema iz manifesta; glavna tema se vraća
+        // pre super.onCreate. Bez core-splashscreen biblioteke. Splash koji se na TV-u zaista vidi
+        // je Compose splash iz priče 0.1b (SplashHost), samo kad nema sačuvanog stanja.
         setTheme(R.style.Theme_TvFinder)
         super.onCreate(savedInstanceState)
+        val restored = savedInstanceState != null
+        splashActive = !restored
         setContent {
             MaterialTheme(colorScheme = TemporaryDarkColors) {
-                HomePlaceholder()
+                SplashHost(restored = restored, onSplashActive = { splashActive = it }) {
+                    HomePlaceholder()
+                }
             }
         }
     }
+
+    // Back nije u skupu koji se guta, pa zatvara aplikaciju odmah, bez čekanja splasha.
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean =
+        SplashTiming.swallowsKey(event.keyCode, splashActive) || super.dispatchKeyEvent(event)
 }
 
 @Composable
