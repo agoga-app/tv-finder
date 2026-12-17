@@ -991,3 +991,10 @@ TV povezan preko adb (<IP-TV-a>, autorizovan). Model TPM191E (70PUS8505/12), And
 Prica 0.2 na TV-u: Aleksandar napravio keystore (RSA 4096, CN=Aleksandar Milincic) i upisao 4 linije u ~/.gradle/gradle.properties. assembleRelease BUILD SUCCESSFUL (36 s). apksigner: Verifies, v2, 1 potpisnik = Aleksandrov kljuc, NIJE Android Debug; cert SHA-256 5345c376...6ad3b6. check-secrets --dir app/build --apk: OK, nista nadjeno (i prava lozinka trazena). Manifest u APK-u: nije debuggable, jedina dozvola DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION. adb install -r na <IP-TV-a>: Success; flags bez DEBUGGABLE i bez ALLOW_BACKUP. am start: pokrenuto za 1,5 s, proces zivi, snimak ekrana docs/05-test/snimci-0.2-tv/tv-app-pokrenuta.png. Ostaje vizuelno: splash i baner u redu aplikacija - pitam Aleksandra.
 
 **Prilozi:** `docs/05-test/snimci-0.2-tv/tv-app-pokrenuta.png`
+
+## #164 · 2026-12-17 12:53 · Boby → Sally
+**Tip:** napomena · **Faza:** 0.2 TV
+
+Nalaz sa pravog TV-a (Philips, Android 12). (1) Baner: radi, AGOGA / TV Finder se vidi u redu Apps pored Disney+ i HBO Max - Aleksandar potvrdio. (2) Splash: Aleksandar ga ne vidi. Snimio sam hladni start (force-stop, LaunchState COLD, 724 ms) sa 8 sl/s: pocetni ekran prelazi pretapanjem direktno u ekran TV Finder, Agoga znak se ne pojavljuje ni u jednom kadru. Beli blesak takodje nema. Na emulatoru (API 30, pre-12 grana) splash se video; na TV-u radi Android 12+ grana i sistem ga ne prikazuje. Ne blokira pricu 0.2 (potpis i instalacija). Pitam Aleksandra da li mu treba splash; do tada nista ne menjati.
+
+**Prilozi:** `docs/05-test/snimci-0.2-tv/hladni-start-8fps.png`, `docs/05-test/snimci-0.2-tv/baner-u-redu-apps.png`
