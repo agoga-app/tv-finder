@@ -2,7 +2,8 @@
 title: TV Finder v1 — plan testova
 author: Murat (QA)
 created: 2026-12-17
-status: v1, pre koda
+updated: 2026-12-17 (izmena 2 posle pilota 0.8, §12)
+status: v1 + izmena 2 (obim posle pilota; TV smoke lista; pravilo za dijagnostiku na uređaju; gate plan za dug iz prototipa)
 workflow: bmad-testarch-test-design (Create, sistemski nivo sa razradom po epiku i priči)
 workflowStatus: complete
 stepsCompleted: [step-01-detect-mode, step-02-load-context, step-03-risk-and-testability, step-04-coverage-plan, step-05-generate-output]
@@ -22,6 +23,8 @@ companion: tv-provere.md
 # TV Finder v1 — plan testova
 
 ## 0. Kako je ovaj plan nastao i šta nije
+
+> **Izmena 2 (2026-12-17, posle pilota 0.8):** obim se promenio (PRD izmena 2, epics.md „Izmena 2“). Šta od §1–§11 više ne važi, nove oblasti, TV smoke lista, pravilo za dijagnostiku na uređaju i gate plan za dug iz prototipa su u **§12**. Kad se §12 i raniji odeljak razlikuju, važi §12. Ocena pilota: `gate-pilot-0.8.md`.
 
 - Ništa još nije napravljeno. U ovom dokumentu nema nijednog rezultata ni nađenog defekta; on kaže **šta** se testira, **na kom nivou**, **kojim redom** i **šta mora da prođe** pre nego što Boby i Aleksandar prihvate priču. Rezultati provera na TV-u upisuju se u `tv-provere.md`, a rezultati automatskih testova su izlaz `gradlew.bat` komandi u priči.
 - Workflow `bmad-testarch-test-design` sam pokrenuo bez korisnika. Odluke koje bi inače pitao, zabeležene ovde:
@@ -359,3 +362,111 @@ Konačnu ocenu NFR-a (prošlo / nije) daje faza 7 (provera posle razvoja) iz ovi
 - J2 Priča 0.2: dodati konvenciju lažnih ključeva (§4.6) i proveru gotovog APK-a (KEY-02), inače skripta ili pada na fixture-ima ili ne vidi APK.
 - J3 Priča 2.3: šta „Check“ za Claude prikazuje kad je limit Off ili dostignut (poziv ne sme da ode); predlog: stanje ostaje „Saved“, uz rečenicu o limitu, a ne „Not working“.
 - J4 Priča 2.5 / NFR-2: brojčani prag za T10 (predlog: medijana od 5 merenja ≤ 3,0 s i ≤ 8,0 s); i predlog da Diagnostics prikazuje vreme poslednjeg upita, da merenje ne zavisi od štoperice.
+
+
+## 12. Izmena 2: obim posle pilota 0.8 (Murat, 2026-12-17)
+
+Od #187 do #233 rađeno je u prototip modu, bez mojih gate-ova i bez Recenzenta (#188). Pilot radi na TV-u (#233), ali to nije isto što i „prošlo gate“. Ovaj odeljak usklađuje plan sa PRD izmenom 2 i daje tri stvari koje pilot pokazuje da fale: smoke listu za TV, pravilo za posmatranje uređaja i plan gate-ova za otplatu duga (Epik 5).
+
+### 12.0 Šta se u §1–§11 menja
+
+| Gde | Bilo | Sada | Razlog |
+|---|---|---|---|
+| R11, R18, UI-V01…V05, V1, V2, T6, T7, QR-13 | glas | **odloženo**, ne gate | #228, Epik 3 odložen |
+| MAN-03 | dozvole `INTERNET` + `RECORD_AUDIO` | tačno `INTERNET` + interna androidx; **`RECORD_AUDIO` sada obara proveru** | glas izbačen (0.8) |
+| MAN-04 | četiri hosta iz AD-14 | četiri hosta + `VIEW` adrese (`www.netflix.com`, `play.max.com`) + `github.com` samo u User-Agent-u + lokalni QR server samo u `PhoneInputServer` | #208, #220, #230 |
+| LP-02 | Max i Disney+ uvek `Home` | Max `TitleLink` kad Wikidata ima `P8298`, inače Max pretraga; Disney+ `Home` | 4.7, #223 |
+| LP-03 | rok Wikidata 2 s | 5 s pri crtanju E2, ponovni pokušaj do 8 s na pritisak | #208 |
+| WD-01 | „opšti User-Agent“ | User-Agent po pravilu Wikimedije (`TVFinder/<v> (https://github.com/agoga-app/tv-finder) okhttp/…`) + `Api-User-Agent`; 403 se ne kešira kao „nema ID“ | #218, #219 |
+| §4.1 rezervacija | 2.000 ulaznih (1.224 / 48.960 µUSD) | 3.000 ulaznih po AD-4: **1.324 µUSD Haiku, 52.960 µUSD Opus** | priča 1.3, Boby #193 |
+| R13 (R8 u release-u) | rizik | rizik se **ostvario** u drugom obliku: release na uređaju se ponašao drugačije od JVM testa (Wikidata 403 samo sa TV-a) | #215, #218 |
+| R17 (lepljenje sa telefona) | rizik | ostvaren: Google TV app nije u srpskom App Store-u, Philips tastatura blokirana; ključevi preko adb-a | #225, #226 |
+| Nivo C (Compose UI na emulatoru) | traži se za svaku priču sa ekranom | **ne postoji nijedan** Compose UI test; odluka o `ui-test-junit4` je Bobyjeva (M3, priča 5.2) | pregled 0.3, #188 |
+| `FR-6` „Not available in Serbia“ | fiksno RS | region iz `RegionPort`-a | FR-17 |
+
+**Novi rizici:**
+
+| ID | Kat. | Rizik | P | I | Skor | Ublaženje | Vlasnik |
+|---|---|---|---|---|---|---|---|
+| R22 | SEC | QR server prima nešto drugo osim upita, ostane otvoren, sluša van LAN-a ili token procuri u log (FR-16, #229) | 2 | 3 | **6** | PH-01…PH-08; bezbednosni pregled 5.1(f) | Amelia / Boby |
+| R23 | TECH | Spoljni servis radi sa laptopa, a ne sa uređaja (UA, TLS, rokovi) — testovi sa fixture-ima to ne vide (#218) | 3 | 3 | **9** | TV smoke §12.1 posle **svake** instalacije; samoprovera 5.5; WD-05 | Murat / Boby |
+| R24 | SEC | Privremeno dijagnostičko logovanje ostane u izdanju ili upiše ključ/token (TVF-PLAN 0.5–0.7) | 2 | 3 | **6** | pravilo §12.2, statički test 5.7, S1 | Amelia |
+| R25 | BUS | Pogrešan region (zona bez regiona, VPN) sakrije sve rezultate | 2 | 2 | 4 | RG-01…RG-04; „Show all results“ uvek dostupan | Amelia |
+| R26 | SEC | Javni repo: ključ, lični podatak, snimak TV-a ili tuđa slika u istoriji (#186, #238) | 2 | 3 | **6** | KEY-01/02 pre svakog push-a, GitHub push protection, pregled priloga u 5.1 | Boby |
+| R27 | TECH | OK tokom splasha aktivira nešto na prvom ekranu (0.1b R1 nikad proveren na TV-u) | 2 | 2 | 4 | SP-01, TV smoke korak 1, priča 5.4 | Murat |
+
+**Novi scenariji (nivo i prioritet kao u §4):**
+
+| ID | Scenario | Nivo | Prioritet | Postoji test u 0.8? |
+|---|---|---|---|---|
+| PH-01 | Token 128-bit, putanja `/t/<32 heksa>`, poređenje u konstantnom vremenu; pogrešan token → 404 | U | P0 | da (`PhoneInputServerTest`) |
+| PH-02 | > 300 znakova ili telo > 4096 B → 413; prazan upit → 400 i token važi; sve ostalo → 404 | U | P0 | da |
+| PH-03 | Posle prvog uspešnog POST-a token ističe, server staje | U | P0 | da |
+| PH-04 | Istek 120 s (lažni sat), Close i Back gase server | U | P0 | da |
+| PH-05 | Bind samo na privatnu LAN IPv4, javne adrese odbijene; `ServerSocket` samo u `PhoneInputServer` | S | P0 | da (`ServiceCatalogTest`) |
+| PH-06 | Stranica bez skripti i spoljnih resursa, CSP `default-src 'none'`, `no-store`, `no-referrer` | U | P1 | delimično — proveriti u 5.2 |
+| PH-07 | Log nikad ne sadrži telo zahteva ni token (test hvata izlaz `log` lambda) | U | P0 | **ne** — 5.2 |
+| PH-08 | QR enkoder bit po bit prema referentnom (v1/v4/v9, 8 maski) | U | P1 | da (`QrCodeTest`) |
+| RG-01 | Europe/Belgrade → RS; zona bez regiona → `Locale.country`; ništa → RS | U | P1 | da (`region_timeZoneFirst_thenLocale_thenRs`) |
+| RG-02 | Filter: samo flatrate/free/ads u regionu; rent/buy sakriven; Claude predlozi prolaze isti filter | U | P0 | da (`ResultsFeedbackTest`, deo) |
+| RG-03 | Sve sakriveno → „Nothing from … is streaming in …“ + „Show all results“; deo sakriven → broj | U/C | P1 | VM deo da, ekran ne |
+| RG-04 | „Show all results“ vraća sve, bez novog TMDB poziva | U | P2 | proveriti u 5.2 |
+| MX-01 | Wikidata `P8298` `show/<uuid>` → `https://play.max.com/show/<uuid>`, paket `com.wbd.stream` | U | P0 | da (`TitleLinkFixturesTest`) |
+| MX-02 | Bez `P8298` → `https://play.max.com/search?q=<naziv>`; međukorak „opens on its search screen“ | U | P1 | da (Dune) |
+| WD-05 | User-Agent i `Api-User-Agent` po pravilu Wikimedije; 403 pa 200 → ID nađen (greška se ne kešira) | A | P0 | da (`userAgentFollowsWikimediaPolicy`, `forbiddenIsNeverCachedAsNoId`) |
+| WD-06 | Pritisak dugmeta kad je plan `Home` a usluga ume link → jedan ponovni pokušaj (≤ 8 s) pre E3 | U | P1 | proveriti u 5.2 |
+| SP-01 | OK tokom splasha preskače i ne stiže do prvog ekrana (pritisak, otpuštanje, ponavljanja); D-pad se guta; Back prolazi | U + TV | P0 | U da (`SplashTimingTest`, `SplashLoopTest`); **TV ne** |
+| SP-02 | Zvuk: vrh −12 dBFS, počeci iz `SplashTiming`, 4000 ms, utišavanje 80 ms na OK | U | P2 | da (`SplashSoundTest`) |
+| KEY-10 | Provera oblika ključa pre čuvanja (`eyJ` i > 100 za TMDB, `sk-ant-` za Anthropic) bez da prefiksi budu jedan string u kodu | U + S | P1 | da (`keyShape_rejectsTruncatedOrCapitalizedKeys`; `check-secrets --apk` čist) |
+
+### 12.1 TV smoke lista (posle svake instalacije na TV, ~10 min)
+
+Ovo zamenjuje R1–R4 iz §4.7 kao minimum posle svake instalacije, jer pilot je pokazao da baš ono što zavisi od uređaja i mreže (Wikidata, pokretanje usluga, QR) testovi ne vide. Izvodi Boby ili Murat uz Aleksandra; rezultat (PROŠLO / NIJE / DELIMIČNO, verzija, datum, ko) ide u `tv-provere.md` pod „Smoke“ i u dnevnik. Release build, potpis Aleksandrov, `adb install -r` sa većim `versionCode`.
+
+| # | Korak | Očekivano | Pokriva |
+|---|---|---|---|
+| 1 | **Hladni start** (`adb shell am force-stop rs.agoga.tvfinder`, pa otvaranje sa launchera): gledati ceo splash, pa ponoviti i tokom splasha pritisnuti **OK** 2–3 puta i D-pad dole | animacija 4 s bez belog/sivog kadra; **zvuk** se čuje (udar na AGOGA); OK preskače i utišava; posle preskoka fokus na prvom elementu, **ništa aktivirano** (ni Open Keys ni Type on phone); samo D-pad ne skraćuje splash | FR-18, SP-01, R27, 0.1b R1 |
+| 2 | **Pretraga** tastaturom: „Friends“ | rezultati za ~3 s, plakati, kartica kaže gde se gleda | FR-1, REL-01 |
+| 3 | **Filter regiona**: upit sa naslovom koji se u RS ne strimuje (npr. samo rent/buy), pa „Show all results“ | sakriveni broj ili „Nothing from … is streaming in Serbia.“; „Show all results“ ih vraća; Settings: „RS (from TV time zone)“ | FR-17, RG-02/03 |
+| 4 | **Claude preporuke**: „something like Dark but shorter“ | red „Recommended by Claude“ sa razlogom ispod fokusirane kartice; ništa van regiona | FR-3, REL-02 |
+| 5 | **Type on phone**: QR skenirati iPhone kamerom, izdiktirati upit na srpskom | stranica se otvori, upit stiže na TV, pretraga krene, QR se zatvori; drugi pokušaj sa istom adresom → ne radi (token istekao) | FR-16, PH-03 |
+| 6 | **Netflix naslov**: Friends → „Watch on Netflix“ | Netflix se otvara **na seriji** (posle izbora profila); ne početni ekran | FR-9, REL-03, R23 |
+| 7 | **Max naslov**: Friends → „Watch on Max“; **Max pretraga**: Dune → Max | Friends otvoren u Maxu; Dune: međukorak „Max opens on its search screen“, pa Max pretraga | FR-9, MX-01/02 |
+| 8 | **Disney+ početni ekran**: naslov na Disney+ → Open Disney+ | međukorak sa nazivom, pa početni ekran Disney+; Back vraća na Title | FR-9, LN-03 |
+| 9 | **Settings limit**: levo/desno na limitu, izaći i ući | vrednost sačuvana odmah; „Used this month“ ima smisla; Off zaustavlja preporuke (korak 4 daje traku „Suggestions are off…“) | FR-14, UI-E01 |
+| 10 | **Keys validacija**: u polje TMDB uneti skraćen token (npr. `abc`), Save | „Key looks incomplete. Paste it again.“, sačuvani ključ ostaje; ekran nikad ne pokazuje više od poslednja 4 znaka | FR-11, KEY-07, KEY-10 |
+| 11 | **Ključevi preživeli instalaciju** | pretraga radi bez ponovnog unosa; „Used this month“ isti | REL-04 |
+| 12 | **Logcat posle sesije**: `adb logcat -d` | nema `sk-ant`, `eyJ`, `x-api-key`, `Authorization`, QR tokena (32 heksa posle `/t/`) | S1, KEY-09, R24 |
+
+Kad korak 6 ili 7 ne otvori naslov: **ne** pretpostavljati uzrok sa laptopa; uključiti dijagnostiku po §12.2 i gledati uređaj (pouka #218). Kad je deo liste nemoguć (npr. Aleksandar nije kod TV-a), instalacija nije „proverena“ i to piše u dnevniku.
+
+### 12.2 Pravilo za posmatranje uređaja (dijagnostičko logovanje)
+
+Pilot je pokazao da je jedini način da se vidi šta TV radi bio privremeni log (TVF-PLAN, 0.5–0.7, #216), i da je bio neophodan: bez njega Wikidata 403 ne bi bio nađen (#218). Pravilo da to ostane bezbedno u javnoj aplikaciji:
+
+1. **Samo iza debug zastavice.** Dijagnostički log ide kroz jedno mesto (npr. `DiagLog`) koje ništa ne radi dok zastavica nije uključena. U release buildu je podrazumevano isključena; uključuje se samo za jednu sesiju, uz Bobyjevo DA u dnevniku, i isključuje posle nje.
+2. **Označeno.** Jedan tag po temi (`TVF-PLAN`, `TVF-NET`…), da se `logcat` filtrira i da statički test nađe svaki poziv.
+3. **Nikad ključ.** Ni ključ, ni njegov deo duži od 4 znaka, ni zaglavlja (`Authorization`, `x-api-key`), ni URL sa upitom koji nosi tajnu, ni telo zahteva ka Anthropicu, ni QR token, ni tekst upita sa telefona. Dozvoljeno: korak, HTTP kod, klasa izuzetka, ID naslova (TMDB, Q-broj), trajanje, do 200 znakova tela **odgovora** javnog servisa (Wikidata, TMDB greška).
+4. **Privremeno.** Svaka dijagnostika ima vlasnika i rok („do sledećeg izdanja“); uklanja se ili ostaje iza zastavice, nikad kao stalan `Log.i` u release-u.
+5. **Operativni log** (upozorenja o kvaru bez ikakvih korisničkih podataka, npr. „AudioTrack nije primio ceo talas“) sme da ostane bez zastavice. Merenja i tragovi toka (npr. „talas: N ms“, port QR servera) idu iza zastavice — nalaz za 5.7.
+6. **Dokaz:** statički test (priča 5.7) obara build ako dijagnostički tag postoji van `DiagLog`-a; korak 12 smoke liste (S1) posle svake sesije sa uključenom zastavicom.
+
+### 12.3 Plan pregleda i gate-ova za dug iz prototipa (Epik 5)
+
+Redosled: Epik 6 (premium, pun ciklus sa pregledom i gate-om po §7) ide prvi (#239); dug se otplaćuje odmah posle, a 5.1 i 5.2 mogu paralelno sa Epikom 6 jer ne menjaju kod.
+
+| Korak | Ko | Ulaz | Izlaz | Prolazi kad |
+|---|---|---|---|---|
+| G1 — pregled koda (5.1) | Recenzent; Boby za deo (f) | razlika od `f2a4cde` (pregled 0.3) do pilota 0.8, po oblastima a–g | `docs/06-pregled/review-pilot-0.8.md` | presuda upisana; svaki M ima vlasnika |
+| G2 — sledljivost (5.2) | Murat | 167 JVM testova, §4 i §12.0 | tabela „scenario → test / TV / nema“ u `docs/05-test/sledljivost-pilot.md` | svi P0 imaju zelen test ili TV dokaz; rupe imaju priču |
+| G3 — testovi koji fale (5.2) | Amelia, test prvo | rupe iz G2 (npr. PH-06, PH-07, RG-04, WD-06) | novi testovi sa ID-jem u imenu | zeleni, bez stvarnog vremena i pravih servisa |
+| G4 — ispravke 0.3 (5.3) | Amelia | M1–M3, N1–N4 | ispravka sa testom ili „više ne važi, zato…“ | Recenzent potvrdi |
+| G5 — splash R1 na TV-u (5.4) | Murat + Boby uz Aleksandra | release posle Epika 6 | `tv-provere.md` R1/N1 | zatvara gate 0.1b |
+| G6 — samoprovera + pravilo logovanja (5.5, 5.7) | Winston (oblik), Amelia | §12.2 | samoprovera + statički test | smoke korak 12 čist sa uključenom zastavicom |
+| G7 — sitan dug (5.6) | vlasnici po stavci | lista u 5.6 | urađeno ili `odluka` | nijedna stavka bez traga |
+| G8 — gate „v1 iz pilota“ (5.8) | Murat | G1–G7, Epik 6, smoke §12.1 na poslednjem buildu | `docs/05-test/gate-v1.md` | PASS; ili CONCERNS koje Aleksandar prihvati u dnevniku |
+
+**Pravila do zatvaranja duga:**
+- Svaka nova instalacija na TV prolazi §12.1 i opšti gate §7.1 tačke 1, 3, 4, 7 (JVM zeleno, bez nestabilnih testova, `check-secrets`, bez pravih servisa u testovima). Tačka 2 (Compose UI) čeka Bobyjevu odluku iz 5.2; tačka 6 (Recenzent) važi za sav **novi** kod od 18.12.
+- „Radi na TV-u“ i „prošlo gate“ se u dnevniku pišu odvojeno. Pilot je prvo, ne drugo.
+- `tv-provere.md` je jedino mesto za rezultate sa TV-a; dnevnik je trag, ne zapis rezultata (pilot je sve ostavio samo u dnevniku).
