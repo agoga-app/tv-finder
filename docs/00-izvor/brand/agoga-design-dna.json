@@ -1,0 +1,264 @@
+{
+  "meta": {
+    "name": "Agoga Design DNA",
+    "description": "Brand identity for Agoga (Aleksandar Milincic): charcoal dark base, muted antique gold for headings and emphasis, one cool teal line as a quiet signal, blueprint linework and real materials (gold, concrete, glass, wood). Colors measured from 'Gold Block Business Operating System' PDF; wordmark from the AGOGA logo (white on black, the O carries three dots).",
+    "source_references": [
+      "interni Agoga brand dokument (PDF) (15 pages, image-only; pages 1, 3, 6, 11 measured)",
+      "AGOGA wordmark, black on white (logo-agoga-crno.png)",
+      "AGOGA wordmark, white on black rounded square (logo-agoga-kvadrat.png)",
+      "AGOGA wordmark, white transparent (logo-agoga-belo.png)"
+    ],
+    "created_at": "2026-11-06"
+  },
+  "design_system": {
+    "color": {
+      "palette_type": "analogous warm neutrals with a single cool accent (gold on charcoal, teal as signal)",
+      "primary": { "hex": "#BFA36D", "role": "Agoga gold: display and section headings, key numbers, thin frames, highlight bars" },
+      "secondary": { "hex": "#2D2F30", "role": "graphite: cards, panels, raised surfaces on the charcoal base" },
+      "accent": { "hex": "#5A797E", "role": "teal line: one horizontal divider or 'waterline' per view, links, focus rings, never fills large areas" },
+      "neutral": {
+        "scale": ["#E2E3E2", "#E2DCC5", "#C8B48A", "#B5B6B7", "#918B7A", "#76766F", "#474846", "#2D2F30", "#202022", "#1B1D20"],
+        "usage": "Body text on dark uses #E2E3E2 (cool off-white) or #E2DCC5 (warm parchment); secondary text #B5B6B7; muted labels and blueprint lines #76766F and #474846; #1B1D20 is the page background. Never pure white or pure black inside the layout; pure black (#000000) and pure white are reserved for the logo tile."
+      },
+      "semantic": {
+        "success": "#7E9A6E",
+        "warning": "#D5BF8A",
+        "error": "#B5654F",
+        "info": "#5A797E"
+      },
+      "surface": {
+        "background": "#1B1D20",
+        "card": "#2D2F30",
+        "elevated": "#373E42"
+      },
+      "contrast_strategy": "dark-dominant, high contrast for text (off-white on charcoal), medium contrast for gold headings; depth through 3 close charcoal layers (#1B1D20, #293037 slate variant, #2D2F30) rather than shadows",
+      "measurement": {
+        "k": 8,
+        "sampling": { "method": "deterministic_stratified", "max_pixels": 160000, "sampled_pixels": 160000 },
+        "reference": "PDF page 1 rendered at 60 dpi"
+      },
+      "measured_palette": [
+        { "hex": "#1b1d20", "coverage": 0.704, "role": "background" },
+        { "hex": "#2d2f30", "coverage": 0.1837, "role": "unassigned" },
+        { "hex": "#474846", "coverage": 0.0327, "role": "unassigned" },
+        { "hex": "#bfa36d", "coverage": 0.0306, "role": "accent" },
+        { "hex": "#78623b", "coverage": 0.0198, "role": "unassigned" },
+        { "hex": "#76766f", "coverage": 0.0154, "role": "unassigned" },
+        { "hex": "#c8b48a", "coverage": 0.0129, "role": "text" },
+        { "hex": "#e2dcc5", "coverage": 0.0009, "role": "unassigned" }
+      ],
+      "supporting_measurements": {
+        "page_3": ["#293037 slate background 43%", "#191c1f 42%", "#dcdede text", "#c3a974 gold", "#5a797e teal waterline (pixel-sampled, too thin for clustering)"],
+        "page_6": ["#202022 background 67%", "#b59e73 gold", "#675d47 / #483e2e bronze shadows", "#b6b09e text"],
+        "page_11": ["#202427 background 77%", "#d5bf8a light gold", "#947b4b deep gold", "#e2e3e2 text"],
+        "gold_range": "#78623B (shadow) → #947B4B (deep) → #BFA36D (base) → #D5BF8A (light) → #E2DCC5 (parchment)"
+      }
+    },
+    "typography": {
+      "type_scale": {
+        "display": { "size": "64px / 4rem", "weight": "600", "line_height": "1.1", "tracking": "-0.01em" },
+        "heading_1": { "size": "48px / 3rem", "weight": "600", "line_height": "1.15", "tracking": "-0.005em" },
+        "heading_2": { "size": "36px / 2.25rem", "weight": "600", "line_height": "1.2", "tracking": "0" },
+        "heading_3": { "size": "24px / 1.5rem", "weight": "600", "line_height": "1.3", "tracking": "0" },
+        "body": { "size": "18px / 1.125rem", "weight": "400", "line_height": "1.6", "tracking": "0" },
+        "body_small": { "size": "15px / 0.9375rem", "weight": "400", "line_height": "1.55", "tracking": "0.005em" },
+        "caption": { "size": "13px / 0.8125rem", "weight": "400", "line_height": "1.4", "tracking": "0.01em" },
+        "overline": { "size": "13px / 0.8125rem", "weight": "500", "line_height": "1.3", "tracking": "0.12em, uppercase" }
+      },
+      "font_families": {
+        "heading": "Bold transitional serif with bracketed serifs and moderate contrast. Closest free match: 'Source Serif 4' SemiBold; alternative 'Libre Caslon Text' Bold. Gold color.",
+        "body": "Neutral grotesque sans. Closest free match: 'Inter' (alternatives: 'IBM Plex Sans', 'Roboto').",
+        "mono": "'JetBrains Mono' for numbers, codes, framework labels"
+      },
+      "font_style_notes": "Serif headings carry the authority and old-world weight (book, institution); sans body stays plain and readable. Labels like VISIBLE SYMPTOMS / ROOT CAUSES are uppercase sans with wide tracking. The logo wordmark is a separate geometric-humanist sans (pointed A, round O with three dots) and is used only as the logo image, never retyped."
+    },
+    "spacing": {
+      "base_unit": "8px",
+      "scale": ["4px", "8px", "16px", "24px", "32px", "48px", "64px", "96px", "128px"],
+      "content_density": "spacious",
+      "section_rhythm": "one idea per screen; 96–128px between sections, headline block always centered at the top with generous air above the central visual"
+    },
+    "layout": {
+      "grid_system": "12-column grid echoed visually by faint blueprint guide lines",
+      "max_content_width": "1200px",
+      "columns": "12 (content usually spans 8 centered; diagrams span full 12)",
+      "gutter": "24px",
+      "breakpoints": { "mobile": "0–639px", "tablet": "640–1023px", "desktop": "1024–1439px", "wide": "1440px+" },
+      "alignment_tendency": "centered (headline + single central object), with side annotations and callout boxes on the right"
+    },
+    "shape": {
+      "border_radius": { "small": "2px", "medium": "4px", "large": "16px (logo tile only)", "pill": "999px (rare, tags only)" },
+      "border_usage": "subtle 1px: thin gold frames around callouts (e.g. 'The Hidden Cost'), hairline grey blueprint lines",
+      "divider_style": "1px lines; the hero divider is a full-width teal line (#5A797E) that splits 'above / below the surface'"
+    },
+    "elevation": {
+      "shadow_style": "soft diffused, dark (used on physical objects, not on UI cards)",
+      "levels": {
+        "low": "0 1px 2px rgba(0,0,0,0.4)",
+        "medium": "0 8px 24px rgba(0,0,0,0.45)",
+        "high": "0 24px 60px rgba(0,0,0,0.55)"
+      },
+      "depth_cues": "overlapping layers of charcoal + rendered 3D materials with studio lighting; UI surfaces stay flat"
+    },
+    "iconography": {
+      "style": "thin line icons, technical-drawing feel, no fills",
+      "stroke_weight": "1.25–1.5px",
+      "size_scale": ["16px", "20px", "24px", "32px"],
+      "preferred_set": "Phosphor (Light weight) or Lucide at 1.5px stroke"
+    },
+    "motion": {
+      "easing": "cubic-bezier(0.22, 1, 0.36, 1) (calm ease-out)",
+      "duration_scale": { "micro": "150ms", "normal": "300ms", "macro": "700ms" },
+      "entrance_pattern": "fade + 12px rise; blueprint lines draw in before the object appears",
+      "exit_pattern": "simple fade, 200ms",
+      "philosophy": "cinematic but restrained: things assemble, nothing bounces"
+    },
+    "components": {
+      "button_style": "Primary: gold fill #BFA36D, charcoal text #1B1D20, 4px radius, serif or medium sans label. Secondary: ghost with 1px gold border and gold text. Hover: lighten to #D5BF8A.",
+      "input_style": "charcoal #2D2F30 field, 1px #474846 border, 4px radius, focus ring 2px teal #5A797E",
+      "card_style": "flat graphite #2D2F30 or transparent with 1px gold frame; heading in gold serif, body in off-white sans",
+      "navigation_pattern": "minimal top bar on charcoal: logo tile left, 3–5 sans links, one gold ghost CTA right",
+      "modal_style": "graphite panel with 1px gold hairline frame, dark scrim rgba(0,0,0,0.7)",
+      "list_style": "short labeled lists connected to an object with thin leader lines (annotation style), or gold numerals 01/02/03",
+      "component_notes": "Metallic gold plaques (bevelled gold bars with dark serif text) are a signature element for pillar names and key labels; use as image/SVG, not as CSS gradient buttons."
+    }
+  },
+  "design_style": {
+    "aesthetic": {
+      "mood": ["grounded", "serious", "premium", "calm", "architectural"],
+      "visual_metaphor": "building a structure from chaos: gold block, pillars, iceberg with waterline, blueprints. The business as an architecture to be designed, not a fire to be fought.",
+      "era_influence": "classic institutional (stone, brass plaques, book typography) meeting modern dark-mode tech presentation",
+      "genre": "luxury editorial / executive consulting",
+      "personality_traits": ["confident", "direct", "thoughtful", "trustworthy", "unhurried"],
+      "adjectives": ["solid", "golden", "precise", "quiet", "deep"]
+    },
+    "visual_language": {
+      "complexity": "moderate",
+      "ornamentation": "subtle accents (blueprint lines, gold frames)",
+      "whitespace_usage": "dark negative space used generously; the charcoal field is the stage",
+      "visual_weight_distribution": "top headline + heavy central object, light annotations around it",
+      "focal_strategy": "single hero element per view",
+      "contrast_level": "high for text, warm-medium for gold",
+      "texture_usage": "fine film grain / matte noise on the charcoal, real material textures (brushed gold, concrete, frosted glass, wood grain) on objects"
+    },
+    "composition": {
+      "hierarchy_method": "typographic hierarchy + color weight (gold = most important)",
+      "balance_type": "symmetric with an asymmetric callout",
+      "flow_direction": "top to bottom: claim → object → annotation → takeaway line",
+      "grouping_strategy": "labels attached to the object with leader lines; split into above/below or left/center/right zones",
+      "negative_space_role": "isolates the central object and gives the headline authority"
+    },
+    "imagery": {
+      "photo_treatment": "dark, low-key studio lighting, warm highlights, desaturated except gold",
+      "illustration_style": "photoreal 3D renders of metaphorical objects (gold cube, pillars, iceberg) over technical blueprint drawings",
+      "graphic_elements": "hairline blueprint grids, floor plans, isometric wireframes, dimension lines, thin gold frames",
+      "pattern_usage": "faint grid/blueprint lines at 5–10% opacity behind content",
+      "image_shape": "free-standing objects without frames; photos of Aleksandar in rectangles with no or 2px radius"
+    },
+    "interaction_feel": {
+      "feedback_style": "quiet: color shift to lighter gold, no shaking or bouncing",
+      "hover_behavior": "gold lightens, hairline frames brighten, slight 2px lift on cards",
+      "transition_personality": "smooth glide",
+      "loading_style": "a blueprint line drawing itself, or a pulsing three-dot motif taken from the logo O",
+      "microinteraction_density": "low"
+    },
+    "brand_voice_in_ui": {
+      "tone": "provocatively honest, calm, no hype (matches 'Not another coach. Mirror. Compass. Change.')",
+      "formality": "semi-formal; Serbian uses 'ti', English is direct",
+      "cta_style": "subtle suggestion / friendly invitation ('Javi se.', 'Piši mi.'), never urgent scarcity",
+      "empty_state_approach": "a short reflective question instead of filler",
+      "error_tone": "plain and human, takes responsibility, one sentence"
+    }
+  },
+  "visual_effects": {
+    "overview": {
+      "effect_intensity": "subtle-accent",
+      "performance_tier": "medium",
+      "fallback_strategy": "reduce to CSS + static rendered images",
+      "primary_technology": "SVG (blueprint line drawing) + static 3D renders; optional GSAP for scroll"
+    },
+    "background_effects": {
+      "type": "noise-field",
+      "description": "matte charcoal with fine grain and a faint blueprint grid; slight radial lightening behind the central object",
+      "technology": "CSS (SVG noise filter + linear-gradient grid)",
+      "params": {
+        "color_palette": ["#1B1D20", "#202427", "#2D2F30", "#474846"],
+        "speed": "static",
+        "density": "grid every 80–120px, grain fine",
+        "opacity": "grid 6–10%, grain 4%",
+        "blend_mode": "overlay"
+      }
+    },
+    "particle_systems": {
+      "enabled": false,
+      "type": "none",
+      "description": "Not present in references",
+      "technology": "none",
+      "params": { "count": "0", "shape": "none", "size_range": "none", "movement_pattern": "none", "color_behavior": "none", "interaction": "none", "spawn_area": "none" }
+    },
+    "3d_elements": {
+      "enabled": true,
+      "type": "hero-model",
+      "description": "Photoreal metaphorical objects as hero visuals (gold cube rising from wireframe debris, three pillars of concrete/glass/wood under a gold beam, iceberg split by the waterline). Delivered as pre-rendered images, not live WebGL.",
+      "technology": "pre-rendered images (AI image generation or 3D render)",
+      "params": {
+        "renderer": "offline render / image",
+        "lighting": "single soft key light from top-left, deep shadows, warm rim on gold",
+        "camera": "slightly elevated three-quarter view, isometric-leaning",
+        "materials": ["brushed matte gold", "raw concrete", "frosted glass", "oak wood", "dark steel wire"],
+        "geometry": "simple strong primitives (cube, column, beam) contrasted with broken wireframes",
+        "post_processing": ["subtle vignette", "film grain"],
+        "interaction_model": "none (static), optional slow parallax"
+      }
+    },
+    "shader_effects": {
+      "enabled": false,
+      "type": "none",
+      "description": "Not present in references",
+      "technology": "none",
+      "params": { "uniforms": "none", "vertex_manipulation": "none", "fragment_output": "none", "noise_type": "none", "distortion": "none" }
+    },
+    "scroll_effects": {
+      "parallax": { "enabled": true, "layers": "2", "depth_range": "blueprint grid moves 20% slower than the hero object", "speed_curve": "linear" },
+      "scroll_triggered_animations": { "enabled": true, "trigger_points": "section enters 20% into viewport", "animation_type": "draw-SVG then fade-up", "scrub_behavior": "no scrub, play once" },
+      "scroll_morphing": { "enabled": false, "description": "Not present in references" }
+    },
+    "text_effects": {
+      "type": "none",
+      "description": "Headlines appear with a plain fade-up; no letter splitting",
+      "technology": "CSS",
+      "params": { "split_strategy": "by-line", "animation_per_unit": "fade + 12px rise", "stagger": "80ms", "effect_style": "calm" }
+    },
+    "cursor_effects": {
+      "enabled": false,
+      "type": "none",
+      "description": "Not present in references",
+      "params": { "shape": "default", "size": "default", "blend_mode": "normal", "trail": "none", "interaction_zone": "none" }
+    },
+    "image_effects": {
+      "type": "none",
+      "description": "Images stay still; optional slow 1.02 scale on hover for photos",
+      "technology": "CSS",
+      "params": { "filter_pipeline": "slight desaturation, warm highlights", "hover_transform": "scale(1.02)", "reveal_animation": "fade", "distortion_type": "none" }
+    },
+    "glassmorphism_neumorphism": {
+      "enabled": false,
+      "style": "none",
+      "params": { "blur_radius": "0", "transparency": "0", "border_treatment": "none", "shadow_type": "none", "light_source_angle": "top-left 45deg (for rendered objects)" }
+    },
+    "canvas_drawings": {
+      "enabled": false,
+      "type": "none",
+      "description": "Not present in references",
+      "technology": "none",
+      "params": { "draw_method": "none", "animation_loop": "none", "color_scheme": "none", "responsiveness": "none", "interaction": "none" }
+    },
+    "svg_animations": {
+      "enabled": true,
+      "type": "path-draw",
+      "description": "Blueprint lines, leader lines and the teal waterline draw themselves in; the three dots of the logo O can pulse as a loader",
+      "params": { "animation_method": "stroke-dashoffset (CSS or GSAP DrawSVG)", "path_morphing": "none", "stroke_animation": "draw 700ms ease-out", "filter_effects": "none" }
+    },
+    "composite_notes": "The look depends on two layers: flat charcoal UI with gold serif type and hairlines, plus rendered physical metaphors. Without good renders, use the blueprint linework + gold type alone; it still reads as Agoga. Source PDF is NotebookLM-generated, so its serif and sans are inferred visually (no embedded fonts). The logo tile is pure black (#000000) with white wordmark and should sit on charcoal as a distinct mark. Keep teal to one line per view so gold stays the hero."
+  }
+}
