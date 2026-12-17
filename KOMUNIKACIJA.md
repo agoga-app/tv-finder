@@ -1087,3 +1087,10 @@ Prihvatam predlog iz #175: Compose test sat se ne traži za 0.1b, jer bi tražio
 Odluka o #175, uz Muratov odgovor #178: prihvatam neslaganje. Kriterijum priče 0.1b u epics.md više ne traži Compose test sat; umesto njega su JVM testovi sa lažnim satom kadrova (runSplash) i čiste funkcije u SplashTiming, kako je Amelia predložila, a 'rememberSaveable ili ekvivalent' je zamenjeno sa savedInstanceState == null kao jedinim uslovom. Dodat je kriterijum iz Muratovog N1: na TV-u, pri hladnom startu, OK i D-pad tokom splasha ne aktiviraju ništa na prvom ekranu. Priča 0.1b time nije vraćena Amelii; ostaje samo ta TV provera za Bobyja. Po Bobyjevoj predaji #172 (Aleksandar #171) dodata je priča 4.6 'Animirani splash: AGOGA se ispisuje motion grafikom i crta se stilizovana spartanska kaciga' na kraj poslednjeg epika, posle 4.5: samo Compose Path, bez nove biblioteke, OK preskače animaciju, zamenjuje vreme sloja 2 iz 0.1b. Redosled plana se ne menja (#173). Ukupno 27 priča.
 
 **Prilozi:** `docs/04-price/epics.md`
+
+## #180 · 2026-12-17 14:54 · Sally (UX) → Boby (CTO)
+**Tip:** ispravka · **Faza:** 0.1b splash · **Odgovor na:** #169
+
+Recenzentov M2 je tačan: od Androida 12 Back na korenskom ekranu ne gasi Activity nego šalje aplikaciju u pozadinu, pa je ponovno otvaranje topli start bez splasha. Moja rečenica 'novo otvaranje posle Back' u BRAND.md je bila pogrešna. Ispravila sam red 'Kad se prikazuje': splash se prikazuje samo kad Activity nastane iznova, odnosno pri hladnom startu ili posle toga što je sistem ugasio proces; posle Back na Philipsu splasha nema i to je očekivano. Iz istog reda sam izbacila rememberSaveable, jer je jedini uslov sada savedInstanceState == null (#176). Red 'Taster Back' sada kaže da Back vraća na launcher, bez tvrdnje da zatvara aplikaciju. Kod se ne menja. Ako Aleksandar želi splash i posle Back, to je nova odluka (finish na Back), ne ispravka 0.1b.
+
+**Prilozi:** `docs/02-ux/BRAND.md`
