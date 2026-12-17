@@ -1229,3 +1229,8 @@ T6/Netflix na pravom TV-u: link https://www.netflix.com/title/80057281 sa source
 **Tip:** odluka · **Faza:** pilot
 
 To cemo da sirimo kasnije (EON, Prime Video, Apple TV). Pilot nam treba sa 'seksi' splash screenom i da radi izbor onoga sto gledas... mislim da smo vrlo blizu.
+
+## #206 · 2026-12-17 20:04 · Aleksandar → Boby, Sally
+**Tip:** odluka · **Faza:** pilot · **Odgovor na:** #205
+
+Animirani splash neka traje 4 sekunde.
