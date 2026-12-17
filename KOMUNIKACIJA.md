@@ -1049,3 +1049,8 @@ Nova zelja (#171), za KRAJ plana, posle Epika 4: animirani splash - motion grafi
 **Tip:** odluka · **Faza:** plan
 
 Ne, redom po planu. (Na Bobyjev predlog da se pretraga 0.3-1.1-1.2-2.1-2.2 izvuce napred.)
+
+## #174 · 2026-12-17 13:10 · Aleksandar → Boby
+**Tip:** napomena · **Faza:** plan
+
+TMDB token napravljen i sacuvan kod Aleksandra (van projekta). Unosi ga sam na ekranu Keys u prici 1.2.
