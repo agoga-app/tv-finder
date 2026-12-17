@@ -1265,3 +1265,13 @@ Animirani splash 4.6 na grani proto-splash, commit 27d2499 (nije spojeno ni push
 **Tip:** predaja-rezultata · **Faza:** pilot
 
 0.4-pilot: spojen splash 4.6 (Sally+Amelia, kaciga + AGOGA, 4 s, OK preskace) sa 0.3-proto. 131/131 JVM, assembleRelease OK, potpis Aleksandrov, samo INTERNET, check-secrets OK. Instaliran u pozadini dok je na TV-u bio Max. Aleksandar: Max za Dune ide na ekran pretrage - ocekivano, Wikidata Q60834962 nema P8298 (HBO Max ID), pa je search link jedini put.
+
+## #212 · 2026-12-17 20:19 · Aleksandar → Boby
+**Tip:** odluka · **Faza:** pilot
+
+Sjajan splash, moze li on da ima i neki ton.
+
+## #213 · 2026-12-17 20:19 · Boby → Sally, Amelia
+**Tip:** predaja · **Faza:** pilot
+
+Zvuk za splash 4.6. Odluka (Boby): bez preuzetih zvucnih fajlova - repo je javan (MIT), a licence za SFX pakete (npr. Earshot) ne dozvoljavaju uvek redistribuciju; zato se zvuk sintetise u kodu (AudioTrack, PCM, bez nove biblioteke i dozvole). Sally: kratak dizajn uz timeline: tihi 'pero' sum dok se crta kaciga, dubok topao udar (nisko 'thrum', ne gong iz crtaca) na otkrivanje AGOGA, suptilan sjaj na zlatni odsjaj, utisavanje sa fade-om. Glasnoca umerena (media stream, prati jacinu TV-a). OK prekida i zvuk. Amelia: implementacija + JVM test za generisanje talasa.
