@@ -10,3 +10,4 @@ secrets.*
 .kotlin/
 keystore.properties
 signing.properties
+__pycache__/

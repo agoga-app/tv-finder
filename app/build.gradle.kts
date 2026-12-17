@@ -1,3 +1,7 @@
+import com.android.build.api.artifact.SingleArtifact
+import javax.xml.parsers.DocumentBuilderFactory
+import org.w3c.dom.Element
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -12,10 +16,36 @@ android {
         }
     }
 
+    // Potpis za release (AD-13): putanja i lozinke samo iz ~/.gradle/gradle.properties na laptopu.
+    // Bez ova četiri svojstva release se gradi nepotpisan (app-release-unsigned.apk); postupak je u app/README.md.
+    val signingProps = listOf("storeFile", "storePassword", "keyAlias", "keyPassword")
+        .associateWith { providers.gradleProperty("tvfinder.release.$it").orNull }
+    val releaseSigning = when {
+        signingProps.values.all { it.isNullOrBlank() } -> null
+        signingProps.values.any { it.isNullOrBlank() } -> throw GradleException(
+            "Potpis za release: u ~/.gradle/gradle.properties nedostaju " +
+                signingProps.filterValues { it.isNullOrBlank() }.keys.joinToString { "tvfinder.release.$it" } +
+                " (vidi app/README.md).",
+        )
+        else -> {
+            val store = file(signingProps.getValue("storeFile")!!)
+            if (!store.isFile) {
+                throw GradleException("Potpis za release: tvfinder.release.storeFile ne pokazuje na postojeći fajl (vidi app/README.md).")
+            }
+            signingConfigs.create("release") {
+                storeFile = store
+                storePassword = signingProps.getValue("storePassword")
+                keyAlias = signingProps.getValue("keyAlias")
+                keyPassword = signingProps.getValue("keyPassword")
+            }
+        }
+    }
+
     defaultConfig {
         applicationId = "rs.agoga.tvfinder"
         minSdk = 28
         targetSdk = 36
+        // Ručno +1 pre svake instalacije na TV (adb install -r); tabela instalacija je u app/README.md.
         versionCode = 1
         versionName = "0.1"
     }
@@ -24,6 +54,13 @@ android {
         debug {
             // Druga aplikacija sa svojim podacima: ne dira ključeve ni knjigu release aplikacije (AD-13, W7).
             applicationIdSuffix = ".debug"
+        }
+        release {
+            // R8 uključen (AD-13): skraćivanje koda i resursa.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            signingConfig = releaseSigning
         }
     }
 
@@ -37,6 +74,67 @@ android {
     }
 }
 
+// MAN-03 (deo za dozvole i backup, priča 0.2): spojeni manifest release builda, sa dozvolama koje dodaju biblioteke.
+// Dozvoljene su samo INTERNET, RECORD_AUDIO i interna {applicationId}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
+// iz androidx.core (AD-14, #086); svaka druga obara build. <queries> se proverava od priče 0.4.
+abstract class CheckMergedManifestTask : DefaultTask() {
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val mergedManifest: RegularFileProperty
+
+    @get:Input
+    abstract val applicationId: Property<String>
+
+    @get:OutputFile
+    abstract val report: RegularFileProperty
+
+    @TaskAction
+    fun verify() {
+        val ns = "http://schemas.android.com/apk/res/android"
+        val factory = DocumentBuilderFactory.newInstance().apply { isNamespaceAware = true }
+        val root = factory.newDocumentBuilder().parse(mergedManifest.get().asFile).documentElement
+        fun elements(tag: String): List<Element> {
+            val nodes = root.getElementsByTagName(tag)
+            return (0 until nodes.length).map { nodes.item(it) as Element }
+        }
+        val allowed = setOf(
+            "android.permission.INTERNET",
+            "android.permission.RECORD_AUDIO",
+            "${applicationId.get()}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
+        )
+        val permissions = (elements("uses-permission") + elements("uses-permission-sdk-23"))
+            .map { it.getAttributeNS(ns, "name") }
+            .sorted()
+        val app = elements("application").single()
+        val problems = buildList {
+            (permissions.toSet() - allowed).forEach { add("nedozvoljena dozvola: $it") }
+            if (app.getAttributeNS(ns, "allowBackup") != "false") add("allowBackup nije false")
+            if (app.getAttributeNS(ns, "usesCleartextTraffic") != "false") add("usesCleartextTraffic nije false")
+            if (app.getAttributeNS(ns, "fullBackupContent") != "false") add("fullBackupContent nije false")
+            if (app.getAttributeNS(ns, "dataExtractionRules").isEmpty()) add("nema dataExtractionRules")
+        }
+        report.get().asFile.writeText(
+            "dozvole: ${permissions.joinToString()}\nproblemi: ${problems.ifEmpty { listOf("nema") }.joinToString()}\n",
+        )
+        if (problems.isNotEmpty()) {
+            throw GradleException("Spojeni manifest ne poštuje AD-14: ${problems.joinToString("; ")}")
+        }
+    }
+}
+
+androidComponents {
+    onVariants(selector().withBuildType("release")) { variant ->
+        val check = tasks.register<CheckMergedManifestTask>("checkReleaseMergedManifest") {
+            group = "verification"
+            description = "Proverava dozvole i backup u spojenom manifestu release builda (AD-14)."
+            mergedManifest.set(variant.artifacts.get(SingleArtifact.MERGED_MANIFEST))
+            applicationId.set(variant.applicationId)
+            report.set(layout.buildDirectory.file("reports/manifest/release-merged-manifest.txt"))
+        }
+        tasks.matching { it.name == "assembleRelease" || it.name == "check" }.configureEach { dependsOn(check) }
+    }
+}
+
 // Story01BuildContractTest čita ove fajlove preko File; deklarisani su kao ulazi, pa izmena bilo kog
 // od njih ponovo pokreće testove i bez clean (Murat #102, N1).
 tasks.withType<Test>().configureEach {
@@ -46,11 +144,13 @@ tasks.withType<Test>().configureEach {
         "src/debug/res/values/strings.xml",
         "src/main/res/xml/data_extraction_rules.xml",
         "build.gradle.kts",
+        "proguard-rules.pro",
+        "README.md",
         rootProject.file("build.gradle.kts"),
         rootProject.file("settings.gradle.kts"),
         rootProject.file("gradle.properties"),
         rootProject.file("gradle/libs.versions.toml"),
-    ).withPropertyName("story01ContractFiles").withPathSensitivity(PathSensitivity.RELATIVE)
+    ).withPropertyName("contractFiles").withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
 dependencies {
