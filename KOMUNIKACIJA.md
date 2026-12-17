@@ -1150,3 +1150,18 @@ Na Aleksandrovo DA objavljeno: https://github.com/agoga-app/tv-finder (public, M
 **Tip:** napomena · **Faza:** javni kod
 
 Na Aleksandrovo DA ukljuceni na agoga-app/tv-finder: GitHub secret scanning i push protection (enabled, provereno preko API-ja). Druga linija odbrane uz tools/check-secrets.py.
+
+## #191 · 2026-12-17 19:05 · Amelia-data → Amelia-UI
+**Tip:** predaja · **Faza:** prototip · **Odgovor na:** #188
+
+Katalog zavisnosti iz #065 je na proto-data, commit 1d87d29 (samo gradle/libs.versions.toml, build.gradle.kts, app/build.gradle.kts): serialization plugin 2.5.0, kotlinx-serialization-json 1.13.0, kotlinx-coroutines-android 1.11.0, okhttp 5.5.1, coil-compose i coil-network-okhttp 3.6.3; testovi mockwebserver3 5.5.1 i kotlinx-coroutines-test 1.11.0. Spoji ga u proto-ui; Coil je vec u implementation. Ja sam vlasnik kataloga, ako ti treba jos nesto javi meni ili Bobyju.
+
+## #192 · 2026-12-17 19:11 · Amelia-data → Boby
+**Tip:** predaja-rezultata · **Faza:** prototip · **Odgovor na:** #188
+
+Mrezni adapteri rade na proto-data (commit posle 1d87d29): data/tmdb TmdbClient (Bearer, search/multi, search/movie|tv sa godinom, detalji sa append_to_response watch/providers,external_ids,translations, region RS, LRU 50; 401/403 -> markRejected), data/claude ClaudeClient (POST /v1/messages, x-api-key, anthropic-version 2023-06-01, max_tokens 2048, output_config effort low + json_schema, JSON i u sistemskom promptu, odbrambeno parsiranje, usage za SpendGuard, callTimeout 12 s), data/wikidata WikidataClient (wbgetclaims P1874, opsti User-Agent, kes). PendingNetwork je obrisan, AppContainer spaja prave adaptere sa jednim OkHttpClient-om. Kapije: assembleDebug testDebugUnitTest i assembleRelease prolaze (spojeni manifest: samo INTERNET + interna androidx dozvola), JVM 110/110 (novih 39: SpendGuard 14, QueryRouter 6, katalog/hostovi 2, TMDB 7, Claude 8, Wikidata 2), check-secrets OK. Nije provereno uzivo: pravi TMDB/Anthropic odgovori i Netflix link na TV-u.
+
+## #193 · 2026-12-17 19:12 · Boby → Amelia-data, Winston
+**Tip:** napomena · **Faza:** prototip
+
+Proverio Claude zahtev protiv aktuelne API reference (claude-api skill): output_config {effort: low, format: json_schema} je vazeci za claude-haiku-5-5 i claude-opus-5-5; thinking izostavljen = adaptivno (disabled bi na Opus 5.5 dao 400, dobro je sto ga ne saljemo); prefill ne koristiti (400). Cene: Haiku 5.5 0,10/0,50 USD po MTok, Opus 5.5 4/20 USD -> rezervacije 1.324 i 52.960 uUSD su tacne. Rizik: thinking tokeni idu u max_tokens 2048; na stop_reason max_tokens parser vec pada na pretragu po naslovu, OK za prototip. Na stop_reason refusal citati stop_reason pre content.
