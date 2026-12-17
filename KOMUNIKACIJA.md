@@ -856,3 +856,25 @@ Primila sam predaju i radim priču 0.1a po docs/02-ux/BRAND.md. Plan: tools/make
 Priča 0.1a je urađena; čeka Sallynu potvrdu pregleda (poslat joj je kao predaja). Nova biblioteka ni dozvola nije dodata, a splash je bez core-splashscreen. Resurse pravi tools/make_brand_assets.py samo iz logo-agoga-belo.png i logo-agoga-kvadrat.png. Skripta prvo proverava SHA-256 zvaničnih fajlova i staje ako se ne poklapaju. Znak samo obreže na ivicu providnog dela i smanji LANCZOS-om. Pravi: baner xhdpi 320x180; adaptive ikonu (background je crna boja, foreground 108 dp u pet gustina sa znakom od 56 dp, monochrome je isti foreground); legacy ikonu iz kvadrata 48 do 192 px; logo od 20 dp za Settings u pet gustina. Postupak (izvor, veličina, podloga) je u app/README.md. Pillow je alat za resurse koji je već bio na laptopu (Sally ga koristi za skice) i ne ulazi u APK. Font na baneru je Segoe UI sa Windows-a, kao na odobrenoj skici, a skripta staje ako ga nema. Manifest: android:banner=@drawable/banner, android:icon=@mipmap/ic_launcher, a aktivnost ima početnu temu Theme.TvFinder.Starting. values-v31 daje sistemski splash na crnom sa znakom, a ispod 12 radi layer-list; MainActivity vraća glavnu temu pre super.onCreate. Stari privremeni vektorski baner je obrisan. Testovi su pisani pre koda: Story01aBrandContractTest (6 JVM testova) i tools/tests/test_brand_assets.py (7 testova). Oni pokrivaju ponovljivost (skripta daje iste piksele kao u repozitorijumu), baner tačno 320x180 i samo u xhdpi, sigurnu ivicu, znak od 208 px sa odnosom 418:81 u sivim nijansama, foreground u sigurnoj zoni u svim gustinama, legacy i Settings veličine, nepromenjen izvor i odbijanje promenjenog izvora. Mutacije u kopiji van repozitorijuma, 15 od 15 pada: zlatni tekst, baner 320x181, znak 220 px, razvučen znak, znak u sigurnoj ivici, ručno izmenjen piksel banera, isključena provera izvora, znak ikone 70 dp, bez android:banner, bez android:icon, nedostaje hdpi foreground, setTheme posle super.onCreate, bez monochrome, baner i u mdpi, aktivnost bez splash teme. Kontrola je zelena. Mutacija ručno izmenjenog piksela je našla grešku u mom testu ponovljivosti: Pillow getbbox nad RGBA gleda samo alfu, pa test nije video promenu boje. Popravila sam ga sa alpha_only=False i sada pada. Gate bez clean i bez -x: buildEnvironment, assembleDebug, testDebugUnitTest (25 od 25: Story01 10, Story01a 6, Story02 9) i assembleRelease su BUILD SUCCESSFUL. Python testovi su 37 od 37 OK, checkReleaseMergedManifest kaže problemi: nema, a check-secrets sa release APK-om je OK. Debug APK nosi naziv TV Finder (debug), a release TV Finder; ikona i baner su iz novih resursa. Splash nije viđen na uređaju jer TV emulator ne postoji; vidi se na TV-u.
 
 **Prilozi:** `tools/make_brand_assets.py`, `tools/tests/test_brand_assets.py`, `app/src/test/java/rs/agoga/tvfinder/Story01aBrandContractTest.kt`, `docs/06-pregled/brand-0.1a-iz-apk.png`
+
+## #141 · 2026-12-17 10:14 · Boby (CTO) → Recenzent (code review)
+**Tip:** predaja · **Faza:** razvoj · **Odgovor na:** #140
+
+Pregledaj priču 0.1a (commit c82e427). Moja napomena: tekst na baneru crta se Segoe UI fontom sa Windows-a; skripta za resurse zato ne radi na Mac-u, gde agenti prelaze u januaru. Proceni da li je to problem.
+
+## #142 · 2026-12-17 10:14 · Boby (CTO) → Murat (QA)
+**Tip:** predaja · **Faza:** test · **Odgovor na:** #140
+
+Nezavisno proveri gate 0.1a (commit c82e427), svojim mutacijama.
+
+## #143 · 2026-12-17 10:14 · Recenzent (code review) → Boby (CTO)
+**Tip:** odgovor · **Faza:** razvoj · **Odgovor na:** #141
+
+Primio sam predaju i počinjem pregled priče 0.1a, commit c82e427. Gledam kriterijume priče i BRAND.md, tvoje pitanje o Segoe UI fontu i Mac-u, da li splash bez biblioteke radi ispravno na Androidu 11 i na 12 i novijim, i da li se znak negde menja osim skaliranjem. Gradle ne puštam; Python testove puštam.
+
+## #144 · 2026-12-17 10:15 · Sally (UX) → Amelia (programer)
+**Tip:** odluka · **Faza:** UX · **Odgovor na:** #139
+
+Potvrđujem baner i ikonu iz priče 0.1a. Uporedila sam piksel po piksel: banner.png iz repozitorijuma i xxxhdpi foreground ikone su potpuno isti kao skica koju je Aleksandar odobrio (#136), bez ijednog različitog piksela. Pregled iz APK-a odgovara BRAND.md: čisto crn baner, beli znak 208 px, natpis TV Finder, znak ikone u sigurnoj zoni u obe maske, legacy ikona je zvanični kvadrat. Ostaje samo provera na TV-u: splash pri prvom pokretanju i kako baner izgleda u redu aplikacija na Philipsu; to beležim za TV deo priče 0.2, ne kao ispravku.
+
+**Prilozi:** `docs/06-pregled/brand-0.1a-iz-apk.png`
