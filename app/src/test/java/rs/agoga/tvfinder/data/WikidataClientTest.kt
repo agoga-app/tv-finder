@@ -53,7 +53,14 @@ class WikidataClientTest {
 
     @Test fun userAgentFollowsWikimediaPolicy() {
         // 0.7-pilot: ime/verzija, kontakt (javni repo, bez ličnih podataka), pa biblioteka.
-        assertEquals("TVFinder/0.7 (https://github.com/agoga-app/tv-finder) okhttp/5.5.1", Http.USER_AGENT)
+        // N8: proverava se oblik, ne broj; verzija je baš versionName iz build.gradle.kts.
+        val shape = Regex("""^TVFinder/(\S+) \(https://github\.com/agoga-app/tv-finder\) okhttp/(\d+\.\d+\.\d+\S*)$""")
+        val m = shape.matchEntire(Http.USER_AGENT)
+        assertTrue(Http.USER_AGENT, m != null)
+        val versionName = Regex("""versionName\s*=\s*"([^"]+)"""").find(java.io.File("build.gradle.kts").readText())!!.groupValues[1]
+        assertEquals(versionName, m!!.groupValues[1])
+        assertEquals(rs.agoga.tvfinder.BuildConfig.VERSION_NAME, m.groupValues[1])
+        assertEquals(okhttp3.OkHttp.VERSION, m.groupValues[2])
     }
 
     @Test fun forbiddenIsNeverCachedAsNoId() {

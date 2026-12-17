@@ -50,8 +50,8 @@ android {
         minSdk = 28
         targetSdk = 36
         // Ručno +1 pre svake instalacije na TV (adb install -r); tabela instalacija je u app/README.md.
-        versionCode = 9
-        versionName = "0.9-pilot"
+        versionCode = 10
+        versionName = "0.10-pilot"
     }
 
     buildTypes {
@@ -75,6 +75,8 @@ android {
 
     buildFeatures {
         compose = true
+        // N8 (pregled 5.1, #250): samo za BuildConfig.VERSION_NAME u User-Agent-u. Bez buildConfigField (KEY-02).
+        buildConfig = true
     }
 }
 

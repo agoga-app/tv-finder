@@ -115,8 +115,9 @@ class Story02ReleaseContractTest {
     @Test
     fun story02_noBuildConfigFields() {
         // KEY-02 i AD-1 (review S4): nema BuildConfig polja, pa ključ ne može tuda da uđe u APK.
+        // N8 (#250): BuildConfig je uključen samo zbog VERSION_NAME u User-Agent-u; sopstvena polja i dalje ne.
         assertFalse(script.contains("buildConfigField"))
-        assertFalse(Regex("""buildConfig\s*=\s*true""").containsMatchIn(script))
+        assertFalse(script.contains("resValue"))
     }
 
     @Test

@@ -119,9 +119,11 @@ class PremiumDesignContractTest {
     }
 
     @Test
-    fun version09Pilot() {
+    fun versionIsAtLeast09Pilot() {
+        // Premium izgled je ušao u 0.9-pilot (versionCode 9); kasnije verzije ga nose dalje (0.10-pilot, Epik 5).
         val script = File("build.gradle.kts").readText()
-        assertTrue(script.contains("versionCode = 9"))
-        assertTrue(script.contains("versionName = \"0.9-pilot\""))
+        val code = Regex("""versionCode = (\d+)""").find(script)!!.groupValues[1].toInt()
+        assertTrue(code >= 9)
+        assertTrue(Regex("""versionName = "0\.\d+-pilot"""").containsMatchIn(script))
     }
 }

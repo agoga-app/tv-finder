@@ -2,8 +2,10 @@ package rs.agoga.tvfinder.data.net
 
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.serialization.json.Json
+import rs.agoga.tvfinder.BuildConfig
 import okhttp3.Call
 import okhttp3.Callback
+import okhttp3.OkHttp
 import okhttp3.OkHttpClient
 import okhttp3.Response
 import rs.agoga.tvfinder.domain.model.AppError
@@ -35,8 +37,9 @@ object Http {
     /**
      * User-Agent po pravilu Wikimedie (ODLUKE §6): ime alata, verzija i kontakt (javni repo), bez ličnih podataka,
      * pa biblioteka. 0.7-pilot (TVF-PLAN na TV-u): sa starim UA ivica Wikimedie je TV-u vraćala 403 na svaki poziv.
+     * N8 (pregled 5.1): verzija aplikacije iz BuildConfig, verzija OkHttp-a iz same biblioteke; ništa ručno upisano.
      */
-    const val USER_AGENT = "TVFinder/0.7 (https://github.com/agoga-app/tv-finder) okhttp/5.5.1"
+    val USER_AGENT = "TVFinder/${BuildConfig.VERSION_NAME} (https://github.com/agoga-app/tv-finder) okhttp/${OkHttp.VERSION}"
 }
 
 /** Izvršava poziv i otkazuje ga kad se korutina otkaže (CancellationException se ne hvata). */

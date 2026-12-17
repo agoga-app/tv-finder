@@ -1,5 +1,6 @@
 package rs.agoga.tvfinder.ui.searchinapp
 
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -18,7 +19,8 @@ class SearchInAppViewModel(
     private val title: String,
     private val launcher: LauncherPort,
     private val installedApps: InstalledAppsPort,
-) : ScreenViewModel() {
+    testScope: CoroutineScope? = null,
+) : ScreenViewModel(testScope) {
 
     private val _state = MutableStateFlow(SearchInAppUiState())
     val state: StateFlow<SearchInAppUiState> = _state.asStateFlow()
