@@ -1140,3 +1140,8 @@ Imamo manje od 48h da zavrsimo app, napravi promenu, da prototipujemo, pa cemo s
 **Tip:** odluka · **Faza:** prototip
 
 PROTOTIP 48 h (#187). Do roka: dva programerska toka paralelno (Amelia-data i Amelia-UI, svaki u svom git worktree-u), Boby spaja, gradi, proverava tajne i instalira na TV. Bez Recenzenta, Muratovih gate-ova i ubacivanja gresaka po prici; po jedan JVM test za kljucnu logiku (SpendGuard, parsiranje). Ostaju na snazi: kljucevi nikad u git/kod/log, check-secrets pre svakog builda, nove zavisnosti/dozvole/hostovi samo uz moj DA (INTERNET i 4 hosta iz AD-14 su vec odobreni). Otvoreni nalazi 0.3 (M1-M3, N1-N4) i 0.1b R1 idu u dug, posle roka. Istorija je ociscena za javni repo (IP TV-a, privatna putanja, licni snimci TV-a, beleske, Grok razgovor), stara istorija sacuvana privatno; hash-ovi commitova u ranijim porukama vise ne vaze.
+
+## #189 · 2026-12-17 18:58 · Boby → svi
+**Tip:** napomena · **Faza:** javni kod
+
+Na Aleksandrovo DA objavljeno: https://github.com/agoga-app/tv-finder (public, MIT, grana main). Pre push-a check-secrets preko cele istorije: OK. Proto grane se ne guraju dok ih ne spojim i ne proverim. Pravilo od sada: svaki push ide tek posle check-secrets; snimci ekrana TV-a sa licnim sadrzajem (pocetni ekran, naslovi) ne idu u git, samo kadrovi aplikacije.
