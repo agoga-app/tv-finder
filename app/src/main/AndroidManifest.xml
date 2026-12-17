@@ -1,8 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Priča 0.1 ne traži nijednu dozvolu. INTERNET i RECORD_AUDIO (jedine dozvoljene, AD-14)
-         dodaju priče kojima trebaju. -->
+    <!-- AD-14: samo INTERNET (prototip #188); RECORD_AUDIO dolazi sa glasom. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <!-- AD-6, AD-8: tačno tri paketa iz ServiceCatalog-a, bez QUERY_ALL_PACKAGES. -->
+    <queries>
+        <package android:name="com.netflix.ninja" />
+        <package android:name="com.wbd.stream" />
+        <package android:name="com.disney.disneyplus" />
+    </queries>
 
     <uses-feature
         android:name="android.software.leanback"
@@ -12,6 +19,7 @@
         android:required="false" />
 
     <application
+        android:name=".TvFinderApp"
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="false"

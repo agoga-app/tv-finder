@@ -1,0 +1,65 @@
+package rs.agoga.tvfinder.di
+
+import android.content.Context
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import rs.agoga.tvfinder.data.keys.KeyStoreAdapter
+import rs.agoga.tvfinder.data.settings.SettingsAdapter
+import rs.agoga.tvfinder.domain.model.TmdbImages
+import rs.agoga.tvfinder.domain.port.InstalledAppsPort
+import rs.agoga.tvfinder.domain.port.KeyStorePort
+import rs.agoga.tvfinder.domain.port.LauncherPort
+import rs.agoga.tvfinder.domain.port.NetflixIdPort
+import rs.agoga.tvfinder.domain.port.RecommendationPort
+import rs.agoga.tvfinder.domain.port.SettingsPort
+import rs.agoga.tvfinder.domain.port.TmdbPort
+import rs.agoga.tvfinder.domain.usecase.GuardedClaude
+import rs.agoga.tvfinder.domain.usecase.LaunchPlanner
+import rs.agoga.tvfinder.domain.usecase.QueryRouter
+import rs.agoga.tvfinder.domain.usecase.SpendGuard
+import rs.agoga.tvfinder.platform.launcher.LauncherAdapter
+import rs.agoga.tvfinder.platform.packages.InstalledAppsAdapter
+
+/**
+ * Ručno spajanje (spine, di/): svi adapteri i slučajevi upotrebe žive koliko i proces. Bez DI biblioteke.
+ * UI uzima zavisnosti odavde: `(application as TvFinderApp).container`.
+ */
+class AppContainer(context: Context) {
+    private val appContext = context.applicationContext
+
+    /** Za kratke poslove koji nisu vezani za ekran (npr. učitavanje knjige potrošnje). */
+    val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    val keys: KeyStorePort = KeyStoreAdapter(appContext)
+
+    private val settingsAdapter = SettingsAdapter(appContext)
+    val settings: SettingsPort = settingsAdapter
+
+    val spendGuard = SpendGuard(settingsAdapter, settingsAdapter)
+
+    val tmdb: TmdbPort = PendingNetwork.Tmdb
+    val claudePort: RecommendationPort = PendingNetwork.Claude
+    val netflixIds: NetflixIdPort = PendingNetwork.NetflixIds
+
+    val claude = GuardedClaude(claudePort, spendGuard, settings)
+    val queryRouter = QueryRouter(tmdb, claude)
+    val launchPlanner = LaunchPlanner(netflixIds)
+
+    val installedApps: InstalledAppsPort = InstalledAppsAdapter(appContext)
+    val launcher: LauncherPort = LauncherAdapter(appContext, installedApps)
+
+    init {
+        appScope.launch { spendGuard.refresh() }
+    }
+
+    /** Jedine adrese sa kojima aplikacija razgovara (AD-14); test proverava da ih nema više. */
+    companion object Hosts {
+        const val TMDB_API = "https://api.themoviedb.org/3/"
+        const val TMDB_IMAGES = TmdbImages.BASE
+        const val ANTHROPIC_API = "https://api.anthropic.com/v1/messages"
+        const val WIKIDATA_API = "https://www.wikidata.org/w/api.php"
+        val ALL = listOf(TMDB_API, TMDB_IMAGES, ANTHROPIC_API, WIKIDATA_API)
+    }
+}
