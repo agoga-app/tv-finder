@@ -9,7 +9,8 @@ import org.junit.Test
 /**
  * Priča 0.1b: odluka o splashu (vreme od prvog kadra, sačuvano stanje, tasteri) na JVM-u.
  * Compose test sat iz kriterijuma prihvatanja traži compose ui-test, a nova zavisnost nije dozvoljena
- * (Boby); zato je odluka izdvojena u SplashTiming, a izgled na TV-u proverava Boby snimkom.
+ * (Boby); zato je odluka izdvojena u SplashTiming, petlja kadrova u runSplash (SplashLoopTest),
+ * a izgled na TV-u proverava Boby snimkom.
  */
 class SplashTimingTest {
 
@@ -52,11 +53,9 @@ class SplashTimingTest {
     }
 
     @Test
-    fun shownOnlyWithoutSavedStateAndOnlyOnce() {
-        assertTrue("hladan start", SplashTiming.shouldShow(restored = false, alreadyStarted = false))
-        assertFalse("Activity iz sačuvanog stanja", SplashTiming.shouldShow(restored = true, alreadyStarted = false))
-        assertFalse("posle promene konfiguracije", SplashTiming.shouldShow(restored = true, alreadyStarted = true))
-        assertFalse("već započet", SplashTiming.shouldShow(restored = false, alreadyStarted = true))
+    fun shownOnlyWithoutSavedState() {
+        assertTrue("hladan start", SplashTiming.shouldShow(restored = false))
+        assertFalse("Activity iz sačuvanog stanja, posle promene konfiguracije", SplashTiming.shouldShow(restored = true))
     }
 
     @Test

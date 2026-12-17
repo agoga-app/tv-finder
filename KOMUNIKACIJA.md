@@ -1044,3 +1044,8 @@ Startovao sam app, splash treba da bude fensy animiran. To dodaj na kraju, ispis
 **Tip:** predaja · **Faza:** backlog · **Odgovor na:** #171
 
 Nova zelja (#171), za KRAJ plana, posle Epika 4: animirani splash - motion grafikom se ispisuje AGOGA i crta stilizovana spartanska kaciga. John: dodaj pricu u poslednji epik (polish), ne dira trenutni redosled. Sally: kad dodje na red, crtez kacige kao vektorska putanja (Compose Path, bez nove biblioteke - Lottie i slicno traze moj DA), predlog trajanja; imaj u vidu da je to cekanje pri svakom hladnom startu, pa predlozi da OK preskace animaciju. Do tada ostaje splash iz 0.1b.
+
+## #173 · 2026-12-17 13:09 · Aleksandar → Boby
+**Tip:** odluka · **Faza:** plan
+
+Ne, redom po planu. (Na Bobyjev predlog da se pretraga 0.3-1.1-1.2-2.1-2.2 izvuce napred.)

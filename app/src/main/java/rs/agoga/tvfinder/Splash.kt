@@ -11,7 +11,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
@@ -35,23 +34,24 @@ fun SplashHost(
     onSplashActive: (Boolean) -> Unit,
     content: @Composable () -> Unit,
 ) {
-    // „Započet“ preživljava promenu konfiguracije i ponovno pravljenje Activity iz sačuvanog stanja.
-    var started by rememberSaveable { mutableStateOf(false) }
-    val show = remember { SplashTiming.shouldShow(restored = restored, alreadyStarted = started) }
+    // Odluka se donosi jednom; posle promene konfiguracije restored je true, pa splasha nema.
+    val show = remember { SplashTiming.shouldShow(restored = restored) }
     var elapsedMs by remember { mutableLongStateOf(0L) }
     var finished by remember { mutableStateOf(!show) }
 
     if (show) {
         LaunchedEffect(Unit) {
-            started = true
-            onSplashActive(true)
-            // Vreme se meri od prvog kadra u kome je splash iscrtan, ne od onCreate.
-            val firstFrameMs = withFrameMillis { it }
-            while (SplashTiming.isVisible(elapsedMs)) {
-                elapsedMs = withFrameMillis { it } - firstFrameMs
-            }
-            finished = true
-            onSplashActive(false)
+            // LaunchedEffect kreće posle primene prve kompozicije, pa prvi withFrameMillis čeka SLEDEĆI kadar:
+            // vreme se meri od prvog kadra posle prvog iscrtavanja splasha (ne od onCreate). Splash je zato
+            // vidljiv oko jedan kadar duže od SPLASH_VISIBLE_MS, na sigurnoj strani „najmanje“ iz spec (pregled N2).
+            runSplash(
+                nextFrameMs = { withFrameMillis { it } },
+                setElapsed = { elapsedMs = it },
+                setActive = { active ->
+                    if (!active) finished = true
+                    onSplashActive(active)
+                },
+            )
         }
     }
 

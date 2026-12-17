@@ -74,8 +74,27 @@ class Story01bSplashContractTest {
         assertFalse("bez teksta", splash.contains("Text("))
         assertFalse("nije fokusabilan", splash.contains("focusable") || splash.contains("FocusRequester"))
         assertTrue("prelaz preko providnosti", splash.contains("alpha = SplashTiming.alpha(elapsedMs)"))
-        assertTrue("vreme od prvog kadra", splash.contains("withFrameMillis"))
-        assertTrue("„započet“ preživljava promenu konfiguracije", splash.contains("rememberSaveable"))
+        assertTrue("petlja je runSplash (pod JVM testom, SplashLoopTest)", splash.contains("runSplash("))
+        assertTrue("sat kadrova u aplikaciji je withFrameMillis", splash.contains("nextFrameMs = { withFrameMillis { it } }"))
+        assertTrue("kraj splasha javlja Activity-ju", splash.contains("onSplashActive(active)"))
+        assertEquals("withFrameMillis samo kao sat za runSplash", 1, Regex("""withFrameMillis\s*\{""").findAll(splash).count())
+        assertFalse("SplashHost ne javlja Activity-ju mimo runSplash", splash.contains("onSplashActive(true)") || splash.contains("onSplashActive(false)"))
+        assertFalse("bez mrtvog stanja „započet“ (pregled N3)", splash.contains("rememberSaveable"))
+    }
+
+    @Test
+    fun story01b_fadeLayerBeforeBackground() {
+        // Pregled F2: graphicsLayer { alpha } mora biti PRE background, da bledi ceo sloj (crna i znak).
+        // Obrnuto bledi samo znak, a crna nestaje tvrdim rezom na kraju.
+        val splash = allCode.getValue("Splash.kt")
+        assertTrue(
+            "graphicsLayer { alpha } pa .background",
+            Regex("""graphicsLayer\s*\{[^}]*alpha[^}]*}\s*\.background\(SplashBlack\)""").containsMatchIn(splash),
+        )
+        assertFalse(
+            "background ne sme pre graphicsLayer",
+            Regex("""\.background\([^)]*\)\s*\.graphicsLayer""").containsMatchIn(splash),
+        )
     }
 
     @Test

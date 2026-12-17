@@ -19,10 +19,12 @@ object SplashTiming {
     const val TOTAL_MS: Long = SPLASH_VISIBLE_MS + SPLASH_FADE_MS
 
     /**
-     * Prikazuje se samo kad Activity nastane bez sačuvanog stanja i splash još nije započet
-     * u ovoj Activity (podatak „započet“ se čuva kroz promenu konfiguracije).
+     * Prikazuje se samo kad Activity nastane bez sačuvanog stanja. Posle promene konfiguracije
+     * ili ponovnog pravljenja Activity Android uvek predaje sačuvano stanje (`restored == true`),
+     * pa je to „podatak da je splash prikazan“ koji preživljava promenu konfiguracije
+     * (ekvivalent `rememberSaveable` iz kriterijuma; poseban `rememberSaveable` nikad nije menjao odluku, pregled N3).
      */
-    fun shouldShow(restored: Boolean, alreadyStarted: Boolean): Boolean = !restored && !alreadyStarted
+    fun shouldShow(restored: Boolean): Boolean = !restored
 
     /** Providnost splasha: 1 do SPLASH_VISIBLE_MS, zatim linearno do 0 za SPLASH_FADE_MS. */
     fun alpha(elapsedMs: Long): Float = when {
@@ -55,4 +57,29 @@ object SplashTiming {
      * Back se nikad ne guta, pa zatvara aplikaciju odmah, bez čekanja splasha.
      */
     fun swallowsKey(keyCode: Int, splashActive: Boolean): Boolean = splashActive && keyCode in swallowedKeys
+}
+
+/**
+ * Petlja splasha, izdvojena iz SplashHost da se proverava JVM testom sa lažnim satom (pregled M1).
+ * [nextFrameMs] čeka sledeći kadar i vraća njegovo vreme (u aplikaciji `withFrameMillis { it }`).
+ * Vreme se meri od prvog kadra koji [nextFrameMs] vrati, ne od onCreate. [setActive] se zove
+ * tačno dvaput: `true` na početku i `false` na kraju, i kad se korutina otkaže (pregled N1),
+ * da gutanje D-pada i OK nikad ne ostane uključeno.
+ */
+suspend fun runSplash(
+    nextFrameMs: suspend () -> Long,
+    setElapsed: (Long) -> Unit,
+    setActive: (Boolean) -> Unit,
+) {
+    setActive(true)
+    try {
+        val firstFrameMs = nextFrameMs()
+        var elapsedMs = 0L
+        while (SplashTiming.isVisible(elapsedMs)) {
+            elapsedMs = nextFrameMs() - firstFrameMs
+            setElapsed(elapsedMs)
+        }
+    } finally {
+        setActive(false)
+    }
 }
