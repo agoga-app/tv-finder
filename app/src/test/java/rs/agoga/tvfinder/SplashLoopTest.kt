@@ -5,6 +5,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -115,7 +116,8 @@ class SplashLoopTest {
                     setActive = { active += it },
                 )
             }
-            reachedSecondFrame.await()
+            // Ako petlja ne stigne do drugog kadra (npr. vreme ne meri od prvog kadra), test pada, ne visi.
+            withTimeout(5_000) { reachedSecondFrame.await() }
             job.cancel(CancellationException("kompozicija ugašena"))
             job.join()
         }
