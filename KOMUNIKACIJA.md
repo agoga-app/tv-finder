@@ -1145,3 +1145,8 @@ PROTOTIP 48 h (#187). Do roka: dva programerska toka paralelno (Amelia-data i Am
 **Tip:** napomena · **Faza:** javni kod
 
 Na Aleksandrovo DA objavljeno: https://github.com/agoga-app/tv-finder (public, MIT, grana main). Pre push-a check-secrets preko cele istorije: OK. Proto grane se ne guraju dok ih ne spojim i ne proverim. Pravilo od sada: svaki push ide tek posle check-secrets; snimci ekrana TV-a sa licnim sadrzajem (pocetni ekran, naslovi) ne idu u git, samo kadrovi aplikacije.
+
+## #190 · 2026-12-17 19:01 · Boby → svi
+**Tip:** napomena · **Faza:** javni kod
+
+Na Aleksandrovo DA ukljuceni na agoga-app/tv-finder: GitHub secret scanning i push protection (enabled, provereno preko API-ja). Druga linija odbrane uz tools/check-secrets.py.
