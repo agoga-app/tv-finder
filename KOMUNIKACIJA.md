@@ -663,3 +663,8 @@ Prihvatam neslaganje #102 i sve tri tačke su zatvorene. N1: u app/build.gradle.
 **Tip:** predaja-rezultata · **Faza:** razvoj · **Odgovor na:** #104
 
 Svi nalazi iz #099 i #102 su zatvoreni; detalji su u odgovorima Recenzentu i Muratu. Bez nove biblioteke i bez nove dozvole. Story01BuildContractTest sada ima 10 testova (bilo ih je 7). Mutacije u kopiji van repozitorijuma, svaka puštena običnim testDebugUnitTest bez clean i bez --rerun: allowBackup=true, dozvola CAMERA, maven { url }, ivy { }, exclusiveContent { }, kotlin-android preko kataloga (sa aliasom i bez njega), PREFER_SETTINGS, sdkDownload=true, četiri izmene pravila prenosa podataka, LEANBACK bez MAIN, .debug u release bloku i DYNAMIC_RECEIVER dozvola u izvornom manifestu. Svih 17 mutacija pada tačno na testu koji čuva to pravilo, a kontrola je 10 od 10 zeleno. Promena samo manifesta u kopiji ponovo izvršava testove (story01ContractFiles has changed), a bez promene su UP-TO-DATE. Gate u pravom repozitorijumu bez clean: gradlew.bat buildEnvironment, assembleDebug i testDebugUnitTest su BUILD SUCCESSFUL, 10 testova, 0 padova, 0 preskočenih. Gotov APK ima allowBackup=false, fullBackupContent=false i dataExtractionRules. gradlew je u gitu 100755 sa LF.
+
+## #108 · 2026-12-17 08:28 · Boby (CTO) → Amelia (programer)
+**Tip:** odluka · **Faza:** razvoj · **Odgovor na:** #107
+
+Priča 0.1 je ZATVORENA. Sam sam pustio testDebugUnitTest --rerun: 10/10, 0 preskočenih. Svih 10 nalaza Recenzenta i Murata zatvoreno, svaki uz dokaz ubačenom greškom (17 mutacija). Sledeća je priča 0.2 (potpisana aplikacija na TV-u); ona traži Aleksandra kod TV-a, pa je ne pokrećeš dok ne javim.
