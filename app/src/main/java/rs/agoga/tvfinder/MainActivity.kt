@@ -24,10 +24,16 @@ import rs.agoga.tvfinder.ui.theme.TvFinderTheme
 class MainActivity : ComponentActivity() {
 
     /**
-     * Dok traje splash iz priče 0.1b (sa prelazom), D-pad i OK se ne prosleđuju prvom ekranu.
+     * Dok traje splash (0.1b, animiran od 4.6, sa prelazom), D-pad i OK se ne prosleđuju prvom ekranu.
      * Compose stanje, pa AppRoot zna kad splash nestane i tek tada daje početni fokus (Recenzent, 0.1b).
      */
     private var splashActive by mutableStateOf(false)
+
+    /** Priča 4.6: OK tokom splasha ga preskače; SplashHost to čita na sledećem kadru. */
+    private var splashSkipped by mutableStateOf(false)
+
+    /** Gutanje D-pada i OK tokom splasha, i otpuštanja OK koji ga je preskočio (pod JVM testom). */
+    private val splashKeys = SplashKeyGate(onSkip = { splashSkipped = true })
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // Sistemski splash (priča 0.1a, sloj 1) je početna tema iz manifesta; glavna tema se vraća
@@ -41,7 +47,7 @@ class MainActivity : ComponentActivity() {
         val deps = UiDeps.from((application as TvFinderApp).container)
         setContent {
             TvFinderTheme {
-                SplashHost(restored = restored, onSplashActive = { splashActive = it }) {
+                SplashHost(restored = restored, skipRequested = { splashSkipped }, onSplashActive = { splashActive = it }) {
                     CompositionLocalProvider(LocalUiDeps provides deps) {
                         AppRoot(viewModel = appViewModel, splashActive = splashActive)
                     }
@@ -56,8 +62,8 @@ class MainActivity : ComponentActivity() {
         (application as TvFinderApp).container.installedApps.refresh()
     }
 
-    // Odluka je u SplashTiming.dispatchKey (pod JVM testom): super se zove samo za taster koji se ne guta.
+    // Odluka je u SplashKeyGate.dispatch (pod JVM testom): super se zove samo za taster koji se ne guta.
     // Back nije u skupu koji se guta, pa ga splash nikad ne zadržava.
     override fun dispatchKeyEvent(event: KeyEvent): Boolean =
-        SplashTiming.dispatchKey(event.keyCode, splashActive) { super.dispatchKeyEvent(event) }
+        splashKeys.dispatch(event.keyCode, event.action == KeyEvent.ACTION_DOWN, event.repeatCount, splashActive) { super.dispatchKeyEvent(event) }
 }
