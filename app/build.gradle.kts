@@ -47,8 +47,8 @@ android {
         minSdk = 28
         targetSdk = 36
         // Ručno +1 pre svake instalacije na TV (adb install -r); tabela instalacija je u app/README.md.
-        versionCode = 5
-        versionName = "0.5-pilot"
+        versionCode = 6
+        versionName = "0.6-pilot"
     }
 
     buildTypes {
@@ -156,6 +156,9 @@ androidComponents {
 // Story01BuildContractTest čita ove fajlove preko File; deklarisani su kao ulazi, pa izmena bilo kog
 // od njih ponovo pokreće testove i bez clean (Murat #102, N1).
 tasks.withType<Test>().configureEach {
+    // Zvuk splasha 4.6: SplashSoundTest upisuje WAV za slušanje pre TV-a samo kad se zada
+    // -Ptvfinder.splashWav=<putanja> (van repoa, npr. tv-finder-privatno/splash-zvuk.wav).
+    providers.gradleProperty("tvfinder.splashWav").orNull?.let { systemProperty("tvfinder.splashWav", it) }
     inputs.files(
         "src/main/AndroidManifest.xml",
         "src/main/res/values/strings.xml",

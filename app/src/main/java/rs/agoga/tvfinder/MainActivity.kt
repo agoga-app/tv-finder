@@ -35,6 +35,17 @@ class MainActivity : ComponentActivity() {
     /** Gutanje D-pada i OK tokom splasha, i otpuštanja OK koji ga je preskočio (pod JVM testom). */
     private val splashKeys = SplashKeyGate(onSkip = { splashSkipped = true })
 
+    /**
+     * Zvuk splasha 4.6 (BRAND.md „Zvuk splasha (4.6)“): postoji samo kad se splash prikazuje (bez sačuvanog
+     * stanja). Kreće na prvom kadru, utišava se na kraju splasha (i na OK), oslobađa se kad Activity stane.
+     */
+    private var splashSound: SplashSoundPlayer? = null
+
+    private fun stopSplashSound(fade: Boolean) {
+        splashSound?.let { if (fade) it.fadeOutAndRelease() else it.release() }
+        splashSound = null
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         // Sistemski splash (priča 0.1a, sloj 1) je početna tema iz manifesta; glavna tema se vraća
         // pre super.onCreate. Bez core-splashscreen biblioteke. Splash koji se na TV-u zaista vidi
@@ -43,11 +54,18 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val restored = savedInstanceState != null
         splashActive = !restored
+        if (!restored) splashSound = SplashSoundPlayer()
         val appViewModel = ViewModelProvider(this, viewModelFactory { initializer { AppViewModel() } })[AppViewModel::class.java]
         val deps = UiDeps.from((application as TvFinderApp).container)
         setContent {
             TvFinderTheme {
-                SplashHost(restored = restored, skipRequested = { splashSkipped }, onSplashActive = { splashActive = it }) {
+                SplashHost(restored = restored, skipRequested = { splashSkipped },
+                    onSplashActive = { active ->
+                        splashActive = active
+                        if (!active) stopSplashSound(fade = true)
+                    },
+                    onFirstFrame = { splashSound?.start() },
+                ) {
                     CompositionLocalProvider(LocalUiDeps provides deps) {
                         AppRoot(viewModel = appViewModel, splashActive = splashActive)
                     }
@@ -60,6 +78,12 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         (application as TvFinderApp).container.installedApps.refresh()
+    }
+
+    /** Zvuk splasha ne sme da nadživi Activity (Home, Back ili druga aplikacija preko nje). */
+    override fun onStop() {
+        stopSplashSound(fade = false)
+        super.onStop()
     }
 
     // Odluka je u SplashKeyGate.dispatch (pod JVM testom): super se zove samo za taster koji se ne guta.

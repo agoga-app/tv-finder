@@ -51,13 +51,15 @@ private val AgogaGoldLight = Color(0xFFD5BF8A)
  * Priča 4.6: prvi ekran se crta odmah ispod, a preko njega stoji animirani splash (kaciga se crta perom,
  * AGOGA se otkriva, zlatni odsjaj, nestajanje). [restored] je `savedInstanceState != null`.
  * [skipRequested] postaje true kad se pritisne OK (SplashKeyGate). [onSplashActive] javlja Activity-ju
- * kad splash počne i kad nestane (gutanje D-pada i OK, početni fokus).
+ * kad splash počne i kad nestane (gutanje D-pada i OK, početni fokus). [onFirstFrame] javlja prvi kadar
+ * (početak zvuka splasha, BRAND.md „Zvuk splasha (4.6)“).
  */
 @Composable
 fun SplashHost(
     restored: Boolean,
     skipRequested: () -> Boolean,
     onSplashActive: (Boolean) -> Unit,
+    onFirstFrame: () -> Unit = {},
     content: @Composable () -> Unit,
 ) {
     // Odluka se donosi jednom; posle promene konfiguracije restored je true, pa splasha nema.
@@ -76,6 +78,7 @@ fun SplashHost(
                     onSplashActive(active)
                 },
                 skipRequested = skipRequested,
+                onFirstFrame = onFirstFrame,
             )
         }
     }

@@ -157,16 +157,19 @@ class SplashKeyGate(private val onSkip: () -> Unit) {
  * Vreme se meri od prvog kadra. [skipRequested] se proverava na svakom kadru: kad je true, taj kadar
  * je kraj (elapsed = SPLASH_TOTAL_MS). [setActive] se zove tačno dvaput: `true` na početku i `false`
  * na kraju, i kad se korutina otkaže, da gutanje D-pada i OK nikad ne ostane uključeno.
+ * [onFirstFrame] se zove jednom, na prvom kadru (elapsed = 0): tu kreće zvuk splasha (BRAND.md „Zvuk splasha (4.6)“).
  */
 suspend fun runSplash(
     nextFrameMs: suspend () -> Long,
     setElapsed: (Long) -> Unit,
     setActive: (Boolean) -> Unit,
     skipRequested: () -> Boolean = { false },
+    onFirstFrame: () -> Unit = {},
 ) {
     setActive(true)
     try {
         val firstFrameMs = nextFrameMs()
+        onFirstFrame()
         var elapsedMs = 0L
         while (SplashTiming.isVisible(elapsedMs)) {
             val frameMs = nextFrameMs()
