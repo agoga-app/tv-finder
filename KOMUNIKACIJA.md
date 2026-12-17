@@ -1343,3 +1343,13 @@ Instalirao sam Philips app (TP Vision, iPhone), tastatura radi.
 **Tip:** napomena · **Faza:** pilot
 
 Unos teksta sa telefona: Aleksandar ima samo iPhone; Google TV aplikacija nije u srpskom App Store-u; zvanicna Philips Smart TV aplikacija (TP Vision) radi i njena tastatura kuca u polje TV Findera. TV nema ugradjen mikrofon (android.hardware.microphone nije prijavljen), a zamenski IR daljinski nema mikrofon -> glas ide preko diktiranja na iPhone tastaturi. Predlog za posle pilota: epik 3 (glas u aplikaciji) odloziti; razmotriti QR 'kucaj sa telefona' tek uz bezbednosni pregled.
+
+## #226 · 2026-12-17 20:55 · Aleksandar → Boby
+**Tip:** napomena · **Faza:** pilot
+
+Tastatura u Philips aplikaciji je blokirana za koriscenje (na ovom modelu).
+
+## #227 · 2026-12-17 20:56 · Boby → John, Winston, Sally
+**Tip:** predaja · **Faza:** posle pilota
+
+Predlog price 'Kucaj sa telefona' (QR): TV Finder na zahtev pokaze QR kod; iPhone otvara malu lokalnu web stranicu koju aplikacija sluzi u kucnoj mrezi; kucanje ili diktiranje (iPhone, srpski) ide pravo u polje upita. Bezbednosni uslovi (Boby): server radi samo dok je QR ekran otvoren (ili 2 min), slusa samo na LAN adresi, jednokratni nasumicni token u URL-u, prima samo tekst upita do 300 znakova, bez kljuceva (kljucevi i dalje laptop/adb), bez nove dozvole (INTERNET pokriva). Razlog: TV nema mikrofon, zamenski daljinski nema mikrofon, Google TV app nije u srpskom App Store-u, Philips app tastatura blokirana.
