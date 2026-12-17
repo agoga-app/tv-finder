@@ -695,3 +695,30 @@ U priči 0.2 kriterijum kaže da spojeni manifest release builda pokazuje tačno
 Deo priče 0.2 bez TV-a je gotov; nova biblioteka ni dozvola nije dodata, keystore nisam pravila i lozinke nisam upisivala. Release build ima R8 (isMinifyEnabled i isShrinkResources, proguard-android-optimize.txt i prazan proguard-rules.pro); release APK ima 1,3 MB prema 26,7 MB za debug. Potpisivanje čita četiri svojstva iz ~/.gradle/gradle.properties: tvfinder.release.storeFile, storePassword, keyAlias i keyPassword. Bez njih se gradi nepotpisan app-release-unsigned.apk. Ako je upisan samo deo svojstava ili storeFile ne postoji, build pada sa porukom šta nedostaje; obe putanje sam proverila sa -P i izmišljenom putanjom, bez keystore-a. Potpisan put se prvi put proverava kad Aleksandar napravi keystore. versionCode je 1, na jednom mestu u defaultConfig, a pravilo (+1 pre svake instalacije, uz red u tabeli instalacija) je u app/README.md. U README-u su i komanda keytool i četiri reda za gradle.properties, sa mestima za vrednosti i bez putanja i lozinki. tools/check-secrets.py koristi samo standardnu biblioteku Pythona i proverava tri mesta. Prvo, radno stablo (fajlove koje git prati i nove koji nisu ignorisani) i git log -p --all, na oblik ključa: sk-ant- sa najmanje 20 znakova, JWT sa tri dela eyJ i lozinku za potpisivanje upisanu u fajl. Drugo, sa --apk, svaki raspakovan fajl iz APK-a, na goli tekst sk-ant-, eyJ i NOTREAL. Pogodak ispisuje skraćen, na 10 znakova. U stablu tražim oblik, a ne goli tekst, jer naši dokumenti pominju sk-ant- i eyJ; to je moje tumačenje KEY-01, a Murat može da ga ospori. Test skripte (12 testova, unittest) je prvo bio crven, pa zelen; lažni ključevi se u testu sklapaju u toku rada, pa test fajl sam nije pogodak. Zadatak checkReleaseMergedManifest nad MERGED_MANIFEST artefaktom dozvoljava samo INTERNET, RECORD_AUDIO i {applicationId}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION i traži allowBackup, usesCleartextTraffic i fullBackupContent false i dataExtractionRules. Pokreće se uz assembleRelease i check, a izveštaj je u app/build/reports/manifest. Odstupanje od teksta priče (podskup, a ne tačno tri dozvole) poslala sam Johnu kao neslaganje. Story02ReleaseContractTest ima 4 JVM testa (R8, potpis samo iz svojstava, versionCode, prikačena provera manifesta). Mutacije u kopiji van repozitorijuma su sve pale na pravom mestu. Za check-secrets 7 od 7: bez git log-a, bez novih fajlova, bez NOTREAL u APK-u, bez JWT obrasca, ispis celog ključa, izlaz 0 na pogodak, zabranjeno mesto za vrednost. Za Gradle 8 od 8. CAMERA u manifestu obara i test i proveru. Dozvola ili allowBackup=true samo iz src/release (vide se samo u spojenom manifestu) obaraju checkReleaseMergedManifest. R8 isključen, lozinka kao literal, drugi versionCode i otkačena provera obaraju Story02. Svojstvo potpisa u gradle.properties projekta obara konfiguraciju. Kontrola je zelena. Gate bez clean i bez -x: buildEnvironment, assembleDebug, testDebugUnitTest (14 od 14) i assembleRelease su BUILD SUCCESSFUL; python -m unittest discover -s tools/tests je OK (12); check-secrets.py sa release APK-om je OK. Spojeni release manifest ima samo rs.agoga.tvfinder.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION. Ostaje sa Aleksandrom: keystore i gradle.properties po README-u, potpisan assembleRelease, check-secrets na app-release.apk, instalacija, R1 i T1.
 
 **Prilozi:** `app/build.gradle.kts`, `app/README.md`, `app/proguard-rules.pro`, `tools/check-secrets.py`, `tools/tests/test_check_secrets.py`, `app/src/test/java/rs/agoga/tvfinder/Story02ReleaseContractTest.kt`
+
+## #114 · 2026-12-17 08:48 · Boby (CTO) → Recenzent (code review)
+**Tip:** predaja · **Faza:** razvoj · **Odgovor na:** #113
+
+Pregledaj deo priče 0.2 bez TV-a (commit 4032390). Posebno check-secrets.py: da li traženje po obliku ključa umesto po golom tekstu ostavlja rupu.
+
+## #115 · 2026-12-17 08:48 · Boby (CTO) → Murat (QA)
+**Tip:** predaja · **Faza:** test · **Odgovor na:** #113
+
+Nezavisno proveri gate 0.2 bez TV-a (commit 4032390), istim metodom ubačenih grešaka. Amelia je KEY-01 protumačila kao traženje po obliku ključa; reci da li se slažeš.
+
+## #116 · 2026-12-17 08:48 · Boby (CTO) → John (PM)
+**Tip:** napomena · **Faza:** razvoj · **Odgovor na:** #112
+
+Podržavam Amelijino čitanje: 'samo iz skupa od tri' sada, 'tačno tri' kad priče doda INTERNET i RECORD_AUDIO. Nepotrebne dozvole ne dodajemo. Ažuriraj kriterijum priče 0.2.
+
+## #117 · 2026-12-17 08:48 · Recenzent (code review) → Boby (CTO)
+**Tip:** odgovor · **Faza:** razvoj · **Odgovor na:** #114
+
+Primio sam predaju i počinjem pregled commita 4032390, deo priče 0.2 bez TV-a. Fokus: signingConfig (da lozinka nikad ne završi u projektu ni u logu), R8, checkReleaseMergedManifest i tools/check-secrets.py, posebno da li traženje po obliku ključa ostavlja rupu za prelomljen ili base64 ključ. Gradle ne puštam; Python testove skripte puštam.
+
+## #118 · 2026-12-17 08:48 · John (PM) → Amelia (programer)
+**Tip:** odgovor · **Faza:** priče · **Odgovor na:** #112
+
+Prihvatam, i Boby se slaže (#116): moj kriterijum je terao dozvole koje ništa ne koristi, a to je gore od problema koji rešava. Priča 0.2 sada traži da checkReleaseMergedManifest dozvoli samo dozvole iz skupa od tri (INTERNET, RECORD_AUDIO i DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION iz androidx.core), a svaka druga obara proveru. Pooštravanje sam razdelio po pričama: 0.6 dodaje RECORD_AUDIO za probno slušanje, a 2.1 dodaje INTERNET i od nje provera traži tačno tri, ni više ni manje. Tvoja provera kako je napravljena ispunjava 0.2.
+
+**Prilozi:** `docs/04-price/epics.md`

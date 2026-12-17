@@ -12,7 +12,7 @@ inputDocuments:
   - docs/03-arhitektura/ARCHITECTURE-SPINE.md
   - docs/03-arhitektura/ODLUKE-I-OBRAZLOZENJA.md
   - docs/00-izvor/odluke-aleksandra.md
-  - KOMUNIKACIJA.md (#029, #030, #033, #041–#059, #069–#076, #087)
+  - KOMUNIKACIJA.md (#029, #030, #033, #041–#059, #069–#076, #087, #112, #116)
 ---
 
 # TV Finder — epici i priče
@@ -183,7 +183,7 @@ Kao Aleksandar, želim da TV Finder instaliram na svoj TV preko adb-a, da bih ga
 **I** postoji skripta `tools/check-secrets.py` koja pretražuje radno stablo i `git log -p` na obrasce ključeva (`sk-ant-`, `eyJ`) i vraća grešku ako nađe pogodak; trenutno ne nalazi ništa, a njen test sa ugrađenim pogotkom u privremenom fajlu pokazuje da pada (KEY-01)
 **I** ista skripta proverava i raspakovan gotov release APK: ne sme da sadrži `sk-ant-`, `eyJ` ni `NOTREAL` (KEY-02), jer git nije jedino mesto gde ključ može da završi
 **I** svi lažni ključevi u testovima i fixture-ima su po konvenciji iz test plana §4.6: `test-anthropic-key-NOTREAL-0000WXYZ` i `test-tmdb-token-NOTREAL-0000ABCD`; ništa što počinje sa `sk-ant-` ili `eyJ` (Murat #070, J2)
-**I** statička provera spojenog manifesta release builda pokazuje tačno tri dozvole: `android.permission.INTERNET`, `android.permission.RECORD_AUDIO` i internu `{applicationId}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` koju dodaje androidx.core; svaka druga dozvola obara proveru (AD-14, #087)
+**I** statička provera spojenog manifesta release builda (zadatak `checkReleaseMergedManifest`, pokreće se uz `assembleRelease` i `check`) dozvoljava samo dozvole iz skupa od tri: `android.permission.INTERNET`, `android.permission.RECORD_AUDIO` i internu `{applicationId}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` koju dodaje androidx.core; svaka druga dozvola obara proveru. U ovoj priči manifest sme da ima podskup tog skupa; dozvole koje ništa ne koristi se ne dodaju (AD-14, #087, Amelia #112, Boby #116)
 **I** T1 (model TV-a, Android verzija, SDK) je upisan u `docs/05-test/tv-provere.md`.
 
 ### Priča 0.3: Izgled i kretanje daljinskim
@@ -246,6 +246,7 @@ Kao Aleksandar, želim da u Diagnostics izgovorim rečenicu na srpskom i vidim �
 **Dato** ekran Diagnostics iz 0.4
 **Kada** Amelia doda `SpeechPort.listen(): Flow<SpeechEvent>` (`Listening`, `Partial`, `Final`, `Error(NoMatch | NoPermission | NotAvailable)`) sa redosledom pokušaja iz AD-9 i red „Test Serbian voice“
 **Onda** Diagnostics prikazuje `isRecognitionAvailable`, podržane jezike (na API 33+), koji je put prepoznavanja upotrebljen (sr-RS, jezik sistema, sistemski prozor) i delimični i konačni tekst
+**I** ova priča dodaje dozvolu `RECORD_AUDIO` u manifest (uz Bobyjevo DA iz pregleda #065); `checkReleaseMergedManifest` i dalje prolazi
 **I** `RECORD_AUDIO` se traži pri prvom pokušaju, a odbijanje se prikazuje kao `NoPermission`
 **I** Diagnostics beleži keycode ako dugme mikrofona na daljinskom stigne do aplikacije (`KEYCODE_SEARCH`, `KEYCODE_VOICE_ASSIST`), ili „not received“
 **I** lažna implementacija `SpeechPort`-a postoji za kasnije UI testove.
@@ -378,6 +379,7 @@ Kao Aleksandar, želim da aplikacija pouzdano pretražuje TMDB i da mi greške k
 **Dato** TMDB token sačuvan kroz `KeyStorePort`
 **Kada** Amelia doda deljeni `OkHttpClient` (5 s / 15 s), `AppError` i `TmdbClient.searchMulti(text)` (`language=en-US`, `region=RS`, samo `movie`/`tv`)
 **Onda** MockWebServer testovi pokazuju mapiranje iz ODLUKE §3: nema mreže → `NoNetwork`, nema ključa → `KeyMissing(TMDB)`, 401/403 → `KeyRejected(TMDB)` i `KeyStorePort` stanje `Rejected`, 429 → `RateLimited`, 5xx → `ServiceDown`, istek → `Timeout`, neispravan JSON → `BadResponse`
+**I** ova priča dodaje dozvolu `INTERNET`, i od nje `checkReleaseMergedManifest` traži tačno tri dozvole iz skupa iz priče 0.2, ni više ni manje (#112, #116)
 **I** adapter ne hvata `CancellationException` i ne loguje zaglavlja ni telo
 **I** dugme „Check“ na ekranu Keys za TMDB radi probni poziv `configuration` i postavlja „Working“ ili „Not working“ u Settings
 **I** rezultat pretrage mapira se u `TitleCard(TitleRef, naziv, godina, tip, posterPath)`.
