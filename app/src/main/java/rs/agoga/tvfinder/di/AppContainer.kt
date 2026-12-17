@@ -5,8 +5,12 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import rs.agoga.tvfinder.data.claude.ClaudeClient
 import rs.agoga.tvfinder.data.keys.KeyStoreAdapter
+import rs.agoga.tvfinder.data.net.Http
 import rs.agoga.tvfinder.data.settings.SettingsAdapter
+import rs.agoga.tvfinder.data.tmdb.TmdbClient
+import rs.agoga.tvfinder.data.wikidata.WikidataClient
 import rs.agoga.tvfinder.domain.model.TmdbImages
 import rs.agoga.tvfinder.domain.port.InstalledAppsPort
 import rs.agoga.tvfinder.domain.port.KeyStorePort
@@ -39,9 +43,12 @@ class AppContainer(context: Context) {
 
     val spendGuard = SpendGuard(settingsAdapter, settingsAdapter)
 
-    val tmdb: TmdbPort = PendingNetwork.Tmdb
-    val claudePort: RecommendationPort = PendingNetwork.Claude
-    val netflixIds: NetflixIdPort = PendingNetwork.NetflixIds
+    /** Jedan deljeni klijent (AD-10). */
+    val http = Http.client()
+
+    val tmdb: TmdbPort = TmdbClient(http, keys, TMDB_API)
+    val claudePort: RecommendationPort = ClaudeClient(http, keys, ANTHROPIC_API)
+    val netflixIds: NetflixIdPort = WikidataClient(http, WIKIDATA_API)
 
     val claude = GuardedClaude(claudePort, spendGuard, settings)
     val queryRouter = QueryRouter(tmdb, claude)
