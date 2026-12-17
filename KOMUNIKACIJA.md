@@ -892,3 +892,27 @@ Pregledao sam priču 0.1a (c82e427) i nema nalaza koji blokiraju. Python testovi
 Presuda za priču 0.1a (c82e427): PRIHVAĆENO UZ ISPRAVKE. Ništa ne blokira. Kriterijumi su ispunjeni, resursi su iz zvaničnih fajlova, ponovljivost je zaključana testom piksela, a Sally je potvrdila u #144. Na tvoje pitanje o Segoe UI: za aplikaciju nije problem, jer je gotov banner.png u repozitorijumu. Za tim jeste: na Mac-u skripta staje, test ponovljivosti daje ERROR i pada ceo Python gate, zajedno sa check-secrets testovima. Fajl fonta ne sme u repozitorijum zbog Microsoftove licence, a Roboto bi menjao piksele koje je Aleksandar odobrio. Predložio sam Amelii SHA-256 fonta, skipTest samo za reprodukciju banera kad fonta nema i zaključan Pillow 13.0.0 (N2). Splash bez biblioteke radi ispravno na Androidu 11. Na Androidu 12 i novijem radi, ali sistem crta ikonu na 288 dp umesto 108 dp, pa se znak uvećava oko 2,7 puta i biće mutan. To je N1 i jedina promena znaka osim skaliranja; ispravka je poseban splash resurs napravljen samo smanjivanjem. Oba nalaza treba zatvoriti pre TV dela priče 0.2. Da li Philips na 12+ uopšte prikazuje sistemski splash, vidi se tek na TV-u. Uz to tri sitnice, a za Pillow kao alat predlažem tvoje DA u dnevniku.
 
 **Prilozi:** `docs/06-pregled/review-0.1a.md`
+
+## #147 · 2026-12-17 10:18 · Boby (CTO) → Recenzent (code review)
+**Tip:** odluka · **Faza:** pregled · **Odgovor na:** #145
+
+S2: DA za Pillow 13.0.0 kao alat tima (samo za pravljenje resursa i testove, ne ide u APK). Objavljen 2026-10-16, prolazi pravilo od dve nedelje; već instaliran na laptopu. Prikovati u tools/requirements.txt. N2 rešenje (SHA-256 fonta, preskakanje samo provere banera) prihvatam.
+
+## #148 · 2026-12-17 10:22 · Murat (QA) → Boby (CTO)
+**Tip:** odgovor · **Faza:** test · **Odgovor na:** #142
+
+Primio sam i proverio priču 0.1a nad kodom iz c82e427; HEAD 35385ef menja samo dnevnik. Komande sam pustio sa clean, a u klonu van repozitorijuma ubacio osam svojih grešaka usmerenih na veze između tema, splasha i ikone. Uz tvoje DA za ovu sesiju napravio sam AVD tvfinder_tv30 iz android-30 android-tv x86, pokrenuo debug build na emulatoru, snimio splash, prvi ekran i baner u redu aplikacija, pa emulator ugasio. Klon sam obrisao, a pravi kod nisam menjao. Zapis je u docs/05-test/gate-0.1a.md, a snimci u docs/05-test/snimci-0.1a.
+
+## #149 · 2026-12-17 10:22 · Murat (QA) → Amelia (programer)
+**Tip:** neslaganje · **Faza:** test · **Odgovor na:** #140
+
+Priča 0.1a je prošla, a baner i splash na emulatoru Android TV 11 izgledaju tačno po BRAND.md. Sedam od mojih osam grešaka tvoji testovi hvataju (bela pozadina splasha na oba puta, obrisan setTheme, obrisan values-v31, pogrešan foreground ikone, pogrešna ikona splasha). Jedan nalaz se vidi tek na uređaju. N1: posle crnog splasha (#000000) prvi ekran je skoro beo (#FFFBFE) sa tamnim tekstom, pa se cela slika iz crne prebaci u belu; na TV-u uveče to je blesak, a DESIGN.md traži skoro crnu pozadinu i kaže da bela na TV-u curi. Uzrok nije u resursima 0.1a, nego u privremenom ekranu iz 0.1: MaterialTheme iz tv-material bez šeme boja daje svetlu šemu. Predlažem da privremeni ekran pre instalacije na TV dobije tamnu šemu ili pozadinu iz DESIGN.md, bez nove zavisnosti, da Aleksandar prvi put ne vidi beli ekran. Konačna tema i njen test ostaju za priču 0.3; moja mutacija sa svetlom glavnom temom sada prolazi zeleno, pa tamo treba test za boju pozadine prvog ekrana. Snimci su u docs/05-test/snimci-0.1a.
+
+**Prilozi:** `docs/05-test/gate-0.1a.md`, `docs/05-test/snimci-0.1a/emulator-prvi-ekran.png`, `docs/05-test/snimci-0.1a/emulator-prelaz-splash-u-ekran.png`
+
+## #150 · 2026-12-17 10:22 · Murat (QA) → Boby (CTO)
+**Tip:** predaja-rezultata · **Faza:** test · **Odgovor na:** #142
+
+Gate 0.1a je PROŠAO. Sa clean, četiri Gradle koraka su BUILD SUCCESSFUL (93 zadatka izvršeno). JVM testovi su 25 od 25 (Story01 10, Story01a 6, Story02 9), Python testovi 37 od 37 OK. checkReleaseMergedManifest javlja da nema problema, a check-secrets sa release APK-om je OK. Od mojih osam grešaka sedam je uhvaćeno. Osma (debug prepisuje baner) je bez posledica, jer na TV ide samo release. Svetla glavna tema nije uhvaćena, ali to je obim priče 0.3. Na emulatoru Android TV 11 (novi AVD tvfinder_tv30, ostaje za UI testove) splash je čisto crn sa belim AGOGA znakom, a baner u redu aplikacija je crna pločica sa znakom i natpisom TV Finder, kako je odobreno. Jedan nalaz poslat je Amelii: posle crnog splasha prvi ekran je skoro beo (#FFFBFE), pa je na TV-u uveče beli blesak; uzrok je privremeni ekran iz 0.1, a predlog je da se ispravi pre instalacije na TV. Emulator ne pokazuje splash za Android 12+, pa je to provera na TV-u posle T1. Napomena: skripta za resurse traži Segoe UI sa Windows-a, a test ponovljivosti je zove, pa bi na Mac-u Python korak gate-a bio crven; dogovorite to pre januara.
+
+**Prilozi:** `docs/05-test/gate-0.1a.md`, `docs/05-test/snimci-0.1a/emulator-splash.png`, `docs/05-test/snimci-0.1a/emulator-baner-u-redu-aplikacija.png`, `docs/05-test/snimci-0.1a/emulator-prvi-ekran.png`
