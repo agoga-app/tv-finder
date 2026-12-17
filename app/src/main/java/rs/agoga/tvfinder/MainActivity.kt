@@ -4,32 +4,27 @@ import android.os.Bundle
 import android.view.KeyEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.stringResource
-import androidx.tv.material3.MaterialTheme
-import androidx.tv.material3.Surface
-import androidx.tv.material3.Text
-import androidx.tv.material3.darkColorScheme
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import rs.agoga.tvfinder.ui.AppRoot
+import rs.agoga.tvfinder.ui.AppViewModel
+import rs.agoga.tvfinder.ui.theme.TvFinderTheme
 
-// Privremena tamna šema za ekran iz 0.1, da posle crnog splasha nema belog bleska (Murat #149 N1).
-// Boje su iz DESIGN.md ({colors.bg}, {colors.ink-primary}); konačna tema dolazi u priči 0.3.
-private val TemporaryDarkColors = darkColorScheme(
-    background = Color(0xFF0E1116),
-    surface = Color(0xFF0E1116),
-    onBackground = Color(0xFFF2F4F7),
-    onSurface = Color(0xFFF2F4F7),
-)
-
-/** Jedina Activity (AD-11). U 0.1 prikazuje jedan Compose for TV ekran sa tekstom „TV Finder“. */
+/**
+ * Jedina Activity (AD-11). Od 0.3 crta AppRoot (stek ekrana iz AppViewModel-a) u temi iz DESIGN.md.
+ * Tamna šema (pozadina {colors.bg}) je sada u ui/theme/Theme.kt; posle crnog splasha nema belog bleska.
+ */
 class MainActivity : ComponentActivity() {
 
-    /** Dok traje splash iz priče 0.1b (sa prelazom), D-pad i OK se ne prosleđuju prvom ekranu. */
-    private var splashActive = false
+    /**
+     * Dok traje splash iz priče 0.1b (sa prelazom), D-pad i OK se ne prosleđuju prvom ekranu.
+     * Compose stanje, pa AppRoot zna kad splash nestane i tek tada daje početni fokus (Recenzent, 0.1b).
+     */
+    private var splashActive by mutableStateOf(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // Sistemski splash (priča 0.1a, sloj 1) je početna tema iz manifesta; glavna tema se vraća
@@ -39,28 +34,18 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val restored = savedInstanceState != null
         splashActive = !restored
+        val appViewModel = ViewModelProvider(this, viewModelFactory { initializer { AppViewModel() } })[AppViewModel::class.java]
         setContent {
-            MaterialTheme(colorScheme = TemporaryDarkColors) {
+            TvFinderTheme {
                 SplashHost(restored = restored, onSplashActive = { splashActive = it }) {
-                    HomePlaceholder()
+                    AppRoot(viewModel = appViewModel, splashActive = splashActive)
                 }
             }
         }
     }
 
-    // Back nije u skupu koji se guta, pa zatvara aplikaciju odmah, bez čekanja splasha.
+    // Odluka je u SplashTiming.dispatchKey (pod JVM testom): super se zove samo za taster koji se ne guta.
+    // Back nije u skupu koji se guta, pa ga splash nikad ne zadržava.
     override fun dispatchKeyEvent(event: KeyEvent): Boolean =
-        SplashTiming.swallowsKey(event.keyCode, splashActive) || super.dispatchKeyEvent(event)
-}
-
-@Composable
-private fun HomePlaceholder() {
-    Surface(modifier = Modifier.fillMaxSize()) {
-        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text(
-                text = stringResource(R.string.home_title),
-                style = MaterialTheme.typography.displayMedium,
-            )
-        }
-    }
+        SplashTiming.dispatchKey(event.keyCode, splashActive) { super.dispatchKeyEvent(event) }
 }

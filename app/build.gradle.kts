@@ -171,6 +171,8 @@ tasks.withType<Test>().configureEach {
         rootProject.file("settings.gradle.kts"),
         rootProject.file("gradle.properties"),
         rootProject.file("gradle/libs.versions.toml"),
+        // Priča 0.3: DesignTokensTest poredi tokene sa Sallynim DESIGN.md.
+        rootProject.file("docs/02-ux/DESIGN.md"),
     ).withPropertyName("contractFiles").withPathSensitivity(PathSensitivity.RELATIVE)
 }
 

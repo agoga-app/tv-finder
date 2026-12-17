@@ -1,5 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">TV Finder</string>
-    <string name="home_title">TV Finder</string>
+
+    <!-- Priča 0.3: ekran za probu teme i fokusa. Tekstove na ekranu ne propisuje EXPERIENCE.md;
+         Amelijin izbor do prvog pravog ekrana (2.2). Engleski (AD-12). -->
+    <string name="showcase_title">Remote test</string>
+    <string name="showcase_hint">Use the arrows and OK. Back returns to this screen.</string>
+    <string name="showcase_primary">Primary button</string>
+    <string name="showcase_secondary">Secondary button</string>
+    <string name="showcase_card_poster_title">Dark</string>
+    <string name="showcase_card_poster_year">2017</string>
+    <string name="showcase_card_no_poster_title">Coherence</string>
+    <string name="showcase_card_no_poster_year">2013</string>
+    <string name="showcase_detail_opened">You opened %1$s.</string>
+    <string name="showcase_detail_back">Back</string>
+    <string name="showcase_detail_back_description">Back to remote test</string>
+
+    <!-- poster-card (DESIGN.md): red ispod naziva, npr. "2024 · Series". -->
+    <string name="poster_year_type">%1$s · %2$s</string>
+    <string name="poster_card_description">%1$s, %2$s, %3$s</string>
+    <string name="type_series">Series</string>
+    <string name="type_movie">Movie</string>
 </resources>

@@ -57,6 +57,14 @@ object SplashTiming {
      * Back se nikad ne guta, pa zatvara aplikaciju odmah, bez čekanja splasha.
      */
     fun swallowsKey(keyCode: Int, splashActive: Boolean): Boolean = splashActive && keyCode in swallowedKeys
+
+    /**
+     * Odluka iz MainActivity.dispatchKeyEvent (Murat #178 Q1, Boby #181): progutan taster se NIKAD ne
+     * prosleđuje; [forward] (u aplikaciji `super.dispatchKeyEvent(event)`) se zove samo za ostale,
+     * i to tek posle odluke. JVM test broji pozive [forward].
+     */
+    fun dispatchKey(keyCode: Int, splashActive: Boolean, forward: () -> Boolean): Boolean =
+        if (swallowsKey(keyCode, splashActive)) true else forward()
 }
 
 /**

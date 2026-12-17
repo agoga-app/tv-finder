@@ -124,11 +124,17 @@ class Story01aBrandContractTest {
             assertTrue("$path: Theme.TvFinder mora imati telo sa pozadinom", main != null)
             assertTrue(path, main!!.groupValues[1].contains("""<item name="android:windowBackground">@color/app_background</item>"""))
         }
+        // Priča 0.3: privremena šema iz MainActivity zamenjena je temom iz DESIGN.md (ui/theme); ista pozadina.
         val activity = File("src/main/java/rs/agoga/tvfinder/MainActivity.kt").readText()
-        assertTrue("privremeni ekran mora koristiti tamnu šemu", Regex("""MaterialTheme\(\s*colorScheme\s*=""").containsMatchIn(activity))
-        assertTrue(activity.contains("darkColorScheme("))
-        assertTrue(Regex("""background\s*=\s*Color\(0xFF0E1116\)""").containsMatchIn(activity))
-        assertTrue(Regex("""surface\s*=\s*Color\(0xFF0E1116\)""").containsMatchIn(activity))
+        assertTrue("prvi ekran je u temi TvFinderTheme", activity.contains("TvFinderTheme {"))
+        val theme = File("src/main/java/rs/agoga/tvfinder/ui/theme/Theme.kt").readText()
+        assertTrue(Regex("""MaterialTheme\(\s*colorScheme\s*=\s*AppColorScheme""").containsMatchIn(theme))
+        assertTrue(theme.contains("darkColorScheme("))
+        assertTrue(Regex("""background\s*=\s*AppColors\.bg""").containsMatchIn(theme))
+        assertTrue(Regex("""surface\s*=\s*AppColors\.bg""").containsMatchIn(theme))
+        assertTrue(theme.contains("val bg = Color(DesignTokens.Colors.BG)"))
+        val tokens = File("src/main/java/rs/agoga/tvfinder/ui/theme/DesignTokens.kt").readText()
+        assertTrue(tokens.contains("const val BG = 0xFF0E1116"))
         assertFalse("bez nove zavisnosti", File("../gradle/libs.versions.toml").readText().contains("material3\""))
     }
 

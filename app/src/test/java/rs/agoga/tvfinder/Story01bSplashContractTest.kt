@@ -102,7 +102,18 @@ class Story01bSplashContractTest {
         val activity = allCode.getValue("MainActivity.kt")
         assertTrue(activity.contains("val restored = savedInstanceState != null"))
         assertTrue(activity.contains("SplashHost(restored = restored"))
-        assertTrue("D-pad i OK se gutaju u dispatchKeyEvent", activity.contains("SplashTiming.swallowsKey(event.keyCode, splashActive)"))
+        // Murat #178 Q1, Boby #181: dispatchKeyEvent samo delegira odluku SplashTiming.dispatchKey (JVM test
+        // SplashTimingTest), a super.dispatchKeyEvent postoji samo kao forward lambda, posle odluke.
+        // Telo od potpisa do kraja klase (dispatchKeyEvent je poslednji član MainActivity), bez razmaka.
+        val dispatch = activity.substringAfter("override fun dispatchKeyEvent(event: KeyEvent): Boolean", "")
+            .trim().removeSuffix("}").replace(Regex("""\s+"""), "")
+        assertEquals(
+            "dispatchKeyEvent mora biti tačno SplashTiming.dispatchKey(...) { super.dispatchKeyEvent(event) }",
+            "=SplashTiming.dispatchKey(event.keyCode,splashActive){super.dispatchKeyEvent(event)}",
+            dispatch,
+        )
+        assertEquals("super.dispatchKeyEvent samo jednom, u forward lambdi", 1, Regex("""super\.dispatchKeyEvent""").findAll(activity).count())
+        assertFalse("swallowsKey se ne zove mimo dispatchKey", activity.contains("swallowsKey"))
         for ((name, text) in allCode) {
             assertFalse("$name: splash ne registruje svoj Back", text.contains("BackHandler") || text.contains("onBackPressedDispatcher"))
             assertFalse("$name: bez core-splashscreen", text.contains("installSplashScreen") || text.contains("setKeepOnScreenCondition"))
