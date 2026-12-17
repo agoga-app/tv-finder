@@ -76,7 +76,8 @@ android {
 
 // MAN-03 (deo za dozvole i backup, priča 0.2): spojeni manifest release builda, sa dozvolama koje dodaju biblioteke.
 // Dozvoljene su samo INTERNET, RECORD_AUDIO i interna {applicationId}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
-// iz androidx.core (AD-14, #086); svaka druga obara build. <queries> se proverava od priče 0.4.
+// iz androidx.core (AD-14, #086); svaka druga obara build. Obara i networkSecurityConfig i debuggable=true.
+// <queries> se proverava od priče 0.4.
 abstract class CheckMergedManifestTask : DefaultTask() {
     @get:InputFile
     @get:PathSensitive(PathSensitivity.NONE)
@@ -112,6 +113,10 @@ abstract class CheckMergedManifestTask : DefaultTask() {
             if (app.getAttributeNS(ns, "usesCleartextTraffic") != "false") add("usesCleartextTraffic nije false")
             if (app.getAttributeNS(ns, "fullBackupContent") != "false") add("fullBackupContent nije false")
             if (app.getAttributeNS(ns, "dataExtractionRules").isEmpty()) add("nema dataExtractionRules")
+            // Murat #122 N3: networkSecurityConfig ima prednost nad usesCleartextTraffic (Android 7+), pa ga ne dozvoljavamo.
+            if (app.getAttributeNS(ns, "networkSecurityConfig").isNotEmpty()) add("postoji networkSecurityConfig")
+            // Murat #122 N5: release ne sme biti debuggable.
+            if (app.getAttributeNS(ns, "debuggable") == "true") add("debuggable je true")
         }
         report.get().asFile.writeText(
             "dozvole: ${permissions.joinToString()}\nproblemi: ${problems.ifEmpty { listOf("nema") }.joinToString()}\n",
@@ -131,7 +136,19 @@ androidComponents {
             applicationId.set(variant.applicationId)
             report.set(layout.buildDirectory.file("reports/manifest/release-merged-manifest.txt"))
         }
-        tasks.matching { it.name == "assembleRelease" || it.name == "check" }.configureEach { dependsOn(check) }
+        tasks.matching { it.name in setOf("packageRelease", "bundleRelease", "check") }.configureEach { dependsOn(check) }
+    }
+
+    // Murat #122 N4 i N5: release se potpisuje samo release ključem (ili ostaje nepotpisan) i nije debuggable.
+    finalizeDsl { ext ->
+        val release = ext.buildTypes.getByName("release")
+        val signing = release.signingConfig
+        if (signing != null && signing.name != "release") {
+            throw GradleException("Release sme biti potpisan samo release ključem, a ne '${signing.name}' (AD-13).")
+        }
+        if (release.isDebuggable) {
+            throw GradleException("Release ne sme biti debuggable (AD-13).")
+        }
     }
 }
 

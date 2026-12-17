@@ -71,9 +71,63 @@ class Story02ReleaseContractTest {
     }
 
     @Test
-    fun story02_releaseManifestCheckRunsWithAssembleAndCheck() {
+    fun story02_releaseManifestCheckRunsBeforePackagingAndBundle() {
+        // Review S5/S6: provera je vezana za packageRelease (od njega zavise assembleRelease i installRelease),
+        // bundleRelease i check; vezu u grafu zadataka dodatno potvrđuje gate sa --dry-run.
         assertTrue(script.contains("SingleArtifact.MERGED_MANIFEST"))
-        assertTrue(Regex("""DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION""").containsMatchIn(script))
-        assertTrue(script.contains("\"assembleRelease\""))
+        assertTrue(script.contains("DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"))
+        assertTrue(
+            "checkReleaseMergedManifest mora biti zavisnost packageRelease, bundleRelease i check",
+            Regex(
+                """tasks\.matching\s*\{\s*it\.name\s+in\s+setOf\(\s*"packageRelease"\s*,\s*"bundleRelease"\s*,\s*"check"\s*\)\s*}""" +
+                    """\s*\.configureEach\s*\{\s*dependsOn\(\s*check\s*\)\s*}""",
+            ).containsMatchIn(script),
+        )
+    }
+
+    @Test
+    fun story02_mergedManifestCheckRejectsCleartextConfigAndDebuggable() {
+        // Murat #122 N3 i N5: networkSecurityConfig i debuggable=true obaraju proveru spojenog manifesta.
+        val task = block(script, "abstract class CheckMergedManifestTask : DefaultTask\\(\\)")
+        assertTrue(Regex("""getAttributeNS\(ns,\s*"networkSecurityConfig"\)""").containsMatchIn(task))
+        assertTrue(Regex("""getAttributeNS\(ns,\s*"debuggable"\)""").containsMatchIn(task))
+    }
+
+    @Test
+    fun story02_releaseIsNeverSignedWithDebugKey() {
+        // Murat #122 N4: bez keystore svojstava release ostaje nepotpisan; debug potpis nikad.
+        val release = block(block(script, "buildTypes"), "release")
+        assertTrue(Regex("""signingConfig\s*=\s*releaseSigning\s*$""", RegexOption.MULTILINE).containsMatchIn(release))
+        for (forbidden in listOf("getByName(\"debug\")", "signingConfigs[\"debug\"]", "signingConfigs.debug", "debug.keystore")) {
+            assertFalse("zabranjeno u build skripti: $forbidden", script.contains(forbidden))
+        }
+        val guard = block(script, "finalizeDsl")
+        assertTrue("finalizeDsl mora da odbije release potpisan bilo čim osim release ključem", guard.contains("signingConfig"))
+    }
+
+    @Test
+    fun story02_releaseIsNotDebuggable() {
+        val release = block(block(script, "buildTypes"), "release")
+        assertFalse(Regex("""is(Jni)?Debuggable\s*=\s*true""").containsMatchIn(release))
+        assertTrue("finalizeDsl mora da odbije debuggable release", block(script, "finalizeDsl").contains("isDebuggable"))
+    }
+
+    @Test
+    fun story02_noBuildConfigFields() {
+        // KEY-02 i AD-1 (review S4): nema BuildConfig polja, pa ključ ne može tuda da uđe u APK.
+        assertFalse(script.contains("buildConfigField"))
+        assertFalse(Regex("""buildConfig\s*=\s*true""").containsMatchIn(script))
+    }
+
+    @Test
+    fun story02_signingPasswordsAreAssignedOnlyFromProperties() {
+        // Review S6: ni literal ni pomoćna promenljiva; samo vrednost pročitana iz Gradle svojstava.
+        val assignments = Regex("""\b(storePassword|keyPassword|keyAlias|storeFile)\s*=\s*(.+)""").findAll(script).toList()
+        assertEquals(4, assignments.size)
+        for (a in assignments) {
+            val (name, rhs) = a.destructured
+            val expected = if (name == "storeFile") "store" else "signingProps.getValue(\"$name\")"
+            assertEquals("$name mora doći iz Gradle svojstava", expected, rhs.trim())
+        }
     }
 }

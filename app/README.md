@@ -10,38 +10,44 @@ Ovaj fajl ne sme da sadrži putanju do keystore-a ni lozinke (AD-13). Na mestima
 | Debug APK (samo emulator) | `gradlew.bat assembleDebug` → `app/build/outputs/apk/debug/app-debug.apk` |
 | Release APK za TV | `gradlew.bat assembleRelease` → `app/build/outputs/apk/release/app-release.apk` |
 | Provera tajni | `python tools/check-secrets.py --apk app/build/outputs/apk/release/app-release.apk` |
+| Provera potpisa | `"%ANDROID_HOME%\build-tools\37.0.0\apksigner.bat" verify --print-certs app/build/outputs/apk/release/app-release.apk` |
 | Instalacija na TV | `adb connect <IP adresa TV-a>`, pa `adb install -r app/build/outputs/apk/release/app-release.apk` |
 
-`assembleRelease` uključuje R8 (skraćivanje koda i resursa) i zadatak `checkReleaseMergedManifest`. Taj zadatak obara build ako spojeni manifest ima ijednu dozvolu osim `INTERNET`, `RECORD_AUDIO` i interne `rs.agoga.tvfinder.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`, ili ako backup i prenos podataka nisu isključeni (AD-14). Izveštaj je u `app/build/reports/manifest/release-merged-manifest.txt`.
+`assembleRelease` uključuje R8 (skraćivanje koda i resursa) i zadatak `checkReleaseMergedManifest`, koji se pokreće pre pakovanja (`packageRelease`), pa i uz `installRelease` i `bundleRelease`. Taj zadatak obara build ako spojeni manifest ima ijednu dozvolu osim `INTERNET`, `RECORD_AUDIO` i interne `rs.agoga.tvfinder.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`, ako backup i prenos podataka nisu isključeni, ako postoji `networkSecurityConfig` ili ako je aplikacija `debuggable` (AD-14). Izveštaj je u `app/build/reports/manifest/release-merged-manifest.txt`.
+
+Release se nikad ne potpisuje debug ključem: build pada ako bi release dobio bilo koji potpis osim `release`, ili ako bi bio `debuggable`.
 
 ## Potpis za release (jednom, radi Aleksandar)
 
 Na TV ide samo release potpisan jednim ključem. Ako se ključ izgubi, novu verziju nije moguće instalirati preko stare: aplikacija mora da se obriše, a sa njom i ključevi za TMDB i Claude i knjiga potrošnje. Zato napravite rezervnu kopiju fajla `.jks` i lozinke van laptopa (npr. u menadžeru lozinki).
 
-1. Napravite keystore van projekta. Komanda je iz JDK 17; pita za lozinku i za podatke o vlasniku, a lozinka se ne kuca u komandi:
+1. Napravite keystore u folderu van projekta (ne u `C:\agoga-lab\tv-finder` ni ispod njega). Komanda je iz JDK 17; pita za lozinku i za podatke o vlasniku, a lozinka se ne kuca u komandi:
 
    ```
-   mkdir "%USERPROFILE%\tv-finder-keys"
-   "C:\Program Files\Microsoft\jdk-17.0.21.21-hotspot\bin\keytool.exe" -genkeypair -v -keystore "%USERPROFILE%\tv-finder-keys\tv-finder-release.jks" -alias tvfinder -keyalg RSA -keysize 4096 -validity 10000
+   "C:\Program Files\Microsoft\jdk-17.0.21.21-hotspot\bin\keytool.exe" -genkeypair -v -keystore "<folder van projekta>\tv-finder-release.jks" -alias tvfinder -keyalg RSA -keysize 4096 -validity 10000
    ```
 
-   Keystore je PKCS12 (podrazumevano u JDK 17), pa je lozinka ključa ista kao lozinka keystore-a.
+   Keystore je PKCS12 (podrazumevano u JDK 17), pa je lozinka ključa ista kao lozinka keystore-a. Lozinka neka ima najmanje 8 znakova; kraću `check-secrets.py` ne može da traži.
 
 2. U fajl `%USERPROFILE%\.gradle\gradle.properties` (ne u `gradle.properties` projekta) dodajte četiri reda. U putanji koristite kose crte `/`:
 
    ```
-   tvfinder.release.storeFile=<putanja do .jks fajla, npr. C:/Users/<korisnik>/tv-finder-keys/tv-finder-release.jks>
+   tvfinder.release.storeFile=<folder van projekta>/tv-finder-release.jks
    tvfinder.release.storePassword=<lozinka iz koraka 1>
    tvfinder.release.keyAlias=tvfinder
    tvfinder.release.keyPassword=<ista lozinka iz koraka 1>
    ```
 
 3. `gradlew.bat assembleRelease` sada pravi potpisan `app-release.apk`.
+4. Proverite potpis: `apksigner verify --print-certs app/build/outputs/apk/release/app-release.apk` (komanda iz tabele gore). Potpisnik mora biti vaš ključ, nikad „Android Debug“.
+5. Jednom, posle ovog prvog potpisanog builda: `python tools/check-secrets.py --dir app/build --apk app/build/outputs/apk/release/app-release.apk`. Skripta pročita lozinku iz `~/.gradle/gradle.properties` samo u memoriji, ne ispisuje je, i traži je u projektu, istoriji gita, APK-u i u `app/build/`. Mora reći OK.
 
 Ponašanje builda:
 - nijedno od četiri svojstva nije upisano: release se gradi nepotpisan (`app-release-unsigned.apk`); takav APK TV odbija;
 - upisan je samo deo svojstava, ili `storeFile` ne pokazuje na postojeći fajl: build pada sa porukom koja kaže šta nedostaje;
-- `tools/check-secrets.py` obara proveru ako se lozinka za potpisivanje nađe u ijednom fajlu projekta ili u istoriji gita; `.gitignore` ne pušta `*.jks` ni `*.keystore`.
+- `tools/check-secrets.py` obara proveru ako se lozinka za potpisivanje nađe u ijednom fajlu projekta, u istoriji gita ili u APK-u; `.gitignore` ne pušta `*.jks` ni `*.keystore`.
+
+Poznate granice `check-secrets.py` (zapisane i u samoj skripti): ne hvata ključ prelomljen u više redova ili sklopljen iz delova, ključ kodiran drugačije osim base64 prefiksa, ključ u kompresovanom fajlu u gitu, ni ignorisane fajlove (`local.properties`, `secrets.*`, `build/`) osim preko `--dir`. To je posao pregleda koda.
 
 ## versionCode: pravilo
 
@@ -49,7 +55,7 @@ Ponašanje builda:
 
 1. Pre svake instalacije na TV povećajte `versionCode` za 1. Jedini izuzetak je prva instalacija, koja ide sa vrednošću 1.
 2. Napravite `gradlew.bat assembleRelease`, pa `python tools/check-secrets.py --apk app/build/outputs/apk/release/app-release.apk`.
-3. Instalirajte sa `adb install -r ...`. Bez `-r` i bez većeg `versionCode`-a Android odbija nadogradnju; zato se aplikacija nikad ne briše, jer bi brisanje odnelo ključeve i knjigu potrošnje.
+3. Instalirajte sa `adb install -r ...`. `-r` zadržava podatke aplikacije. Android odbija samo manji `versionCode` (vraćanje na stariju verziju); isti prolazi. Pravilo +1 je timsko: da se po broju na TV-u zna koja je verzija instalirana. Aplikacija se nikad ne briše, jer bi brisanje odnelo ključeve i knjigu potrošnje.
 4. Dodajte red u tabelu ispod.
 
 | versionCode | versionName | Datum | Priča | Ko je instalirao |
