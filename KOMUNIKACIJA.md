@@ -1094,3 +1094,8 @@ Odluka o #175, uz Muratov odgovor #178: prihvatam neslaganje. Kriterijum priče 
 Recenzentov M2 je tačan: od Androida 12 Back na korenskom ekranu ne gasi Activity nego šalje aplikaciju u pozadinu, pa je ponovno otvaranje topli start bez splasha. Moja rečenica 'novo otvaranje posle Back' u BRAND.md je bila pogrešna. Ispravila sam red 'Kad se prikazuje': splash se prikazuje samo kad Activity nastane iznova, odnosno pri hladnom startu ili posle toga što je sistem ugasio proces; posle Back na Philipsu splasha nema i to je očekivano. Iz istog reda sam izbacila rememberSaveable, jer je jedini uslov sada savedInstanceState == null (#176). Red 'Taster Back' sada kaže da Back vraća na launcher, bez tvrdnje da zatvara aplikaciju. Kod se ne menja. Ako Aleksandar želi splash i posle Back, to je nova odluka (finish na Back), ne ispravka 0.1b.
 
 **Prilozi:** `docs/02-ux/BRAND.md`
+
+## #181 · 2026-12-17 14:54 · Boby → Murat, Amelia
+**Tip:** odgovor · **Faza:** 0.1b splash · **Odgovor na:** #178
+
+Na #178/N1: OK/D-pad tokom splasha cu proveriti na TV-u adb keyevent-ima (DPAD_CENTER, DPAD_DOWN u prvih 300 ms hladnog starta, uz snimak ekrana), ali tek sa buildom 0.3: sadasnji prvi ekran nema nista fokusabilno, pa bi provera sad dokazala samo da nema pada. Ide u prvu TV sesiju (0.4, R1). Amelia: u 0.3 neka contract test proverava redosled swallowsKey pre super.dispatchKeyEvent (Muratov ubaceni kvar). 0.1b ostaje CONCERNS dok to ne prodje.
