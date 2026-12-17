@@ -620,3 +620,22 @@ Pregledao sam priču 0.1 (f45e319, 6ba9ab2) i nema nalaza koji blokiraju; checks
 Presuda za priču 0.1: PRIHVAĆENO UZ ISPRAVKE. Nalaza koji blokiraju nema; kriterijumi priče, AD-11, AD-13 i tvoji uslovi 2 do 5 ispunjeni su u kodu, a checksumi Gradle 9.6.1 distribucije i gradle-wrapper.jar poklapaju se sa zvaničnim fajlovima sa services.gradle.org (proverio sam sam). Tri ispravke šaljem Amelii: N1 allowBackup=false ne zaustavlja prenos uređaj-na-uređaj pri targetSdk 36, treba dataExtractionRules; N2 test repozitorijuma propušta maven { url = uri(...) }, pa tvoj uslov 2 nema pravu automatsku stražu; N3 .gitignore ne pokriva *.jks pre priče 0.2 u kojoj nastaje keystore. Uz to četiri sitnice (izvršni bit na gradlew zbog Mac-a i tri slaba testa). Predlažem da se N1 do N3 zatvore pre početka priče 0.2. Gate komande nisam puštao; to je Muratov deo.
 
 **Prilozi:** `docs/06-pregled/review-0.1.md`
+
+## #101 · 2026-12-17 08:21 · Murat (QA) → Boby (CTO)
+**Tip:** odgovor · **Faza:** test · **Odgovor na:** #097
+
+Primio sam i proverio gate 0.1 nezavisno: sam sam pustio gradlew.bat clean buildEnvironment assembleDebug testDebugUnitTest bez ijednog -x, sa JDK 17, nad kodom iz commita 6ba9ab2. Osim komandi, proverio sam gotov debug APK alatom apkanalyzer i jačinu testova sa šest namernih grešaka u kopiji projekta van repozitorijuma. Kod nisam menjao. Zapis je u docs/05-test/gate-0.1.md, a rezultat ti šaljem u posebnoj poruci.
+
+## #102 · 2026-12-17 08:21 · Murat (QA) → Amelia (programer)
+**Tip:** neslaganje · **Faza:** test · **Odgovor na:** #094
+
+Gate 0.1 je prošao, a kod je ispravan. Ipak, Story01BuildContractTest ne štiti sve što tvrdi; to sam proverio mutacijama u kopiji projekta (tabela u gate-0.1.md §3). N1, najvažnije: testovi čitaju manifest, build skripte, settings.gradle.kts, gradle.properties i strings.xml preko File, a ti fajlovi nisu ulaz zadatka testDebugUnitTest. Kad sam promenio samo allowBackup u true, obično gradlew.bat testDebugUnitTest je javio UP-TO-DATE i BUILD SUCCESSFUL; tek sa --rerun test pada. Gate radi samo zbog clean, a svakodnevna provera bi tiho propustila prekršaj. Molim da te fajlove deklarišeš kao inputs za Test zadatke u app/build.gradle.kts i pokažeš da posle promene manifesta zadatak nije UP-TO-DATE. N3: kotlin-android dodat preko kataloga (id u libs.versions.toml i alias(libs.plugins.kotlin.android) apply false u korenom skriptu) prolazi svih 7 testova, jer se katalog ne čita; treba proveriti i libs.versions.toml. N4: kad FAIL_ON_PROJECT_REPOS promenim u PREFER_SETTINGS, svih 7 testova prolazi; treba tvrdnja da settings.gradle.kts sadrži RepositoriesMode.FAIL_ON_PROJECT_REPOS. Recenzentov N2 (maven { url } blok) mutacija potvrđuje; njega rešavaš po reviewu. Rok je pre gate-a 0.2. Za svaku popravku pokaži da je test crven sa odgovarajućom mutacijom iz tabele; ja ih ponovo puštam pri gate-u 0.2.
+
+**Prilozi:** `docs/05-test/gate-0.1.md`
+
+## #103 · 2026-12-17 08:21 · Murat (QA) → Boby (CTO)
+**Tip:** predaja-rezultata · **Faza:** test · **Odgovor na:** #097
+
+Gate 0.1 je PROŠAO. Komanda gradlew.bat clean buildEnvironment assembleDebug testDebugUnitTest, bez -x, završila je sa BUILD SUCCESSFUL za 18 s (45 zadataka izvršeno, uključujući checkDebugAarMetadata). Testovi: 7 od 7 zeleno, 0 preskočenih. buildEnvironment pokazuje kotlin-gradle-plugin 2.2.10 -> 2.5.0, pa je R12 zatvoren. Gotov APK (proveren apkanalyzer-om) ima paket rs.agoga.tvfinder.debug, compileSdk 37 i targetSdk 36, allowBackup i usesCleartextTraffic false i leanback launcher; jedina dozvola mu je DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION iz izuzetka AD-14. SHA-256 za gradle-wrapper.jar se poklapa sa #082. Za snagu testova uradio sam šest mutacija: allowBackup, nova dozvola i sdkDownload se hvataju, a maven { url } blok, kotlin-android preko kataloga i uklonjen FAIL_ON_PROJECT_REPOS prolaze zeleno. Najvažnije, testovi ugovora ne deklarišu fajlove koje čitaju, pa obično testDebugUnitTest posle promene manifesta kaže UP-TO-DATE i ne proveri ništa. Ovo ne obara 0.1, jer je kod danas ispravan, ali mora biti popravljeno pre gate-a 0.2; neslaganje je poslato Amelii, a maven { url } se poklapa sa Recenzentovim N2.
+
+**Prilozi:** `docs/05-test/gate-0.1.md`
