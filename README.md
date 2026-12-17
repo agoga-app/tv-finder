@@ -4,7 +4,7 @@ An Android TV app that finds movies and series and opens them in the streaming a
 
 - **Search** movies and series through [TMDB](https://www.themoviedb.org/), with availability for your region (Serbia, `RS`, by default).
 - **Ask in plain language** ("something like Dark, but shorter"): Claude turns the request into recommendations, TMDB fills in posters and details.
-- **Watch**: if Netflix, Max or Disney+ is installed on the TV, one press opens it. Netflix opens on the title when a Netflix ID is known (via Wikidata); the others open on their home screen.
+- **Watch**: if Netflix, Max or Disney+ is installed on the TV, one press opens it. Netflix and Max open on the title when their ID is known (via Wikidata); otherwise Max opens on its search screen and Disney+ on its home screen.
 - **Bring your own keys**: you enter your own TMDB token and Anthropic API key on the TV. There is no server in between; keys are stored encrypted with Android Keystore and never leave the device except in requests to TMDB and Anthropic.
 - **Spending limit**: a monthly Claude budget (default $5) is enforced on the device before every request.
 - **Type on phone**: the TV shows a QR code; your phone opens a small page served by the TV on your home Wi-Fi, and what you type (or dictate with the phone keyboard) becomes the search. One use, at most 2 minutes, nothing leaves your network.
