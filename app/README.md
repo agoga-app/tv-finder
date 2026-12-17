@@ -90,4 +90,4 @@ Natpis na baneru je Segoe UI sa Windows-a (font ne ide u repozitorijum zbog lice
 
 Ako se zvanični fajlovi promene, Sally prvo potvrđuje novi izgled; tek onda se ažuriraju SHA-256 vrednosti u skripti i testu. Pregled iz gotovog APK-a za Sally: `tools/brand_preview_from_apk.py`.
 
-Splash je bez dodatne biblioteke: na Androidu 12+ sistemski SplashScreen (`values-v31/themes.xml`, ikona `splash_icon`), a ispod 12 početna tema sa crnom pozadinom i znakom. `MainActivity` vraća glavnu temu pre `super.onCreate`, pa se splash ne zadržava. Glavna tema ima pozadinu `#0E1116` ({colors.bg} iz DESIGN.md), a privremeni ekran tamnu šemu, pa posle crnog splasha nema belog bleska; konačna tema je u priči 0.3.
+Splash je bez dodatne biblioteke: na Androidu 12+ sistemski SplashScreen (`values-v31/themes.xml`), a ispod 12 početna tema sa crnom pozadinom; oba puta prikazuju isti `splash_icon` (znak 150 dp, Sally #157). `MainActivity` vraća glavnu temu pre `super.onCreate`, pa se splash ne zadržava. Glavna tema ima pozadinu `#0E1116` ({colors.bg} iz DESIGN.md), a privremeni ekran tamnu šemu, pa posle crnog splasha nema belog bleska; konačna tema je u priči 0.3.

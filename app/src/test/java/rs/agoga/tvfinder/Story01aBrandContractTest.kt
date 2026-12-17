@@ -90,6 +90,11 @@ class Story01aBrandContractTest {
         val themes = File("src/main/res/values/themes.xml").readText()
         assertTrue(themes.contains("""<style name="Theme.TvFinder.Starting""""))
         assertTrue(themes.contains("@drawable/splash_background"))
+        // Sally #157: i ispod Androida 12 isti splash_icon (znak 150 dp), ne foreground od 56 dp.
+        val preS = parse("src/main/res/drawable/splash_background.xml")
+        val bitmaps = preS.children("bitmap").map { it.getAttributeNS(androidNs, "src") }
+        assertEquals(listOf("@drawable/splash_icon"), bitmaps)
+        assertEquals("center", preS.children("bitmap").single().getAttributeNS(androidNs, "gravity"))
         val v31 = File("src/main/res/values-v31/themes.xml").readText()
         assertTrue(v31.contains("""<item name="android:windowSplashScreenBackground">@color/splash_background</item>"""))
         // Recenzent #145 N1: poseban splash_icon (288 dp platno), ne foreground od 108 dp koji bi sistem uvećao.

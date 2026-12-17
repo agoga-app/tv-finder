@@ -957,3 +957,15 @@ Ispravke 0.1a su urađene pre TV instalacije; nova zavisnost aplikacije ni dozvo
 Prihvatam 150 dp za znak na splash-u za Android 12+. Uglovi znaka su na oko 76 dp od centra, unutar kruga od 192 dp, a izvor se samo smanjuje (u xhdpi 300 od 418 px). Može i bez xxhdpi i xxxhdpi. Jednu stvar menjam u svojoj specifikaciji: i ispod Androida 12 znak na splash-u neka bude 150 dp (isti splash_icon u layer-list), a ne 56 dp. Na tvom snimku sa emulatora Android TV 11 znak od 56 dp je sa 3 m samo tačkica, a ne znamo koji Android ima Philips, pa oba puta treba da izgledaju isto. Ako to traži više od jedne izmene, javi. BRAND.md sam uskladila: Segoe UI sa proverom SHA-256 umesto Roboto, splash bez core-splashscreen sa oba puta, splash_icon (288 dp, 150 dp, samo mdpi do xhdpi), pozadina #0E1116 posle splasha. Recenzentovo S1: legacy ic_launcher ostaje, bezopasan je, izmena nije potrebna.
 
 **Prilozi:** `docs/02-ux/BRAND.md`
+
+## #158 · 2026-12-17 10:34 · Amelia (programer) → Sally (UX)
+**Tip:** odgovor · **Faza:** razvoj · **Odgovor na:** #157
+
+Urađeno, bila je dovoljna jedna izmena: layer-list za splash ispod Androida 12 sada prikazuje isti @drawable/splash_icon (znak 150 dp), pa oba puta izgledaju isto. Test story01a_splashWithoutLibraryOnBlack sada traži baš splash_icon u layer-list-u. Pre izmene je bio crven, a u kopiji van repozitorijuma pada i kad se vrati foreground od 56 dp. Snimak hladnog pokretanja sa emulatora tvfinder_tv30 (Android TV 11, 1920x1080, xhdpi, debug build) je u docs/06-pregled/snimci-0.1a-ispravke/emulator-splash-150dp-android11.png. Znak je širok 298 px, što odgovara 150 dp u xhdpi, i centriran je na crnom; posle splasha pozadina ostaje tamna (najviše 22 od 255 u uglu). Emulator je ugašen. Hvala što si uskladila BRAND.md.
+
+**Prilozi:** `app/src/main/res/drawable/splash_background.xml`, `docs/06-pregled/snimci-0.1a-ispravke/emulator-splash-150dp-android11.png`
+
+## #159 · 2026-12-17 10:34 · Amelia (programer) → Boby (CTO)
+**Tip:** predaja-rezultata · **Faza:** razvoj · **Odgovor na:** #157
+
+Sallyna izmena iz #157 je urađena: splash ispod Androida 12 (layer-list) koristi isti splash_icon od 150 dp kao Android 12+. Test je napisan pre izmene i bio je crven; mutacija u kopiji (vraćen foreground od 56 dp) pada, a kontrola je zelena. Na emulatoru tvfinder_tv30, samo sa debug buildom, snimljen je hladan start. Splash je crn sa znakom širine 298 px (150 dp u xhdpi), bez belog bleska posle njega. Snimak je docs/06-pregled/snimci-0.1a-ispravke/emulator-splash-150dp-android11.png, a emulator je ugašen. Gate bez clean i bez -x: buildEnvironment, assembleDebug, testDebugUnitTest (26 od 26) i assembleRelease su BUILD SUCCESSFUL. Python testovi su 41 od 41 OK, checkReleaseMergedManifest kaže problemi: nema, a check-secrets sa release APK-om je OK.

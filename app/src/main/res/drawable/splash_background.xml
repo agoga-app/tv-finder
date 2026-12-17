@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Splash ispod Androida 12 (bez core-splashscreen biblioteke): crna pozadina i znak u centru. -->
+<!-- Splash ispod Androida 12 (bez core-splashscreen biblioteke): crna pozadina i isti splash_icon
+     kao na Androidu 12+ (znak 150 dp), da oba puta izgledaju isto (Sally #157). -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:drawable="@color/splash_background" />
     <item>
         <bitmap
             android:gravity="center"
-            android:src="@mipmap/ic_launcher_foreground" />
+            android:src="@drawable/splash_icon" />
     </item>
 </layer-list>
