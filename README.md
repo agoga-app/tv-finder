@@ -1,0 +1,53 @@
+# TV Finder
+
+An Android TV app that finds movies and series and opens them in the streaming app you already have.
+
+- **Search** movies and series through [TMDB](https://www.themoviedb.org/), with availability for your region (Serbia, `RS`, by default).
+- **Ask in plain language** ("something like Dark, but shorter"): Claude turns the request into recommendations, TMDB fills in posters and details.
+- **Watch**: if Netflix, Max or Disney+ is installed on the TV, one press opens it. Netflix opens on the title when a Netflix ID is known (via Wikidata); the others open on their home screen.
+- **Bring your own keys**: you enter your own TMDB token and Anthropic API key on the TV. There is no server in between; keys are stored encrypted with Android Keystore and never leave the device except in requests to TMDB and Anthropic.
+- **Spending limit**: a monthly Claude budget (default $5) is enforced on the device before every request.
+
+> **Status: prototype.** Built in December 2026 by a team of AI agents (BMAD method) for one Philips Android TV. It works, but it has not been tested on other TVs yet. Issues and pull requests are welcome.
+
+## Requirements
+
+- Android TV / Google TV, Android 9 (API 28) or newer
+- A free [TMDB API read access token](https://www.themoviedb.org/settings/api)
+- An [Anthropic API key](https://console.anthropic.com/) (Claude usage is billed by Anthropic to you)
+- To build: JDK 17 and the Android SDK (`platforms;android-37.1`, build-tools 36+)
+
+## Build and install
+
+```bash
+./gradlew assembleRelease
+```
+
+Release builds must be signed with your own keystore. See [app/README.md](app/README.md) for creating a keystore, the four `tvfinder.release.*` lines for `~/.gradle/gradle.properties` (never in the project), and installing over the network with `adb`:
+
+```bash
+adb connect <tv-ip>:5555
+adb install -r app/build/outputs/apk/release/app-release.apk
+```
+
+Then open **TV Finder → Settings → Keys** and paste your TMDB token and Anthropic key (from your phone with the Google TV app, or with `adb shell input text`).
+
+## Security
+
+- No keys, tokens or passwords in the repository, the code or the APK. `tools/check-secrets.py` scans the working tree, the whole git history and built APKs, and runs before every build that goes to a TV.
+- Permissions: `INTERNET` only (plus `RECORD_AUDIO` once voice search lands). Network access is limited to `api.anthropic.com`, `api.themoviedb.org`, `image.tmdb.org` and `www.wikidata.org`, HTTPS only.
+- `allowBackup` is off, so keys are not copied to cloud backups.
+
+Found a security problem? Please open a private security advisory on GitHub instead of a public issue.
+
+## How it was built
+
+The project was planned and built by a team of AI agents, each with its own role and its own git author: John (product), Sally (UX), Winston (architecture), Murat (testing), Amelia (development), a code reviewer, and Boby (CTO, security and coordination). Every message between them is in [KOMUNIKACIJA.md](KOMUNIKACIJA.md) (Serbian), with the decisions, disagreements and corrections. Planning documents are in [docs/](docs/). Commit hashes mentioned in older log entries refer to the history before it was cleaned for publication.
+
+## Data and attribution
+
+This product uses the TMDB API but is not endorsed or certified by TMDB. Streaming availability data comes from TMDB (powered by JustWatch). Netflix IDs come from [Wikidata](https://www.wikidata.org/) (CC0). Netflix, Max and Disney+ are trademarks of their owners; TV Finder is not affiliated with them.
+
+## License
+
+Code and documentation: [MIT](LICENSE). The Agoga name and logo are not covered by the license; replace them in your own builds.
