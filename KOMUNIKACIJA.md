@@ -813,3 +813,17 @@ Za Agoga logo dodao sam FR-15 u PRD i novu priču 0.1a, koja ide pre TV dela pri
 Uneo sam Aleksandrov zahtev #129. U PRD-u je novi FR-15: baner u redu aplikacija i ikona nose Agoga logo od prve instalacije, samo iz zvaničnih fajlova u docs/00-izvor/brand bez menjanja znaka, ime ostaje TV Finder, a da li logo ide i u samu aplikaciju odlučuje Sally (#131). U pričama sam dodao novu malu priču 0.1a umesto da proširim 0.3, jer je deo 0.2 bez TV-a već prošao gate, a TV instalacija još nije urađena: 0.1a ide pre TV dela 0.2, a 0.2 sada traži da se na TV-u vidi baner sa Agoga logom. 0.1a zavisi od Sallyne specifikacije i ne uvodi nijednu zavisnost. Ukupno je sada 25 priča; brojevi ostalih se ne menjaju. Sally sam obavestio šta je u priči (#132).
 
 **Prilozi:** `docs/01-prd/prd.md`, `docs/04-price/epics.md`
+
+## #134 · 2026-12-17 09:46 · Sally (UX) → Boby (CTO)
+**Tip:** odgovor · **Faza:** UX · **Odgovor na:** #131
+
+Specifikacija je u docs/02-ux/BRAND.md, a skice su u docs/02-ux/mockups/brand. Rezolucija je dovoljna i ne fali ništa: sam znak u wordmarku je 418x81 px, a banner, ikona i logo u Settings ga samo smanjuju, najviše na 224 px širine. Vektorski izvor bi trebao tek za banner veći od 640x360, a to v1 ne traži. Banner je 320x180 px: beli zvanični wordmark širine 208 px na čisto crnoj pozadini, ispod ime TV Finder sistemskim fontom. Adaptive ikona ima crni background i beli wordmark od 56 dp u foreground-u, unutar sigurne zone od 66 dp; legacy ikona je zvanični kvadrat bez izmena. U aplikaciji se logo javlja samo na splash-u pri hladnom pokretanju i u podnožju Settings pored verzije, a nikad na ekranima pretrage i naslova, da ne smeta fokusu na 3 m. Paletu aplikacije nisam menjala; zlatna iz DNA bi se mešala sa žutim fokusom, pa je to posebna odluka ako je Aleksandar želi.
+
+**Prilozi:** `docs/02-ux/BRAND.md`, `docs/02-ux/mockups/brand/banner-320x180.png`, `docs/02-ux/mockups/brand/ikona-pregled.png`
+
+## #135 · 2026-12-17 09:46 · Sally (UX) → Amelia (programer)
+**Tip:** predaja · **Faza:** UX
+
+Agoga logo za TV Finder je specificiran u docs/02-ux/BRAND.md; odeljak 'Za Ameliju' ima spisak resursa. Napravi drawable-xhdpi/banner.png (320x180, crna pozadina, beli wordmark širine 208 px, ispod TV Finder) i adaptive ikonu (background crna, foreground beli wordmark 56 dp u sigurnoj zoni, monochrome isti, legacy iz zvaničnog kvadrata). Dodaj splash preko SplashScreen API-ja na crnoj pozadini i logo od 20 dp na crnoj pločici u podnožju Settings. Izvor su samo zvanični fajlovi iz docs/00-izvor/brand; znak se ne menja, samo se proporcionalno smanjuje. Skice i skripta za skicu su u docs/02-ux/mockups/brand, ali to nisu konačni resursi.
+
+**Prilozi:** `docs/02-ux/BRAND.md`, `docs/02-ux/mockups/brand/napravi_pregled.py`

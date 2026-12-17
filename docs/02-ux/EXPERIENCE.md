@@ -223,7 +223,7 @@ Jedan ekran, sve staje bez skrolovanja. Fokusabilna su samo dva reda; ostalo je 
 | **TMDB key / Claude key** | **Working**, **Missing** ili **Not working**, i za Missing/Not working jedna rečenica šta da se uradi. `[PRETPOSTAVKA #028]` Na TV-u nema polja za unos ključa (pedesetak znakova D-padom nije realno); rečenica upućuje na način koji izabere Winston. |
 | **Apps on this TV** | za Netflix, Max, Disney+: ✓ ili „not found“ (FR-7). |
 | **Check again** | ponovo proverava ključeve i instalirane aplikacije. |
-| TMDB napomena, verzija | NFR-5, `caption`, nefokusabilno. |
+| TMDB napomena, verzija, Agoga logo | NFR-5, `caption`, nefokusabilno; logo prema [BRAND.md](BRAND.md) §3. |
 
 Fokus: gore/dole između **Monthly Claude limit** i **Check again**. Back → E1.
 

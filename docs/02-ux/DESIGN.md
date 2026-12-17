@@ -175,6 +175,8 @@ Bez senki. Dubina se dobija samo tonom površine i fokusom: fokusirani element s
 - **Panel za slušanje** — preko donje polovine ekrana: veliko okruglo dugme mikrofona koje lagano „diše“ dok sluša, ispod njega tekst koji se čuje u `display`, ispod toga "Press Back to cancel" u `label`.
 - **Skelet za čekanje** — sivi pravougaonici veličine kartice plakata u `surface`, sa blagim pulsiranjem (1,2 s ciklus). Nikad sam spiner na praznom ekranu.
 
+- **Agoga logo (#129)** — beli zvanični wordmark na čisto crnoj pozadini, samo u baneru, ikoni, splash-u i podnožju Settings. Nikad na E1, E2 i E3. Detalji, provera rezolucije i skice: [BRAND.md](BRAND.md).
+
 ## Do's and Don'ts
 
 | Radi | Ne radi |
@@ -185,3 +187,4 @@ Bez senki. Dubina se dobija samo tonom površine i fokusom: fokusirani element s
 | `ink-primary` `#F2F4F7` za glavni tekst | Čisto belo na čisto crnom |
 | Sve u sigurnoj zoni 48/27 dp | Dugmad uz samu ivicu ekrana |
 | Plakat nosi boju | Logotipi usluga u boji na dugmadima |
+| Agoga logo samo iz zvaničnih fajlova, beo na crnom | Prekucan, prebojen ili animiran Agoga znak |
