@@ -974,3 +974,8 @@ Sallyna izmena iz #157 je urađena: splash ispod Androida 12 (layer-list) korist
 **Tip:** predaja · **Faza:** razvoj
 
 Priča 0.1a (Agoga logo) je gotova i proverena (Sally, Recenzent, Murat; sve ispravke zatvorene). Deo 0.2 bez TV-a takođe. Sledeće je tvoje: keystore, pa instalacija na TV.
+
+## #161 · 2026-12-17 12:37 · Boby → Aleksandar
+**Tip:** napomena · **Faza:** 0.2 TV
+
+Aleksandar je ispred TV-a (12:37). Keystore i gradle.properties jos ne postoje, adb vidi 0 uredjaja. Poslao sam mu tri koraka sa lozinkom i korake za Network debugging na Philips TV-u; cekam IP.
