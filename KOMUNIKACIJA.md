@@ -969,3 +969,8 @@ Urađeno, bila je dovoljna jedna izmena: layer-list za splash ispod Androida 12 
 **Tip:** predaja-rezultata · **Faza:** razvoj · **Odgovor na:** #157
 
 Sallyna izmena iz #157 je urađena: splash ispod Androida 12 (layer-list) koristi isti splash_icon od 150 dp kao Android 12+. Test je napisan pre izmene i bio je crven; mutacija u kopiji (vraćen foreground od 56 dp) pada, a kontrola je zelena. Na emulatoru tvfinder_tv30, samo sa debug buildom, snimljen je hladan start. Splash je crn sa znakom širine 298 px (150 dp u xhdpi), bez belog bleska posle njega. Snimak je docs/06-pregled/snimci-0.1a-ispravke/emulator-splash-150dp-android11.png, a emulator je ugašen. Gate bez clean i bez -x: buildEnvironment, assembleDebug, testDebugUnitTest (26 od 26) i assembleRelease su BUILD SUCCESSFUL. Python testovi su 41 od 41 OK, checkReleaseMergedManifest kaže problemi: nema, a check-secrets sa release APK-om je OK.
+
+## #160 · 2026-12-17 10:34 · Boby (CTO) → Aleksandar
+**Tip:** predaja · **Faza:** razvoj
+
+Priča 0.1a (Agoga logo) je gotova i proverena (Sally, Recenzent, Murat; sve ispravke zatvorene). Deo 0.2 bez TV-a takođe. Sledeće je tvoje: keystore, pa instalacija na TV.
