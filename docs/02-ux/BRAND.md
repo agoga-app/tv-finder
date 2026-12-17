@@ -169,4 +169,39 @@ Nepromenjeno iz 0.1b: samo kad Activity nastane bez sačuvanog stanja (`savedIns
 
 Splash nije fokusabilan, nema teksta za čitač (`contentDescription = null`): ukras, ime aplikacije TalkBack već čita. Ako sistem ima isključene animacije, splash i dalje traje svoje vreme (koristi sat kadrova, ne sistemsku skalu animacija); preskače se sa OK.
 
-**Ne:** Lottie ili bilo koja nova biblioteka, zvuk, crtani stil, popunjena kaciga, teal, gradijent preko cele pozadine, više od jednog zlatnog odsjaja, tekst „Učitavanje“, ponovni splash pri vraćanju u aplikaciju.
+**Ne:** Lottie ili bilo koja nova biblioteka, zvuk van odeljka „Zvuk splasha (4.6)“ (dodat 2026-12-17, #212), crtani stil, popunjena kaciga, teal, gradijent preko cele pozadine, više od jednog zlatnog odsjaja, tekst „Učitavanje“, ponovni splash pri vraćanju u aplikaciju.
+
+## Zvuk splasha (4.6)
+
+**Ko i zašto:** Sally, 2026-12-17. Aleksandar: „Sjajan splash, može li on da ima i neki ton“ (#212). Boby (#213): zvuk se **sintetiše u kodu** (PCM kroz `AudioTrack`), bez preuzetih zvučnih fajlova, jer je repo javan (MIT), a licence SFX paketa ne dozvoljavaju uvek redistribuciju. Bez nove biblioteke i bez nove dozvole.
+
+**Ideja:** zvuk prati sliku, ne vodi je. Dok pero crta kacigu čuje se jedva čujan dah vazduha; kad se otkrije AGOGA, jedan dubok, topao, nizak udar („thrum“), kao u najavi filma; na zlatni odsjaj sitan visok sjaj; sve utihne pre nego što nestane slika. Premium i filmski; ne gong, ne „ding“, ne crtać.
+
+### Znakovi zvuka (isti sat kao slika: 0 = prvi iscrtani kadar splasha)
+
+| ms | Zvuk | Kako (sinteza) | Nivo |
+|---|---|---|---|
+| 0–100 | tišina | — | — |
+| 100–1900 | „pero“: tihi šum vazduha dok se kaciga crta (obris, perjanica, detalji, vlasi) | beli šum kroz pojasni filtar (oko 1,5–5 kHz), lagano talasanje jačine; ulaz oko 0,12 s, izlaz oko 0,25 s, gotovo na 1900 | vrlo tiho, oko 24 dB ispod udara |
+| ~1800 | udar na otkrivanje AGOGA (početak maske znaka) | slojeviti sinusi 55 Hz i 65 Hz, blag pad visine (oko 8 % u prvih 80 ms), meki 2. harmonik (110 Hz) i malo 3. (165 Hz) da se čuje i na zvučnicima TV-a koji ne daju duboki bas; kratak meki šumni „dodir“ za napad; napad oko 6 ms, opadanje oko 1,2 s | najglasniji deo: vrh oko **−12 dBFS** |
+| 2400–3100 | sjaj na zlatni odsjaj | tri tiha visoka sinusa (oko 2,6 / 3,5 / 5,3 kHz) sa blagim treperenjem (oko 9 Hz), meki prozor preko celog odsjaja | tiho, oko 20 dB ispod udara |
+| 3500–3950 | utišavanje zajedno sa slikom | ukupna jačina linearno 1 → 0 | — |
+| 3950–4000 | tišina | — | — |
+
+Ukupno tačno **4,0 s**, ista konstanta kao slika (`SPLASH_TOTAL_MS`). Početci znakova se vezuju za konstante iz `SplashTiming.kt` (pero = `SPLASH_SHELL_START_MS`…`SPLASH_HAIR_END_MS`, udar = `SPLASH_WORDMARK_START_MS`, sjaj = `SPLASH_GLINT_START_MS`…`SPLASH_GLINT_END_MS`, utišavanje = `SPLASH_FADE_START_MS`), pa promena ritma slike pomera i zvuk.
+
+### Tehnički okvir
+
+| Šta | Odluka |
+|---|---|
+| Format | PCM 16-bit, mono, 44,1 kHz, ceo zvuk unapred (4,0 s, 176 400 uzoraka). |
+| Glasnoća | vrh oko **−12 dBFS** (umereno; nikad do 0 dBFS, bez klipovanja). |
+| Tok | **media** (`USAGE_MEDIA`, `CONTENT_TYPE_SONIFICATION`): prati jačinu TV-a sa daljinskog; kad je TV utišan, nema ga. |
+| Kad se čuje | samo kad se splash prikazuje (Activity bez sačuvanog stanja, hladan start). Ne pri povratku iz pozadine ni posle promene konfiguracije. |
+| OK (preskakanje) | zvuk se ne seče tvrdo: brzo utišavanje **80 ms**, pa stop. |
+| Kraj / izlazak | kad splash nestane ili Activity stane (Home, Back), zvuk se zaustavlja i oslobađa. |
+| Sinhronizacija | zvuk kreće na prvom kadru splasha; ako je zvuk spreman sa zakašnjenjem, kreće od mesta koje odgovara proteklom vremenu, da udar ostane na AGOGA. |
+
+**Za proveru (Boby, na TV-u):** da li se udar čuje na zvučnicima Philipsa (duboki deo često nestaje, zato su tu 2. i 3. harmonik), da li pada tačno na otkrivanje AGOGA (TV može imati kašnjenje zvuka od nekoliko desetina ms) i da li je „pero“ dovoljno tiho da se ne doživi kao šum u signalu. Fajl za slušanje pre TV-a: `tv-finder-privatno/splash-zvuk.wav`.
+
+**Ne:** preuzeti zvučni fajlovi ili zvučne biblioteke, gong, zvonce, melodija, glas, zvuk pri povratku u aplikaciju, glasnije od −12 dBFS, zvuk koji traje posle nestanka slike.
