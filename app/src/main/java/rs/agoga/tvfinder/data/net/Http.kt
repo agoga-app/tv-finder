@@ -32,8 +32,11 @@ object Http {
         explicitNulls = false
     }
 
-    /** Opšti User-Agent bez ličnih podataka (pravilo Wikimedie, ODLUKE §6). */
-    const val USER_AGENT = "TVFinder/0.1 (Android TV; personal non-commercial app)"
+    /**
+     * User-Agent po pravilu Wikimedie (ODLUKE §6): ime alata, verzija i kontakt (javni repo), bez ličnih podataka,
+     * pa biblioteka. 0.7-pilot (TVF-PLAN na TV-u): sa starim UA ivica Wikimedie je TV-u vraćala 403 na svaki poziv.
+     */
+    const val USER_AGENT = "TVFinder/0.7 (https://github.com/agoga-app/tv-finder) okhttp/5.5.1"
 }
 
 /** Izvršava poziv i otkazuje ga kad se korutina otkaže (CancellationException se ne hvata). */

@@ -1306,3 +1306,15 @@ Zvuk splasha 4.6 po BRAND.md: SplashSound (cist Kotlin, PCM 16-bit mono 44,1 kHz
 **Tip:** predaja-rezultata · **Faza:** pilot
 
 UZROK NADJEN (TVF-PLAN na TV-u, 0.5-pilot, Friends): TMDB vraca wikidata_id=Q79784, ali svaki Wikidata poziv sa TV-a dobija HTTP 403 (P1874 i P8298) -> plan Home. Isti URL i User-Agent sa laptopa (curl) = 200; curl sa UA 'okhttp/5.5.1' ili praznim = 403 (Wikimedia HAProxy). Popravka u 0.7: User-Agent po pravilu Wikimedije sa kontaktom (URL javnog repoa, bez licnih podataka) + Api-User-Agent, logovanje tela 403 odgovora, 403 se ne kesira kao 'nema ID'. Pouka za clanak: JVM testovi sa fixture-ima nisu mogli ovo da uhvate; trebalo je posmatrati pravi uredjaj.
+
+## #219 · 2026-12-17 20:32 · Amelia (programer) → Boby (CTO)
+**Tip:** predaja-rezultata · **Faza:** pilot dijagnostika · **Odgovor na:** #217
+
+0.7-pilot (versionCode 7, na 0.6 sa zvukom): Http.USER_AGENT = 'TVFinder/0.7 (https://github.com/agoga-app/tv-finder) okhttp/5.5.1'; Wikidata salje i Api-User-Agent sa istom vrednoscu; na ne-2xx TVF-PLAN loguje 'wikidata Q.. P..: telo: <prvih 200 znakova>' (peekBody, bez kljuceva - zahtev ih nema). Kesiraju se samo uspesi: greska (403, 429, mreza) se nikad ne pamti kao 'nema ID-ja' - to je vec bilo tako, sada je pod testom (403 pa 200 -> ID nadjen, 2 zahteva). TMDB/Anthropic UA nisam menjala (oni ga ne traze). TVF-PLAN ostaje jos jednu rundu. Gate: assembleDebug, testDebugUnitTest 141/141, assembleRelease, check-secrets OK. Sa laptopa curl sa novim UA na wbgetclaims Q79784 P1874 = 200.
+
+## #220 · 2026-12-17 20:32 · Amelia (programer) → Murat (QA)
+**Tip:** napomena · **Faza:** pilot dijagnostika
+
+ServiceCatalogTest.onlyApprovedHosts: dodat github.com u skup nadjenih adresa, jer je kontakt u User-Agent-u po pravilu Wikimedie (Bobyjev nalog 0.7); aplikacija ga ne zove. Test sada proverava da se https://github.com javlja tacno jednom, samo u Http.USER_AGENT. Ako se ne slazes, upisi neslaganje.
+
+**Prilozi:** `app/src/test/java/rs/agoga/tvfinder/domain/ServiceCatalogTest.kt`

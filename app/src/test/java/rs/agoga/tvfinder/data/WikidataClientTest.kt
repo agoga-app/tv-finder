@@ -30,6 +30,7 @@ class WikidataClientTest {
         assertEquals("P1874", req.url.queryParameter("property"))
         assertEquals("Q27983296", req.url.queryParameter("entity"))
         assertEquals(Http.USER_AGENT, req.headers["User-Agent"])
+        assertEquals(Http.USER_AGENT, req.headers["Api-User-Agent"])
         assertEquals(
             LaunchPlan.TitleLink(
                 rs.agoga.tvfinder.domain.model.ServiceId.NETFLIX,
@@ -46,6 +47,22 @@ class WikidataClientTest {
         server.enqueue(MockResponse.Builder().code(429).body("").build())
         assertNull(runBlocking { client.netflixId("Q2") })
         assertNull(runBlocking { client.netflixId("not-a-q") })
+        assertEquals(2, server.requestCount)
+    }
+
+    @Test fun userAgentFollowsWikimediaPolicy() {
+        // 0.7-pilot: ime/verzija, kontakt (javni repo, bez ličnih podataka), pa biblioteka.
+        assertEquals("TVFinder/0.7 (https://github.com/agoga-app/tv-finder) okhttp/5.5.1", Http.USER_AGENT)
+    }
+
+    @Test fun forbiddenIsNeverCachedAsNoId() {
+        // TV (0.5-pilot, TVF-PLAN): ivica Wikimedie je vraćala 403; to nije „nema ID-ja“ i ne sme da se pamti.
+        server.enqueue(MockResponse.Builder().code(403).body("Please set a user-agent and respect our robot policy").build())
+        assertNull(runBlocking { client.netflixId("Q79784") })
+        server.enqueue(MockResponse.Builder().code(200).body(
+            """{"claims":{"P1874":[{"mainsnak":{"datavalue":{"value":"70153404","type":"string"}}}]}}""",
+        ).build())
+        assertEquals("70153404", runBlocking { client.netflixId("Q79784") })
         assertEquals(2, server.requestCount)
     }
 }

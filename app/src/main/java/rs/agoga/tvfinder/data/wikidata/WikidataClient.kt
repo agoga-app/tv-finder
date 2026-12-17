@@ -51,12 +51,23 @@ class WikidataClient(
             .addQueryParameter("property", property)
             .addQueryParameter("format", "json")
             .build()
-        val request = Request.Builder().url(url).header("User-Agent", Http.USER_AGENT).build()
+        // Api-User-Agent: Wikimedia ga čita i kad posrednik promeni User-Agent (pravilo Wikimedie).
+        val request = Request.Builder().url(url)
+            .header("User-Agent", Http.USER_AGENT)
+            .header("Api-User-Agent", Http.USER_AGENT)
+            .build()
         val id = withContext(io) {
             try {
                 http.newCall(request).await().use { resp ->
                     PlanTrace.log("wikidata $wikidataId $property: HTTP ${resp.code}")
-                    if (!resp.isSuccessful) return@use null
+                    if (!resp.isSuccessful) {
+                        // PRIVREMENO (TVF-PLAN): telo odbijanja Wikimedie kaže razlog; nema tajni (zahtev nema ključ).
+                        val reason = runCatching { resp.peekBody(LOG_BODY_BYTES).string() }.getOrDefault("")
+                            .replace(Regex("\\s+"), " ").take(200)
+                        PlanTrace.log("wikidata $wikidataId $property: telo: $reason")
+                        // Greška se nikad ne kešira kao „nema ID-ja“: sledeći pritisak pita ponovo.
+                        return@use null
+                    }
                     val parsed = parser(resp.body.string())
                     PlanTrace.log("wikidata $wikidataId $property: ID ${if (parsed == null) "nije nađen" else "nađen"}")
                     parsed ?: none
@@ -76,6 +87,7 @@ class WikidataClient(
     companion object {
         const val NETFLIX_PROPERTY = "P1874"
         const val MAX_PROPERTY = "P8298"
+        private const val LOG_BODY_BYTES = 2_048L
         private val Q_ID = Regex("^Q[0-9]+$")
         private val NETFLIX_ID = Regex("^[0-9]{3,12}$")
 
