@@ -14,3 +14,7 @@ __pycache__/
 
 # snimci ekrana sa TV-a (video), u git idu samo PNG kadrovi
 docs/05-test/**/*.mp4
+
+# privatno, nikad u git
+docs/BELESKE-ZA-CLANAK.md
+docs/00-izvor/grok-razgovor.md

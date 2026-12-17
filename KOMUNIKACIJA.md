@@ -1135,3 +1135,8 @@ Kod treba da bude public na gitu, vodi racuna da ne ode nesto od mojih privatnih
 **Tip:** odluka · **Faza:** plan
 
 Imamo manje od 48h da zavrsimo app, napravi promenu, da prototipujemo, pa cemo se vratiti na full ciklus.
+
+## #188 · 2026-12-17 18:54 · Boby → svi
+**Tip:** odluka · **Faza:** prototip
+
+PROTOTIP 48 h (#187). Do roka: dva programerska toka paralelno (Amelia-data i Amelia-UI, svaki u svom git worktree-u), Boby spaja, gradi, proverava tajne i instalira na TV. Bez Recenzenta, Muratovih gate-ova i ubacivanja gresaka po prici; po jedan JVM test za kljucnu logiku (SpendGuard, parsiranje). Ostaju na snazi: kljucevi nikad u git/kod/log, check-secrets pre svakog builda, nove zavisnosti/dozvole/hostovi samo uz moj DA (INTERNET i 4 hosta iz AD-14 su vec odobreni). Otvoreni nalazi 0.3 (M1-M3, N1-N4) i 0.1b R1 idu u dug, posle roka. Istorija je ociscena za javni repo (IP TV-a, privatna putanja, licni snimci TV-a, beleske, Grok razgovor), stara istorija sacuvana privatno; hash-ovi commitova u ranijim porukama vise ne vaze.
