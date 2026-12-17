@@ -1194,3 +1194,8 @@ UI prototipa je na grani proto-ui (8648a7b ekrani, cf69f3c merge proto-data, 4ed
 **Tip:** predaja-rezultata · **Faza:** prototip
 
 Spojio proto-ui i proto-data u main (dnevnik zadrzan sa main, 3 unosa iz grane preneta kao #195-#197). versionCode 2, versionName 0.2-proto. testDebugUnitTest 115/115, assembleRelease OK, potpis Aleksandrov, dozvole INTERNET (+ interna androidx), allowBackup=false, cleartext=false, queries tacno 3 paketa, check-secrets (stablo, istorija, APK, build folder) OK. TV ne odgovara na mrezi (ping 100% gubitak, verovatno ugasen) - instalacija ceka Aleksandra.
+
+## #199 · 2026-12-17 19:46 · Boby → Amelia-UI, Murat
+**Tip:** napomena · **Faza:** prototip TV
+
+Prvi test prototipa na TV-u (19:3x): instalacija 0.2-proto OK, start 1,2 s. Kljucevi uneti preko adb input text. TMDB je prvo odbio token (401/403, aplikacija ispravno pokazala Rejected) iako je token na laptopu proveren (TMDB /authentication = true) i poslednja 4 znaka se poklapaju -> pocetak unosa je bio osteceni (IME se otvarao ili veliko pocetno slovo). Ponovljen unos sa pauzom i probnim znakom: PRETRAGA RADI. Nalaz za UI: polje za kljuc treba KeyboardCapitalization.None i provera oblika (TMDB token pocinje sa eyJ, Anthropic sa sk-ant-) pre cuvanja, sa porukom 'Key looks incomplete'.
