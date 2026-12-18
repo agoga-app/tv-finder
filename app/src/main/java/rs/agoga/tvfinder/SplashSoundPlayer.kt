@@ -7,6 +7,7 @@ import android.os.SystemClock
 import android.util.Log
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
+import rs.agoga.tvfinder.util.diag.DiagLog
 
 /**
  * Pušta zvuk splasha 4.6 (BRAND.md „Zvuk splasha (4.6)“) kroz AudioTrack MODE_STATIC na media toku, pa prati
@@ -34,7 +35,8 @@ class SplashSoundPlayer {
             val started = SystemClock.elapsedRealtime()
             val pcm = SplashSound.pcm16()
             // BRAND.md: ako pravljenje talasa na TV-u traje preko 50 ms, prebaciti ga na start aplikacije.
-            Log.i(TAG, "talas: ${SystemClock.elapsedRealtime() - started} ms")
+            // Merenje ide iza zastavice (test-plan §12.2 t. 5, priča 5.7).
+            DiagLog.log(DiagLog.Topic.SPLASH) { "talas: ${SystemClock.elapsedRealtime() - started} ms" }
             val built = AudioTrack.Builder()
                 .setAudioAttributes(
                     AudioAttributes.Builder()

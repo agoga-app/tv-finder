@@ -42,17 +42,7 @@ class WikidataClient(
         if (!Q_ID.matches(wikidataId)) return null
         val key = "$wikidataId/$property"
         cache[key]?.let { return it.ifEmpty { null } }
-        val url = apiUrl.toHttpUrl().newBuilder()
-            .addQueryParameter("action", "wbgetclaims")
-            .addQueryParameter("entity", wikidataId)
-            .addQueryParameter("property", property)
-            .addQueryParameter("format", "json")
-            .build()
-        // Api-User-Agent: Wikimedia ga čita i kad posrednik promeni User-Agent (pravilo Wikimedie).
-        val request = Request.Builder().url(url)
-            .header("User-Agent", Http.USER_AGENT)
-            .header("Api-User-Agent", Http.USER_AGENT)
-            .build()
+        val request = claimsRequest(apiUrl, wikidataId, property)
         val id = withContext(io) {
             try {
                 http.newCall(request).await().use { resp ->
@@ -80,6 +70,23 @@ class WikidataClient(
         private val APPLE_ID = Regex("^umc\\.cmc\\.[a-z0-9]{22,25}$")
         private val Q_ID = Regex("^Q[0-9]+$")
         private val NETFLIX_ID = Regex("^[0-9]{3,12}$")
+
+        /**
+         * Jedini oblik `wbgetclaims` zahteva u aplikaciji; koristi ga i samoprovera (priča 5.5), pa TV proverava baš
+         * ono što aplikacija šalje. Api-User-Agent: Wikimedia ga čita i kad posrednik promeni User-Agent.
+         */
+        fun claimsRequest(apiUrl: String, wikidataId: String, property: String): Request {
+            val url = apiUrl.toHttpUrl().newBuilder()
+                .addQueryParameter("action", "wbgetclaims")
+                .addQueryParameter("entity", wikidataId)
+                .addQueryParameter("property", property)
+                .addQueryParameter("format", "json")
+                .build()
+            return Request.Builder().url(url)
+                .header("User-Agent", Http.USER_AGENT)
+                .header("Api-User-Agent", Http.USER_AGENT)
+                .build()
+        }
 
         /** Današnji oblik Max ID-ja: "movie/<uuid>" ili "show/<uuid>" (npr. Q61117344). */
         private val MAX_ID_NEW = Regex("^(movie|show)/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")

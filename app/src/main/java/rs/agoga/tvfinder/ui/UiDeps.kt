@@ -8,6 +8,7 @@ import rs.agoga.tvfinder.domain.port.KeyStorePort
 import rs.agoga.tvfinder.domain.port.LauncherPort
 import rs.agoga.tvfinder.domain.port.PhoneInputPort
 import rs.agoga.tvfinder.domain.port.RegionPort
+import rs.agoga.tvfinder.domain.port.SelfCheckPort
 import rs.agoga.tvfinder.domain.port.SettingsPort
 import rs.agoga.tvfinder.domain.port.TmdbPort
 import rs.agoga.tvfinder.domain.usecase.LaunchPlanner
@@ -33,12 +34,15 @@ class UiDeps(
     val checkTmdbKey: (suspend () -> AppResult<Unit>)? = null,
     /** 5.6: „Check“ za Claude ključ, kroz GuardedClaude (SpendGuard). */
     val checkClaudeKey: (suspend () -> AppResult<Unit>)? = null,
+    /** Samoprovera (priča 5.5); null = red „Run self-check“ se ne prikazuje (npr. lažne zavisnosti u testu). */
+    val selfCheck: SelfCheckPort? = null,
 ) {
     companion object {
         fun from(c: AppContainer) = UiDeps(
             c.queryRouter, c.tmdb, c.installedApps, c.launchPlanner, c.launcher, c.keys, c.settings, c.spendGuard, c.region, c.phoneInput,
             checkTmdbKey = { c.tmdbKeyCheck.checkKey() },
             checkClaudeKey = { c.claude.checkKey(c.claudePing) },
+            selfCheck = c.selfCheck,
         )
     }
 }

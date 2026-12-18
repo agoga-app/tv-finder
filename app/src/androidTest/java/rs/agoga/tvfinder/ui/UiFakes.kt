@@ -33,6 +33,7 @@ import rs.agoga.tvfinder.domain.port.PhoneInputPort
 import rs.agoga.tvfinder.domain.port.PhoneInputSession
 import rs.agoga.tvfinder.domain.port.RecommendationPort
 import rs.agoga.tvfinder.domain.port.RegionPort
+import rs.agoga.tvfinder.domain.port.SelfCheckPort
 import rs.agoga.tvfinder.domain.port.SettingsPort
 import rs.agoga.tvfinder.domain.port.SpendLedgerPort
 import rs.agoga.tvfinder.domain.port.TmdbPort
@@ -101,7 +102,8 @@ class FakeSettings : SettingsPort, SpendLedgerPort {
 
 class FakeInstalled(initial: Set<ServiceId> = setOf(ServiceId.NETFLIX, ServiceId.MAX)) : InstalledAppsPort {
     override val installed = MutableStateFlow(initial)
-    override fun refresh() = Unit
+    var refreshes = 0
+    override fun refresh() { refreshes++ }
 }
 
 class FakeLauncher : LauncherPort {
@@ -148,10 +150,12 @@ class TestDeps(
     maxId: String? = null,
     /** 5.6: „Check“ na ekranu Keys (lažni ishod, bez mreže). */
     checkTmdbKey: (suspend () -> AppResult<Unit>)? = null,
+    /** Samoprovera za Settings (priča 5.5); null = red se ne prikazuje. */
+    val selfCheck: SelfCheckPort? = null,
+    val installed: FakeInstalled = FakeInstalled(),
 ) {
     private val settings = FakeSettings()
     private val spendGuard = SpendGuard(settings, settings)
-    private val installed = FakeInstalled()
     private val planner = LaunchPlanner(
         object : NetflixIdPort { override suspend fun netflixId(wikidataId: String) = netflixId },
         maxIds = object : MaxIdPort { override suspend fun maxId(wikidataId: String) = maxId },
@@ -168,5 +172,6 @@ class TestDeps(
         region = FakeRegion(),
         phoneInput = phone,
         checkTmdbKey = checkTmdbKey,
+        selfCheck = selfCheck,
     )
 }

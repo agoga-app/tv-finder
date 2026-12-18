@@ -8,6 +8,7 @@ import kotlinx.coroutines.launch
 import rs.agoga.tvfinder.data.claude.ClaudeClient
 import rs.agoga.tvfinder.data.keys.KeyStoreAdapter
 import rs.agoga.tvfinder.data.net.Http
+import rs.agoga.tvfinder.data.selfcheck.SelfCheckClient
 import rs.agoga.tvfinder.data.settings.SettingsAdapter
 import rs.agoga.tvfinder.data.tmdb.TmdbClient
 import rs.agoga.tvfinder.data.wikidata.WikidataClient
@@ -22,6 +23,7 @@ import rs.agoga.tvfinder.domain.port.NetflixIdPort
 import rs.agoga.tvfinder.domain.port.PhoneInputPort
 import rs.agoga.tvfinder.domain.port.RegionPort
 import rs.agoga.tvfinder.domain.port.RecommendationPort
+import rs.agoga.tvfinder.domain.port.SelfCheckPort
 import rs.agoga.tvfinder.domain.port.SettingsPort
 import rs.agoga.tvfinder.domain.port.TmdbKeyCheckPort
 import rs.agoga.tvfinder.domain.port.TmdbPort
@@ -76,6 +78,9 @@ class AppContainer(context: Context) {
 
     val installedApps: InstalledAppsPort = InstalledAppsAdapter(appContext)
     val launcher: LauncherPort = LauncherAdapter(appContext, installedApps)
+
+    /** Samoprovera (priča 5.5): ISTI [http] i isti Wikidata zahtev kao ostatak aplikacije; Claude se ne zove. */
+    val selfCheck: SelfCheckPort = SelfCheckClient(http, keys, TMDB_API, WIKIDATA_API, installedApps)
 
     /** „Type on phone“ (0.8-pilot): lokalni server samo u kućnoj mreži, ne zove nijednu spoljnu adresu. */
     val phoneInput: PhoneInputPort = PhoneInputAdapter()
