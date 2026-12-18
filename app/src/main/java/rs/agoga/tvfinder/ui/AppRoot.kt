@@ -121,7 +121,7 @@ fun AppRoot(viewModel: AppViewModel, splashActive: Boolean) {
                         onOpenKeys = { from -> viewModel.navigate(Screen.Keys, fromFocus = from) },
                     )
                     Screen.Keys -> KeysScreen(
-                        viewModel = vm(KeysViewModel::class.java) { KeysViewModel(deps.keyStore) },
+                        viewModel = vm(KeysViewModel::class.java) { KeysViewModel(deps.keyStore, checkTmdb = deps.checkTmdbKey, checkClaude = deps.checkClaudeKey) },
                         rememberedFocus = screenFocus,
                         onFocusChanged = viewModel::rememberFocus,
                     )

@@ -31,7 +31,13 @@ adb connect <tv-ip>:5555
 adb install -r app/build/outputs/apk/release/app-release.apk
 ```
 
-Then open **TV Finder → Settings → Keys** and paste your TMDB token and Anthropic key (from your phone with the Google TV app, or with `adb shell input text`).
+Then open **TV Finder → Settings → Keys** and enter your TMDB token and Anthropic key there, with the remote or from a computer with `adb`: move focus to the key field, press OK so the keyboard opens, then run
+
+```bash
+adb shell input text '<your-key>'
+```
+
+and press Save. Use **Check** to test a key and **Remove** to delete it from the TV. Keys are never entered with **Type on phone**: that page is only for search text.
 
 ## Security
 

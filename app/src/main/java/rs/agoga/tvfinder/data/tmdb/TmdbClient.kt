@@ -32,6 +32,7 @@ import rs.agoga.tvfinder.domain.model.TitleDetails
 import rs.agoga.tvfinder.domain.model.TitleRef
 import rs.agoga.tvfinder.domain.port.KeyStorePort
 import rs.agoga.tvfinder.domain.port.RegionPort
+import rs.agoga.tvfinder.domain.port.TmdbKeyCheckPort
 import rs.agoga.tvfinder.domain.port.TmdbPort
 import java.io.IOException
 
@@ -46,7 +47,7 @@ class TmdbClient(
     baseUrl: String,
     private val regions: RegionPort,
     private val io: CoroutineDispatcher = Dispatchers.IO,
-) : TmdbPort {
+) : TmdbPort, TmdbKeyCheckPort {
     private val base: HttpUrl = baseUrl.toHttpUrl()
 
     private val cache = object : LinkedHashMap<TitleRef, TitleDetails>(16, 0.75f, true) {
@@ -88,6 +89,10 @@ class TmdbClient(
         if (r is AppResult.Ok) synchronized(providersCache) { providersCache[ref] = r.value }
         return r
     }
+
+    /** 5.6 (priča 2.1): `configuration` je najjeftiniji poziv koji traži ključ; telo se samo proveri da je JSON. */
+    override suspend fun checkKey(): AppResult<Unit> =
+        get(kotlinx.serialization.json.JsonObject.serializer(), "configuration").mapOk { }
 
     private suspend fun rejectedLocally(): AppResult<Nothing> {
         keys.markRejected(KeyKind.TMDB)

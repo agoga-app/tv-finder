@@ -110,6 +110,8 @@ class SearchViewModel(
 
     private var nextQueryId = 1L
     private var running: Job? = null
+    /** Id upita čija stanja se još prihvataju; [cancel] ga briše, pa zakasnelo stanje ne vraća rezultate (#194). */
+    private var activeQueryId: Long? = null
     /** Poslednje stanje upita, da „Show all results“ ponovo izračuna fazu bez novog upita. */
     private var last: Pair<String, QueryState>? = null
 
@@ -129,11 +131,12 @@ class SearchViewModel(
         if (clipped.trim().length < LIVE_MIN_CHARS) return
         running?.cancel()
         val query = Query(nextQueryId++, clipped.trim())
+        activeQueryId = query.id
         running = scope.launch {
             delay(LIVE_DEBOUNCE_MS)
             // M1 (#250): neočekivan izuzetak adaptera ne ruši aplikaciju; živa pretraga ga samo preskače.
             runLive(query).catch { e -> if (e is CancellationException) throw e }.collect { qs ->
-                if (qs.queryId != query.id) return@collect
+                if (qs.queryId != query.id || activeQueryId != query.id) return@collect
                 val phase = reduce(query.text, qs)
                 if (phase is SearchPhase.Results) {
                     last = query.text to qs
@@ -148,6 +151,7 @@ class SearchViewModel(
         if (text.isEmpty()) return
         running?.cancel()
         val query = Query(nextQueryId++, text)
+        activeQueryId = query.id
         last = null
         _state.update { it.copy(phase = SearchPhase.Loading(text), showAll = false) }
         running = scope.launch {
@@ -157,7 +161,7 @@ class SearchViewModel(
                 if (e is CancellationException) throw e
                 _state.update { it.copy(phase = SearchPhase.Failed(text, SearchFailure.TMDB_DOWN)) }
             }.collect { qs ->
-                if (qs.queryId != query.id) return@collect
+                if (qs.queryId != query.id || activeQueryId != query.id) return@collect
                 last = text to qs
                 val phase = reduce(text, qs, _state.value.showAll)
                 _state.update { s ->
@@ -243,10 +247,16 @@ class SearchViewModel(
         _state.update { it.copy(focusFirstResult = false) }
     }
 
-    /** Back u čekanju prekida zahtev; upit ostaje u traci (EXPERIENCE.md, Čekanje). */
+    /**
+     * Back u čekanju prekida zahtev; upit ostaje u traci (EXPERIENCE.md, Čekanje; #194, priča 2.5).
+     * Otkazivanje korutine zatvara OkHttp poziv; Claude rezervacija se knjiži u GuardedClaude (finally, NonCancellable).
+     */
     fun cancel() {
+        activeQueryId = null
         running?.cancel()
-        _state.update { it.copy(phase = SearchPhase.Idle) }
+        running = null
+        last = null
+        _state.update { it.copy(phase = SearchPhase.Idle, focusFirstResult = false) }
     }
 
     companion object {

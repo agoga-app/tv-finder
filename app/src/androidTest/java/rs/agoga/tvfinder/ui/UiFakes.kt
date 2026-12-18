@@ -146,6 +146,8 @@ class TestDeps(
     val launcher: FakeLauncher = FakeLauncher(),
     netflixId: String? = "80100172",
     maxId: String? = null,
+    /** 5.6: „Check“ na ekranu Keys (lažni ishod, bez mreže). */
+    checkTmdbKey: (suspend () -> AppResult<Unit>)? = null,
 ) {
     private val settings = FakeSettings()
     private val spendGuard = SpendGuard(settings, settings)
@@ -165,5 +167,6 @@ class TestDeps(
         spendGuard = spendGuard,
         region = FakeRegion(),
         phoneInput = phone,
+        checkTmdbKey = checkTmdbKey,
     )
 }

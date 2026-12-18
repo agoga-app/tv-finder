@@ -6,6 +6,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlin.coroutines.cancellation.CancellationException
+import rs.agoga.tvfinder.domain.model.AppResult
+import rs.agoga.tvfinder.domain.model.KeyCheckResult
 import rs.agoga.tvfinder.domain.model.KeyKind
 import rs.agoga.tvfinder.domain.model.KeyShape
 import rs.agoga.tvfinder.domain.model.KeyState
@@ -23,6 +26,10 @@ class KeysUiState(
     val saving: Boolean = false,
     /** Ključevi čiji nalepljen tekst nema oblik ključa (#200): „Key looks incomplete. Paste it again.“ */
     val incomplete: Set<KeyKind> = emptySet(),
+    /** „Check“ (5.6): u toku ili poslednji ishod po ključu; briše se kad se ključ promeni ili ukloni. */
+    val checks: Map<KeyKind, KeyCheckUi> = emptyMap(),
+    /** „Remove“ (5.6): prvi OK traži potvrdu (dugme kaže „Confirm“), drugi OK briše. Fokus van dugmeta poništava. */
+    val confirmRemove: KeyKind? = null,
 ) {
     fun copy(
         tmdbInput: String = this.tmdbInput,
@@ -30,17 +37,30 @@ class KeysUiState(
         status: Map<KeyKind, KeyState> = this.status,
         saving: Boolean = this.saving,
         incomplete: Set<KeyKind> = this.incomplete,
-    ) = KeysUiState(tmdbInput, anthropicInput, status, saving, incomplete)
+        checks: Map<KeyKind, KeyCheckUi> = this.checks,
+        confirmRemove: KeyKind? = this.confirmRemove,
+    ) = KeysUiState(tmdbInput, anthropicInput, status, saving, incomplete, checks, confirmRemove)
 
     val canSave: Boolean get() = !saving && (tmdbInput.isNotBlank() || anthropicInput.isNotBlank())
 
-    override fun toString(): String = "KeysUiState(status=$status, saving=$saving, incomplete=$incomplete)"
+    override fun toString(): String =
+        "KeysUiState(status=$status, saving=$saving, incomplete=$incomplete, checks=$checks, confirmRemove=$confirmRemove)"
+}
+
+/** Stanje dugmeta „Check“ za jedan ključ. */
+sealed interface KeyCheckUi {
+    data object Checking : KeyCheckUi
+    data class Done(val result: KeyCheckResult) : KeyCheckUi
 }
 
 /** Ekran Keys (AD-1): čuva se samo kroz KeyStorePort; prikazuju se najviše poslednja 4 znaka. */
 class KeysViewModel(
     private val keyStore: KeyStorePort,
     testScope: CoroutineScope? = null,
+    /** TMDB „Check“: `GET /3/configuration` (TmdbKeyCheckPort); null = dugme ne radi ništa (testovi bez mreže). */
+    private val checkTmdb: (suspend () -> AppResult<Unit>)? = null,
+    /** Claude „Check“: samo kroz GuardedClaude.checkKey (SpendGuard, NFR-4). */
+    private val checkClaude: (suspend () -> AppResult<Unit>)? = null,
 ) : ScreenViewModel(testScope) {
 
     private val _state = MutableStateFlow(KeysUiState())
@@ -56,8 +76,49 @@ class KeysViewModel(
         val clean = text.trim().take(MAX_KEY)
         _state.update {
             val next = if (which == KeyKind.TMDB) it.copy(tmdbInput = clean) else it.copy(anthropicInput = clean)
-            next.copy(incomplete = next.incomplete - which)
+            next.copy(incomplete = next.incomplete - which, checks = next.checks - which)
         }
+    }
+
+    /**
+     * „Check“ (5.6, priče 2.1 i 2.3): jedan poziv sa sačuvanim ključem. Ishod: OK, Rejected, mreža, servis ili
+     * (samo Claude) limit Off / dostignut. Dok traje, drugi OK na isto dugme se zanemaruje.
+     */
+    fun check(which: KeyKind) {
+        val checker = (if (which == KeyKind.TMDB) checkTmdb else checkClaude) ?: return
+        if (_state.value.checks[which] == KeyCheckUi.Checking) return
+        _state.update { it.copy(checks = it.checks + (which to KeyCheckUi.Checking), confirmRemove = null) }
+        scope.launch {
+            val result = try {
+                KeyCheckResult.from(checker())
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // AD-10: izuzetak ne bi smeo da izađe iz adaptera; poruka se ne čita (može da nosi ključ).
+                KeyCheckResult.SERVICE
+            }
+            _state.update { s ->
+                if (s.checks[which] == KeyCheckUi.Checking) s.copy(checks = s.checks + (which to KeyCheckUi.Done(result))) else s
+            }
+        }
+    }
+
+    /** „Remove“ (5.6): prvi poziv traži potvrdu, drugi briše ključ iz šifrovanog skladišta (stanje „Not set“). */
+    fun remove(which: KeyKind) {
+        if (_state.value.confirmRemove != which) {
+            _state.update { it.copy(confirmRemove = which) }
+            return
+        }
+        _state.update { s ->
+            val cleared = if (which == KeyKind.TMDB) s.copy(tmdbInput = "") else s.copy(anthropicInput = "")
+            cleared.copy(confirmRemove = null, checks = s.checks - which, incomplete = s.incomplete - which)
+        }
+        scope.launch { keyStore.remove(which) }
+    }
+
+    /** Fokus je otišao sa dugmeta „Confirm“: brisanje se ne potvrđuje. */
+    fun cancelRemove() {
+        if (_state.value.confirmRemove != null) _state.update { it.copy(confirmRemove = null) }
     }
 
     /**
@@ -77,6 +138,7 @@ class KeysViewModel(
         }
         scope.launch {
             try {
+                _state.update { st -> st.copy(checks = st.checks - good.keys) }
                 good.forEach { (kind, value) -> keyStore.save(kind, value) }
             } finally {
                 _state.update { it.copy(tmdbInput = "", anthropicInput = "", saving = false) }

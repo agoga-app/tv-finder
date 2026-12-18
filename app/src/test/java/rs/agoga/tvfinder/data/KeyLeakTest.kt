@@ -67,7 +67,7 @@ class KeyLeakTest {
     @Test fun m1_claudeWithForeignCharKeyFailsQuietlyNotSentAndNoLeak() {
         for (bad in listOf(BAD_ANTHROPIC, BAD_ANTHROPIC_CYR)) {
             val keys = FakeKeys(KeyKind.ANTHROPIC to bad)
-            val c = ClaudeClient(Http.client(), keys, server.url("/v1/messages").toString())
+            val c = ClaudeClient(Http.client(), keys, server.url("/v1/messages").toString(), FixedRegion("RS"))
             val r = try {
                 run { c.ask("dark", ClaudeModels.HAIKU) }
             } catch (e: Throwable) {
@@ -130,7 +130,7 @@ class KeyLeakTest {
     private fun checkClaude(case: String, http: OkHttpClient = Http.client(), url: String = server.url("/v1/messages").toString()) {
         val keys = FakeKeys(KeyKind.ANTHROPIC to GOOD_ANTHROPIC)
         val r = try {
-            run { ClaudeClient(http, keys, url).ask("dark", ClaudeModels.HAIKU) }
+            run { ClaudeClient(http, keys, url, FixedRegion("RS")).ask("dark", ClaudeModels.HAIKU) }
         } catch (e: Throwable) {
             assertNoLeak(e.stackTraceToString(), GOOD_ANTHROPIC); fail("$case: Claude je bacio ${e.javaClass.simpleName}"); return
         }

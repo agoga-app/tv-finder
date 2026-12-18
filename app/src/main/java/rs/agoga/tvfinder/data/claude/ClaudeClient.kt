@@ -36,9 +36,11 @@ import rs.agoga.tvfinder.domain.model.KeyKind
 import rs.agoga.tvfinder.domain.model.KeyShape
 import rs.agoga.tvfinder.domain.model.MediaType
 import rs.agoga.tvfinder.domain.model.Query
+import rs.agoga.tvfinder.domain.port.ClaudePingPort
 import rs.agoga.tvfinder.domain.port.ClaudeReply
 import rs.agoga.tvfinder.domain.port.KeyStorePort
 import rs.agoga.tvfinder.domain.port.RecommendationPort
+import rs.agoga.tvfinder.domain.port.RegionPort
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 
@@ -51,11 +53,22 @@ class ClaudeClient(
     http: OkHttpClient,
     private val keys: KeyStorePort,
     private val url: String,
+    private val region: RegionPort,
     private val io: CoroutineDispatcher = Dispatchers.IO,
-) : RecommendationPort {
+) : RecommendationPort, ClaudePingPort {
     private val http = http.newBuilder().callTimeout(DEADLINE_S, TimeUnit.SECONDS).build()
 
-    override suspend fun ask(query: String, model: String): ClaudeReply {
+    override suspend fun ask(query: String, model: String): ClaudeReply =
+        send(requestBody(query.trim().take(Query.MAX_LENGTH), model, region.region.code), ::parseResponse)
+
+    /**
+     * 5.6 (priča 2.3): provera ključa najmanjim zahtevom (jedna reč, [PING_MAX_TOKENS], effort low, bez sistemskog
+     * prompta i šeme). Bilo koji 2xx sa `usage` znači da ključ radi; stop_reason (npr. max_tokens) se ne gleda.
+     * Zove se samo kroz GuardedClaude.checkKey (SpendGuard).
+     */
+    override suspend fun ping(model: String): ClaudeReply = send(pingBody(model), ::parsePing)
+
+    private suspend fun send(body: JsonObject, parse: (String) -> ClaudeReply): ClaudeReply {
         val key = keys.read(KeyKind.ANTHROPIC)
             ?: return ClaudeReply.Failed(AppError.KeyMissing(Backend.ANTHROPIC), null, maybeReachedServer = false)
         // M1 (pregled 5.1, #250): ključ sa nedozvoljenim znakom se ne šalje. OkHttp bi za takvo zaglavlje bacio
@@ -67,7 +80,7 @@ class ClaudeClient(
                 .header("x-api-key", key)
                 .header("anthropic-version", ANTHROPIC_VERSION)
                 .header("content-type", "application/json")
-                .post(requestBody(query.trim().take(Query.MAX_LENGTH), model).toString().toRequestBody(JSON))
+                .post(body.toString().toRequestBody(JSON))
                 .build()
         } catch (_: IllegalArgumentException) {
             return rejectedLocally()
@@ -75,12 +88,12 @@ class ClaudeClient(
         return withContext(io) {
             try {
                 http.newCall(request).await().use { resp ->
-                    val body = resp.body.string()
+                    val text = resp.body.string()
                     if (!resp.isSuccessful) {
                         if (resp.code == 401 || resp.code == 403) keys.markRejected(KeyKind.ANTHROPIC)
                         ClaudeReply.Failed(httpError(resp.code, Backend.ANTHROPIC), null, maybeReachedServer = true)
                     } else {
-                        parseResponse(body)
+                        parse(text)
                     }
                 }
             } catch (e: IOException) {
@@ -98,13 +111,47 @@ class ClaudeClient(
         const val ANTHROPIC_VERSION = "2023-06-01"
         const val MAX_TOKENS = 2048
         const val DEADLINE_S = 12L
+        const val PING_MAX_TOKENS = 16
+        const val PING_TEXT = "ping"
+
+        /** Prazan odgovor za uspešnu proveru ključa (ping nema predloge). */
+        val PING_OK = ClaudeAnswer(ClaudeIntent.UNCLEAR, emptyList(), emptyList())
+
+        fun pingBody(model: String): JsonObject = buildJsonObject {
+            put("model", model)
+            put("max_tokens", PING_MAX_TOKENS)
+            putJsonArray("messages") {
+                addJsonObject {
+                    put("role", "user")
+                    put("content", PING_TEXT)
+                }
+            }
+            putJsonObject("output_config") { put("effort", "low") }
+        }
+
+        /** 2xx odgovor na ping: ključ radi; trošak iz `usage`. Bez `usage` -> BadResponse (cela rezervacija). */
+        fun parsePing(body: String): ClaudeReply {
+            val root = try {
+                Http.json.parseToJsonElement(body) as? JsonObject
+            } catch (_: Exception) {
+                null
+            }
+            val usage = usageOf(root) ?: return ClaudeReply.Failed(BAD, null, maybeReachedServer = true)
+            return ClaudeReply.Answered(PING_OK, usage)
+        }
+
+        private fun usageOf(root: JsonObject?): ClaudeUsage? = (root?.get("usage") as? JsonObject)?.let { u ->
+            val input = listOf("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens")
+                .sumOf { u.long(it) ?: 0L }
+            ClaudeUsage(model = root.str("model") ?: "", inputTokens = input, outputTokens = u.long("output_tokens") ?: 0L)
+        }
         private val JSON = "application/json".toMediaType()
         private val BAD = AppError.BadResponse(Backend.ANTHROPIC)
 
-        fun requestBody(query: String, model: String): JsonObject = buildJsonObject {
+        fun requestBody(query: String, model: String, regionCode: String): JsonObject = buildJsonObject {
             put("model", model)
             put("max_tokens", MAX_TOKENS)
-            put("system", ClaudePrompt.SYSTEM)
+            put("system", ClaudePrompt.system(regionCode))
             putJsonArray("messages") {
                 addJsonObject {
                     put("role", "user")
@@ -128,11 +175,7 @@ class ClaudeClient(
                 null
             } ?: return ClaudeReply.Failed(BAD, null, maybeReachedServer = true)
 
-            val usage = (root["usage"] as? JsonObject)?.let { u ->
-                val input = listOf("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens")
-                    .sumOf { u.long(it) ?: 0L }
-                ClaudeUsage(model = root.str("model") ?: "", inputTokens = input, outputTokens = u.long("output_tokens") ?: 0L)
-            }
+            val usage = usageOf(root)
             if (usage == null) return ClaudeReply.Failed(BAD, null, maybeReachedServer = true)
             if (root.str("stop_reason") != "end_turn") return ClaudeReply.Failed(BAD, usage, maybeReachedServer = true)
 
