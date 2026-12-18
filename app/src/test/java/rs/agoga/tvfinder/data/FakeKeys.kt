@@ -19,6 +19,9 @@ class FakeKeys(vararg saved: Pair<KeyKind, String>) : KeyStorePort {
     override suspend fun read(kind: KeyKind): String? = values[kind]
     override suspend fun save(kind: KeyKind, value: String) { values[kind] = value }
     override suspend fun remove(kind: KeyKind) { values.remove(kind) }
+    override suspend fun clearRejected(kind: KeyKind) {
+        values[kind]?.let { states.getValue(kind).value = KeyState.Saved(it.takeLast(4)) }
+    }
     override suspend fun markRejected(kind: KeyKind) {
         states.getValue(kind).value = KeyState.Rejected(values[kind].orEmpty().takeLast(4))
     }

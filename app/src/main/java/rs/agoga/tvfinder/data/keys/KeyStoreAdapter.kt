@@ -61,6 +61,12 @@ class KeyStoreAdapter(
         states.getValue(kind).value = KeyState.Rejected(key.takeLast(4))
     }
 
+    override suspend fun clearRejected(kind: KeyKind) = withContext(io) {
+        val key = decrypt(kind) ?: return@withContext
+        prefs.edit().remove(rejectedSlot(kind)).commit()
+        states.getValue(kind).value = KeyState.Saved(key.takeLast(4))
+    }
+
     private fun removeNow(kind: KeyKind) {
         prefs.edit().remove(slot(kind)).remove(rejectedSlot(kind)).commit()
         states.getValue(kind).value = KeyState.Missing

@@ -36,6 +36,13 @@ private const val SAVE = "save"
 private const val CHECK = "_check"
 private const val REMOVE = "_remove"
 
+/** Recenzent M1: potvrda brisanja ostaje samo dok je fokus baš na naoružanom dugmetu. Čist Kotlin, pod JVM testom. */
+fun keepsRemoveConfirm(focusedKey: String, armed: KeyKind?): Boolean =
+    armed != null && focusedKey == (if (armed == KeyKind.TMDB) TMDB else ANTHROPIC) + REMOVE
+
+/** Ključ fokusa dugmeta Remove (za testove). */
+fun removeKey(kind: KeyKind): String = (if (kind == KeyKind.TMDB) TMDB else ANTHROPIC) + REMOVE
+
 /** 5.6: u redu ključa polje, pa Check, pa Remove; dole/gore ostaje u istoj koloni (polje -> polje -> Save). */
 private val KeysGrid = FocusGrid(
     listOf(
@@ -58,7 +65,8 @@ fun KeysScreen(viewModel: KeysViewModel, rememberedFocus: String?, onFocusChange
             focused(key)
             onFocusChanged(key)
             // Potvrda brisanja važi samo dok je fokus na tom dugmetu.
-            if (!key.endsWith(REMOVE)) viewModel.cancelRemove()
+            // Recenzent M1: važi samo za naoružano dugme; prelaz na Remove drugog ključa takođe poništava potvrdu.
+            if (!keepsRemoveConfirm(key, viewModel.state.value.confirmRemove)) viewModel.cancelRemove()
         }
         Column(verticalArrangement = Arrangement.spacedBy(AppDimens.s5)) {
             Text(text = stringResource(R.string.keys_title), style = AppType.headline, color = AppColors.inkPrimary)

@@ -21,4 +21,7 @@ interface KeyStorePort {
 
     /** Zove ga samo adapter koji je dobio 401/403 za taj ključ. */
     suspend fun markRejected(kind: KeyKind)
+
+    /** Uspešan „Check“ (5.6, Recenzent N2): sačuvan ključ više nije Rejected. Podrazumevano ništa (lažnjaci). */
+    suspend fun clearRejected(kind: KeyKind) {}
 }

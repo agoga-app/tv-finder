@@ -4,6 +4,9 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
@@ -40,6 +43,8 @@ import rs.agoga.tvfinder.domain.usecase.GuardedClaude
 import rs.agoga.tvfinder.domain.usecase.SpendGuard
 import rs.agoga.tvfinder.ui.keys.KeyCheckUi
 import rs.agoga.tvfinder.ui.keys.KeysViewModel
+import rs.agoga.tvfinder.ui.keys.keepsRemoveConfirm
+import rs.agoga.tvfinder.ui.keys.removeKey
 import java.time.Instant
 import java.time.YearMonth
 
@@ -192,7 +197,7 @@ class Story56KeyCheckTest {
         KeyLeakTest.assertNoLeak(vm.state.value.toString(), secret)
     }
 
-    @Test fun viewModelRemoveNeedsConfirmAndShowsNotSet() {
+    private fun removingKeys(): Pair<FakeKeys, rs.agoga.tvfinder.domain.port.KeyStorePort> {
         val keys = FakeKeys(KeyKind.TMDB to "test-token-NOTREAL", KeyKind.ANTHROPIC to "test-anthropic-key-NOTREAL")
         val removing = object : rs.agoga.tvfinder.domain.port.KeyStorePort by keys {
             override suspend fun remove(kind: KeyKind) {
@@ -200,22 +205,84 @@ class Story56KeyCheckTest {
                 keys.states.getValue(kind).value = KeyState.Missing
             }
         }
-        val vm = KeysViewModel(removing, now)
+        return keys to removing
+    }
+
+    @Test fun viewModelRemoveNeedsConfirmAndShowsNotSet() = runTest {
+        val (keys, removing) = removingKeys()
+        val vm = KeysViewModel(removing, backgroundScope)
+        runCurrent()
         vm.remove(KeyKind.TMDB)
         assertEquals("prvi OK samo traži potvrdu", KeyKind.TMDB, vm.state.value.confirmRemove)
-        assertTrue(run { keys.read(KeyKind.TMDB) } != null)
+        assertTrue(keys.read(KeyKind.TMDB) != null)
         vm.cancelRemove()
         assertNull(vm.state.value.confirmRemove)
         vm.remove(KeyKind.TMDB)
         vm.remove(KeyKind.TMDB)
-        assertNull(run { keys.read(KeyKind.TMDB) })
+        runCurrent()
+        assertNull(keys.read(KeyKind.TMDB))
         assertEquals(KeyState.Missing, vm.state.value.status[KeyKind.TMDB])
         assertNull(vm.state.value.confirmRemove)
-        assertFalse("drugi ključ ostaje", run { keys.read(KeyKind.ANTHROPIC) } == null)
+        assertFalse("drugi ključ ostaje", keys.read(KeyKind.ANTHROPIC) == null)
         // Potvrda za jedan ključ ne briše drugi.
         vm.remove(KeyKind.TMDB)
         vm.remove(KeyKind.ANTHROPIC)
         assertEquals(KeyKind.ANTHROPIC, vm.state.value.confirmRemove)
-        assertTrue(run { keys.read(KeyKind.ANTHROPIC) } != null)
+        runCurrent()
+        assertTrue(keys.read(KeyKind.ANTHROPIC) != null)
+    }
+
+    /** Recenzent M1: potvrda ističe posle 3 s; kasniji OK samo ponovo naoruža. */
+    @Test fun removeConfirmExpiresAfterThreeSeconds() = runTest {
+        val (keys, removing) = removingKeys()
+        val vm = KeysViewModel(removing, backgroundScope)
+        vm.remove(KeyKind.TMDB)
+        advanceTimeBy(KeysViewModel.CONFIRM_MS - 1)
+        assertEquals(KeyKind.TMDB, vm.state.value.confirmRemove)
+        advanceTimeBy(2)
+        assertNull("istekla", vm.state.value.confirmRemove)
+        vm.remove(KeyKind.TMDB)
+        runCurrent()
+        assertEquals("posle isteka drugi OK samo naoruža", KeyKind.TMDB, vm.state.value.confirmRemove)
+        assertTrue(keys.read(KeyKind.TMDB) != null)
+        // Ponovno naoružavanje daje punih 3 s (stari tajmer ne briše novu potvrdu).
+        advanceTimeBy(KeysViewModel.CONFIRM_MS - 1)
+        vm.remove(KeyKind.TMDB)
+        runCurrent()
+        assertNull(keys.read(KeyKind.TMDB))
+    }
+
+    /** Recenzent M1: fokus na Remove drugog ključa i nazad ne briše. */
+    @Test fun focusOnOtherRemoveAndBackDoesNotDelete() = runTest {
+        val (keys, removing) = removingKeys()
+        val vm = KeysViewModel(removing, backgroundScope)
+        vm.remove(KeyKind.TMDB)
+        assertTrue(keepsRemoveConfirm(removeKey(KeyKind.TMDB), vm.state.value.confirmRemove))
+        // Fokus ide na Remove Anthropic ključa: ekran poništava potvrdu.
+        assertFalse(keepsRemoveConfirm(removeKey(KeyKind.ANTHROPIC), vm.state.value.confirmRemove))
+        vm.cancelRemove()
+        // Nazad na Remove TMDB: nije naoružano, OK samo traži potvrdu.
+        assertFalse(keepsRemoveConfirm(removeKey(KeyKind.TMDB), vm.state.value.confirmRemove))
+        vm.remove(KeyKind.TMDB)
+        runCurrent()
+        assertEquals(KeyKind.TMDB, vm.state.value.confirmRemove)
+        assertTrue(keys.read(KeyKind.TMDB) != null)
+        assertTrue(keys.read(KeyKind.ANTHROPIC) != null)
+        assertFalse(keepsRemoveConfirm("tmdb", KeyKind.TMDB))
+        assertFalse(keepsRemoveConfirm(removeKey(KeyKind.TMDB), null))
+    }
+
+    /** Recenzent N2: uspešan Check skida Rejected sa tog ključa. */
+    @Test fun successfulCheckClearsRejected() = runTest {
+        val keys = FakeKeys(KeyKind.TMDB to "test-token-NOTREAL", KeyKind.ANTHROPIC to "test-anthropic-key-NOTREAL")
+        keys.markRejected(KeyKind.TMDB)
+        keys.markRejected(KeyKind.ANTHROPIC)
+        val vm = KeysViewModel(keys, backgroundScope, checkTmdb = { AppResult.Ok(Unit) }, checkClaude = { AppResult.Err(AppError.NoNetwork) })
+        vm.check(KeyKind.TMDB)
+        vm.check(KeyKind.ANTHROPIC)
+        runCurrent()
+        assertEquals(KeyState.Saved("REAL"), keys.state(KeyKind.TMDB).value)
+        assertEquals(KeyState.Saved("REAL"), vm.state.value.status[KeyKind.TMDB])
+        assertTrue("neuspela provera ne skida Rejected", keys.state(KeyKind.ANTHROPIC).value is KeyState.Rejected)
     }
 }

@@ -12,6 +12,7 @@ import rs.agoga.tvfinder.data.selfcheck.SelfCheckClient
 import rs.agoga.tvfinder.data.settings.SettingsAdapter
 import rs.agoga.tvfinder.data.tmdb.TmdbClient
 import rs.agoga.tvfinder.data.wikidata.WikidataClient
+import rs.agoga.tvfinder.domain.model.AppResult
 import rs.agoga.tvfinder.domain.model.TmdbImages
 import rs.agoga.tvfinder.domain.port.AppleIdPort
 import rs.agoga.tvfinder.domain.port.ClaudePingPort
@@ -66,13 +67,17 @@ class AppContainer(context: Context) {
 
     /** 5.6: „Check“ na ekranu Keys; Claude provera ide samo kroz [claude] (SpendGuard). */
     val tmdbKeyCheck: TmdbKeyCheckPort = tmdbClient
-    val claudePing: ClaudePingPort = claudeClient
+    private val claudePing: ClaudePingPort = claudeClient
     private val wikidata = WikidataClient(http, WIKIDATA_API)
     val netflixIds: NetflixIdPort = wikidata
     val maxIds: MaxIdPort = wikidata
     val appleIds: AppleIdPort = wikidata
 
     val claude = GuardedClaude(claudePort, spendGuard, settings)
+
+    /** Recenzent N3: jedini izlaz Claude provere ključa, uvek kroz SpendGuard; ping port ostaje privatan. */
+    val checkClaudeKey: suspend () -> AppResult<Unit> = { claude.checkKey(claudePing) }
+    val checkTmdbKey: suspend () -> AppResult<Unit> = { tmdbKeyCheck.checkKey() }
     val queryRouter = QueryRouter(tmdb, claude)
     val launchPlanner = LaunchPlanner(netflixIds, maxIds = maxIds, appleIds = appleIds)
 

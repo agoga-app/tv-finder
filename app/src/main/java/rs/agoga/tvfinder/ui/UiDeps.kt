@@ -40,8 +40,8 @@ class UiDeps(
     companion object {
         fun from(c: AppContainer) = UiDeps(
             c.queryRouter, c.tmdb, c.installedApps, c.launchPlanner, c.launcher, c.keys, c.settings, c.spendGuard, c.region, c.phoneInput,
-            checkTmdbKey = { c.tmdbKeyCheck.checkKey() },
-            checkClaudeKey = { c.claude.checkKey(c.claudePing) },
+            checkTmdbKey = c.checkTmdbKey,
+            checkClaudeKey = c.checkClaudeKey,
             selfCheck = c.selfCheck,
         )
     }

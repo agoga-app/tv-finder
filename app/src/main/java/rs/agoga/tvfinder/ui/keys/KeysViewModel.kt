@@ -1,6 +1,8 @@
 package rs.agoga.tvfinder.ui.keys
 
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -97,16 +99,29 @@ class KeysViewModel(
                 // AD-10: izuzetak ne bi smeo da izađe iz adaptera; poruka se ne čita (može da nosi ključ).
                 KeyCheckResult.SERVICE
             }
+            // N2 (Recenzent): ključ koji radi više nije „Rejected“ (ekran nikad ne pokazuje Rejected i „key works“ zajedno).
+            if (result == KeyCheckResult.OK) keyStore.clearRejected(which)
             _state.update { s ->
                 if (s.checks[which] == KeyCheckUi.Checking) s.copy(checks = s.checks + (which to KeyCheckUi.Done(result))) else s
             }
         }
     }
 
-    /** „Remove“ (5.6): prvi poziv traži potvrdu, drugi briše ključ iz šifrovanog skladišta (stanje „Not set“). */
+    private var confirmJob: Job? = null
+
+    /**
+     * „Remove“ (5.6): prvi poziv traži potvrdu, drugi briše ključ iz šifrovanog skladišta (stanje „Not set“).
+     * Potvrda ističe posle [CONFIRM_MS] (Recenzent M1): kasniji OK samo ponovo traži potvrdu.
+     */
     fun remove(which: KeyKind) {
+        confirmJob?.cancel()
+        confirmJob = null
         if (_state.value.confirmRemove != which) {
             _state.update { it.copy(confirmRemove = which) }
+            confirmJob = scope.launch {
+                delay(CONFIRM_MS)
+                _state.update { s -> if (s.confirmRemove == which) s.copy(confirmRemove = null) else s }
+            }
             return
         }
         _state.update { s ->
@@ -116,8 +131,10 @@ class KeysViewModel(
         scope.launch { keyStore.remove(which) }
     }
 
-    /** Fokus je otišao sa dugmeta „Confirm“: brisanje se ne potvrđuje. */
+    /** Fokus nije na naoružanom dugmetu „Confirm“ (ni na Remove drugog ključa): brisanje se ne potvrđuje. */
     fun cancelRemove() {
+        confirmJob?.cancel()
+        confirmJob = null
         if (_state.value.confirmRemove != null) _state.update { it.copy(confirmRemove = null) }
     }
 
@@ -148,5 +165,8 @@ class KeysViewModel(
 
     companion object {
         const val MAX_KEY = 512
+
+        /** Koliko dugo „Confirm“ čeka drugi OK (Recenzent M1). */
+        const val CONFIRM_MS = 3_000L
     }
 }
