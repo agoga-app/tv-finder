@@ -8,4 +8,7 @@ import rs.agoga.tvfinder.domain.model.DetectedRegion
  */
 interface RegionPort {
     val region: DetectedRegion
+
+    /** „Check again“ u Settings (priča 5.6): ponovo čita region sa uređaja i vraća ga. Podrazumevano isti. */
+    fun refresh(): DetectedRegion = region
 }

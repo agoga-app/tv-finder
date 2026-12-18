@@ -114,7 +114,12 @@ fun AppRoot(viewModel: AppViewModel, splashActive: Boolean) {
                         onBack = { viewModel.back() },
                     )
                     Screen.Settings -> SettingsScreen(
-                        viewModel = vm(SettingsViewModel::class.java) { SettingsViewModel(deps.settings, deps.spendGuard.status, deps.spendGuard::refresh) },
+                        viewModel = vm(SettingsViewModel::class.java) {
+                            SettingsViewModel(
+                                deps.settings, deps.spendGuard.status, deps.spendGuard::refresh,
+                                installedApps = deps.installedApps, regionPort = deps.region, selfCheck = deps.selfCheck,
+                            )
+                        },
                         region = deps.region.region,
                         rememberedFocus = screenFocus,
                         onFocusChanged = viewModel::rememberFocus,

@@ -24,12 +24,14 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.tv.material3.Text
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import rs.agoga.tvfinder.R
+import rs.agoga.tvfinder.domain.model.CheckOutcome
 import rs.agoga.tvfinder.domain.model.DetectedRegion
 import rs.agoga.tvfinder.domain.model.RegionSource
 import rs.agoga.tvfinder.ui.search.countryName
@@ -47,15 +49,27 @@ object SettingsFocus {
     const val HAIKU = "model_haiku"
     const val OPUS = "model_opus"
     const val KEYS = "keys"
+    const val SELF_CHECK = "self_check"
+    const val CHECK_AGAIN = "check_again"
+    const val DIAG = "diag"
 }
 
 /** Limit je prvi (početni fokus, EXPERIENCE.md E4); levo/desno na njemu menja iznos, ne fokus. */
-val SettingsGrid = FocusGrid(
-    listOf(
-        listOf(SettingsFocus.LIMIT),
-        listOf(SettingsFocus.HAIKU, SettingsFocus.OPUS),
-        listOf(SettingsFocus.KEYS),
-    ),
+val SettingsGrid = settingsGrid(selfCheck = false, checkAgain = false, diag = false)
+
+/**
+ * Mreža fokusa prati redosled kartica na ekranu: predlozi, TV, samoprovera (5.5), usluge + „Check again“ (5.6),
+ * dijagnostika (5.7, samo debug). Red postoji samo kad postoji i njegov element.
+ */
+fun settingsGrid(selfCheck: Boolean, checkAgain: Boolean, diag: Boolean) = FocusGrid(
+    buildList {
+        add(listOf(SettingsFocus.LIMIT))
+        add(listOf(SettingsFocus.HAIKU, SettingsFocus.OPUS))
+        add(listOf(SettingsFocus.KEYS))
+        if (selfCheck) add(listOf(SettingsFocus.SELF_CHECK))
+        if (checkAgain) add(listOf(SettingsFocus.CHECK_AGAIN))
+        if (diag) add(listOf(SettingsFocus.DIAG))
+    },
 )
 
 @Composable
@@ -79,8 +93,12 @@ fun SettingsScreen(
         else -> stringResource(R.string.settings_used_value, spent, limitText)
     }
 
+    val grid = remember(state.selfCheckAvailable, state.apps.isNotEmpty(), state.diagAvailable) {
+        settingsGrid(selfCheck = state.selfCheckAvailable, checkAgain = state.apps.isNotEmpty(), diag = state.diagAvailable)
+    }
+
     FocusHost(
-        grid = SettingsGrid,
+        grid = grid,
         remembered = rememberedFocus,
         onArrow = { key, dir ->
             if (key == SettingsFocus.LIMIT && (dir == Direction.LEFT || dir == Direction.RIGHT)) {
@@ -124,7 +142,7 @@ fun SettingsScreen(
                 }
             }
             SettingsCard(stringResource(R.string.settings_group_tv)) {
-                region?.let { r ->
+                (state.region ?: region)?.let { r ->
                     SettingRow(stringResource(R.string.settings_region)) {
                         val name = countryName(r)
                         val res = when (r.source) {
@@ -145,7 +163,122 @@ fun SettingsScreen(
                     )
                 }
             }
+            if (state.selfCheckAvailable) {
+                SelfCheckCard(state.selfCheck, requesterFor, focus, viewModel)
+            }
+            if (state.apps.isNotEmpty()) {
+                AppsCard(state.apps, requesterFor, focus, viewModel)
+            }
+            if (state.diagAvailable) {
+                DiagCard(state.diagOn, requesterFor, focus, viewModel)
+            }
             Footer()
+        }
+    }
+}
+
+/**
+ * Samoprovera (priča 5.5): redovi sa ishodom su IZNAD dugmeta, pa su vidljivi kad fokus (i skrol) stoji na dugmetu.
+ * Ishod je samo OK, HTTP kod ili kratak razlog (nikad ključ, zaglavlje ni telo). Usluge su u kartici „Apps on this TV“,
+ * koju samoprovera osvežava.
+ */
+@Composable
+private fun SelfCheckCard(
+    check: SelfCheckUi,
+    requesterFor: (String) -> FocusRequester,
+    focus: (String) -> Unit,
+    viewModel: SettingsViewModel,
+) {
+    val report = (check as? SelfCheckUi.Done)?.report
+    SettingsCard(stringResource(R.string.settings_group_check)) {
+        SettingRow(stringResource(R.string.settings_check_tmdb)) { OutcomeText(check, report?.tmdb) }
+        SettingRow(stringResource(R.string.settings_check_wikidata)) { OutcomeText(check, report?.wikidata) }
+        SettingRow(stringResource(R.string.settings_selfcheck)) {
+            val text = stringResource(
+                if (check == SelfCheckUi.Running) R.string.settings_selfcheck_running else R.string.settings_selfcheck_run,
+            )
+            SecondaryButton(
+                text = text,
+                contentDescription = stringResource(R.string.settings_selfcheck_description),
+                focusRequester = requesterFor(SettingsFocus.SELF_CHECK),
+                onFocused = { focus(SettingsFocus.SELF_CHECK) },
+                onClick = { viewModel.runSelfCheck() },
+            )
+        }
+    }
+}
+
+@Composable
+private fun OutcomeText(check: SelfCheckUi, outcome: CheckOutcome?) {
+    val text = when {
+        check == SelfCheckUi.Running -> stringResource(R.string.settings_selfcheck_running)
+        outcome == null -> stringResource(R.string.settings_check_not_run)
+        else -> when (outcome) {
+            CheckOutcome.Ok -> stringResource(R.string.settings_check_ok)
+            is CheckOutcome.Http -> stringResource(R.string.settings_check_http, outcome.code)
+            CheckOutcome.NoKey -> stringResource(R.string.settings_check_no_key)
+            CheckOutcome.KeyUnusable -> stringResource(R.string.settings_check_key_unusable)
+            CheckOutcome.Timeout -> stringResource(R.string.settings_check_timeout)
+            CheckOutcome.NoNetwork -> stringResource(R.string.settings_check_no_network)
+            CheckOutcome.Unexpected -> stringResource(R.string.settings_check_unexpected)
+        }
+    }
+    val color = when {
+        outcome == null || check == SelfCheckUi.Running -> AppColors.inkMuted
+        outcome == CheckOutcome.Ok -> AppColors.ok
+        else -> AppColors.warn
+    }
+    Text(text = text, style = AppType.body, color = color)
+}
+
+/** „Apps on this TV“ i „Check again“ (priča 5.6): sve usluge iz kataloga, redom iz kataloga. */
+@Composable
+private fun AppsCard(
+    apps: List<AppRow>,
+    requesterFor: (String) -> FocusRequester,
+    focus: (String) -> Unit,
+    viewModel: SettingsViewModel,
+) {
+    SettingsCard(stringResource(R.string.settings_group_apps)) {
+        apps.forEach { app ->
+            SettingRow(app.name) {
+                Text(
+                    text = stringResource(if (app.installed) R.string.settings_app_installed else R.string.settings_app_not_installed),
+                    style = AppType.body,
+                    color = if (app.installed) AppColors.ok else AppColors.inkMuted,
+                )
+            }
+        }
+        SettingRow(stringResource(R.string.settings_check_again_row)) {
+            SecondaryButton(
+                text = stringResource(R.string.settings_check_again),
+                contentDescription = stringResource(R.string.settings_check_again_description),
+                focusRequester = requesterFor(SettingsFocus.CHECK_AGAIN),
+                onFocused = { focus(SettingsFocus.CHECK_AGAIN) },
+                onClick = { viewModel.checkAgain() },
+            )
+        }
+    }
+}
+
+/** Dijagnostička zastavica (priča 5.7): kartica postoji samo u debug buildu; release je nema. */
+@Composable
+private fun DiagCard(
+    on: Boolean,
+    requesterFor: (String) -> FocusRequester,
+    focus: (String) -> Unit,
+    viewModel: SettingsViewModel,
+) {
+    SettingsCard(stringResource(R.string.settings_group_debug)) {
+        SettingRow(stringResource(R.string.settings_diag)) {
+            val value = stringResource(if (on) R.string.settings_diag_on else R.string.settings_diag_off)
+            SecondaryButton(
+                text = value,
+                contentDescription = stringResource(R.string.settings_diag_description, value),
+                focusRequester = requesterFor(SettingsFocus.DIAG),
+                onFocused = { focus(SettingsFocus.DIAG) },
+                onClick = { viewModel.toggleDiag() },
+            )
         }
     }
 }
