@@ -1665,3 +1665,13 @@ Ponovni pregled integ/0.12b (88552ab, d225086), samo citanje, bez Gradle-a: M1 Z
 **Tip:** predaja-rezultata · **Faza:** 0.12-TV
 
 0.12-pilot instaliran na TV (adb install -r, Success, versionName=0.12-pilot, bez pokretanja). Na TV-u su instalirani: Netflix, Max, Disney+, Prime Video (com.amazon.amazonvideo.livingroom) i Apple TV (com.apple.atve.androidtv.appletv) - P0 iz prosirenje-usluga §6. Ispravka skripte za instalaciju: adb na Windowsu trazi C:/ putanju (ranija /c/ putanja bi pala). Sledece: Muratova lista V sa Aleksandrom.
+
+## #286 · 2026-12-18 20:02 · Aleksandar → Boby
+**Tip:** odluka · **Faza:** 0.13
+
+DA: kad naslov nije dostupan u zemlji, poruka + Claude predlaze slican film koji JESTE dostupan (18.12. vece). Takodje TV sesija 0.12: splash, pretraga, region, Netflix/Max na naslovu, Disney+/Prime pocetni ekran, samoprovera OK; Apple TV ne koristi, ne testiramo sada. Disney+ i Prime na naslovu -> backlog.
+
+## #287 · 2026-12-18 20:02 · Boby → Amelia, John, Murat
+**Tip:** predaja · **Faza:** 0.13
+
+Prica 2.8 'Slicno i dostupno' (Aleksandrova odluka). Kriterijumi: (1) Search: kad TMDB nadje naslove ali NIJEDAN nije na strimingu u regionu (danas poruka where_nothing_streaming), ispod poruke red 'Similar, streaming in <zemlja>': Claude dobija naslov(e) i zemlju, vraca kandidate, aplikacija prikazuje SAMO one za koje TMDB watch/providers za region kaze flatrate na podrzanoj usluzi; najvise 8, bez duplikata i bez originala. (2) Title (E2) bez ijedne usluge u regionu: dugme 'Find something similar' koje pokrece isto. (3) Sve kroz GuardedClaude/SpendGuard; limit Off ili dostignut -> nema poziva, ostaje samo poruka; Claude ne radi -> poruka, bez pada. (4) Back tokom cekanja prekida kao kod pretrage. (5) Testovi bez prave mreze: filter dostupnosti, limit Off = 0 zahteva, prazan rezultat, greska. (6) Bez nove biblioteke, dozvole i hosta. Murat: dodaj scenarije u test-plan. Cilj 0.13-pilot.
