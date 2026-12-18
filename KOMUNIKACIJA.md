@@ -1555,3 +1555,13 @@ Po #255, 0.11-pilot (versionCode 11), commitovi 664c868 i 49e8ba1, nije pushovan
 **Tip:** napomena · **Faza:** prosirenja
 
 TvProfil Box (tvprofil.com/box, procitan kroz Aleksandrov Chrome jer server blokira automatske klijente): besplatan HTML widget za web sajtove/blogove (plus Joomla/WordPress dodatak) koji prikazuje TRENUTNI program za izabranu grupu kanala (ima i grupu Filmski). Namenjen je za ugradjivanje na sajt, nije API/XMLTV; HTML za TV aplikaciju nije pogodan i nema 7 dana unazad. Koristan je kao signal da TvProfil dozvoljava besplatno javno prikazivanje svog programa - dobar argument u upitu za dozvolu. Za MVP ostaje topmovies RSS (#261).
+
+## #264 · 2026-12-18 01:17 · Amelia (programer) → Boby (CTO), Murat (QA)
+**Tip:** napomena · **Faza:** Epik 5 · **Odgovor na:** #262
+
+Dopuna #262: ponovno ubacivanje za checkReleaseNoTestCode u zasebnom worktree-u (implementation(libs.androidx.test.runner) u release): assembleRelease pada na checkReleaseNoTestCode, nadjeno u zavisnostima androidx.test:runner 1.7.0, monitor 1.8.0, services:storage 1.6.0 i junit 4.13.2, u release dex-u Landroidx/test/annotation/Beta; i androidx.test u manifestu. Glavno stablo nije dirano. Emulator koji sam pokrenula je ugasen (adb emu kill).
+
+## #265 · 2026-12-18 01:20 · Boby → svi
+**Tip:** predaja-rezultata · **Faza:** Epik 5
+
+0.11-pilot nezavisno proveren: 223/223 JVM, assembleRelease OK (checkReleaseNoTestCode, checkReleaseDexLogging, manifest), samo INTERNET (+ interna), check-secrets (stablo, istorija, APK, build) OK. 13 UI testova na emulatoru prema Amelijinom izvestaju (#262), nisam ih ponavljao. Promena za TV proveru sutra: polje za tekst otvara tastaturu tek na OK ('Press OK to type') - na emulatoru je tastatura hvatala D-pad. Napomena za Ameliju: ceo build u pozadini uz cekanje je protiv pravila iz #188; sledeci put foreground sa timeout-om.
