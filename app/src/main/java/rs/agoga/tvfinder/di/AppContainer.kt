@@ -55,7 +55,7 @@ class AppContainer(context: Context) {
     val region: RegionPort = RegionAdapter()
 
     val tmdb: TmdbPort = TmdbClient(http, keys, TMDB_API, region)
-    val claudePort: RecommendationPort = ClaudeClient(http, keys, ANTHROPIC_API)
+    val claudePort: RecommendationPort = ClaudeClient(http, keys, ANTHROPIC_API, region)
     private val wikidata = WikidataClient(http, WIKIDATA_API)
     val netflixIds: NetflixIdPort = wikidata
     val maxIds: MaxIdPort = wikidata

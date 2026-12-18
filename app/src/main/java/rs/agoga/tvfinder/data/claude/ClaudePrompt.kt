@@ -4,10 +4,27 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 import rs.agoga.tvfinder.data.net.Http
 
-/** Statičan sistemski prompt i šema odgovora (AD-2, ODLUKE §3). Prompt ≤ 6.000 znakova (AD-4, test). */
+/**
+ * Sistemski prompt i šema odgovora (AD-2, ODLUKE §3). Prompt ≤ 6.000 znakova (AD-4, test).
+ * Zemlja dolazi iz RegionPort-a (#208, NFR-7), ne pretpostavlja se Srbija; ostatak je statičan.
+ * Glas je uklonjen u 0.8, pa prompt više ne pominje prepoznavanje govora.
+ */
 object ClaudePrompt {
-    const val SYSTEM = """You help one person in Serbia find movies and TV series to watch on his Android TV.
-The query may be in Serbian (often from speech recognition: missing diacritics, misheard words) or in English.
+    fun system(regionCode: String): String = SYSTEM_TEMPLATE.replace(COUNTRY, countryName(regionCode))
+
+    /** „Germany (DE)“; nepoznat kod ostaje sam kod. Uvek engleski naziv (NFR-7). */
+    fun countryName(regionCode: String): String {
+        val code = regionCode.trim().uppercase()
+        val name = runCatching {
+            java.util.Locale.Builder().setRegion(code).build().getDisplayCountry(java.util.Locale.ENGLISH)
+        }.getOrNull().orEmpty()
+        return if (code.isEmpty()) "their country" else if (name.isBlank() || name.equals(code, ignoreCase = true)) code else "$name ($code)"
+    }
+
+    private const val COUNTRY = "{country}"
+
+    private const val SYSTEM_TEMPLATE = """You help one person in {country} find movies and TV series to watch on their Android TV.
+The query is typed with a TV remote or a phone, so it may have typos or missing diacritics. It may be in English or in another language, for example Serbian.
 
 Decide the intent:
 - "title": the person names or describes one specific movie or series. Return 1 to 3 search_queries for The Movie Database, using the original title and/or the English title (for example "kuca od papira" -> "Money Heist" and "La casa de papel"). Set media_type to "movie", "tv" or "any", and year when you know it, otherwise null. recommendations must be an empty array.
@@ -17,7 +34,7 @@ Decide the intent:
 Rules:
 - Only real titles that exist in The Movie Database. Never invent titles, years or details.
 - Never mention streaming services, prices, links or apps.
-- Reasons are in English even when the query is in Serbian.
+- Reasons are in English even when the query is in another language.
 - Answer with a single JSON object only, no prose and no markdown, exactly in this shape:
 {"intent":"title|recommend|unclear","search_queries":[{"query":"...","media_type":"movie|tv|any","year":2017}],"recommendations":[{"title":"...","original_title":"...","year":2017,"media_type":"movie|tv","reason":"..."}]}"""
 

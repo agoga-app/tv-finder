@@ -39,6 +39,7 @@ import rs.agoga.tvfinder.domain.model.Query
 import rs.agoga.tvfinder.domain.port.ClaudeReply
 import rs.agoga.tvfinder.domain.port.KeyStorePort
 import rs.agoga.tvfinder.domain.port.RecommendationPort
+import rs.agoga.tvfinder.domain.port.RegionPort
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 
@@ -51,6 +52,7 @@ class ClaudeClient(
     http: OkHttpClient,
     private val keys: KeyStorePort,
     private val url: String,
+    private val region: RegionPort,
     private val io: CoroutineDispatcher = Dispatchers.IO,
 ) : RecommendationPort {
     private val http = http.newBuilder().callTimeout(DEADLINE_S, TimeUnit.SECONDS).build()
@@ -67,7 +69,7 @@ class ClaudeClient(
                 .header("x-api-key", key)
                 .header("anthropic-version", ANTHROPIC_VERSION)
                 .header("content-type", "application/json")
-                .post(requestBody(query.trim().take(Query.MAX_LENGTH), model).toString().toRequestBody(JSON))
+                .post(requestBody(query.trim().take(Query.MAX_LENGTH), model, region.region.code).toString().toRequestBody(JSON))
                 .build()
         } catch (_: IllegalArgumentException) {
             return rejectedLocally()
@@ -101,10 +103,10 @@ class ClaudeClient(
         private val JSON = "application/json".toMediaType()
         private val BAD = AppError.BadResponse(Backend.ANTHROPIC)
 
-        fun requestBody(query: String, model: String): JsonObject = buildJsonObject {
+        fun requestBody(query: String, model: String, regionCode: String): JsonObject = buildJsonObject {
             put("model", model)
             put("max_tokens", MAX_TOKENS)
-            put("system", ClaudePrompt.SYSTEM)
+            put("system", ClaudePrompt.system(regionCode))
             putJsonArray("messages") {
                 addJsonObject {
                     put("role", "user")

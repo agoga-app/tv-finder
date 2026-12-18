@@ -16,6 +16,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
 import rs.agoga.tvfinder.data.FakeKeys
+import rs.agoga.tvfinder.data.FixedRegion
 import rs.agoga.tvfinder.data.KeyLeakTest
 import rs.agoga.tvfinder.data.claude.ClaudeClient
 import rs.agoga.tvfinder.data.net.Http
@@ -132,7 +133,7 @@ class GuardedClaudeTest {
     @Test fun m1_keyWithForeignCharIsReleasedNotCharged() = runBlocking {
         MockWebServer().use { server ->
             server.start()
-            val client = ClaudeClient(Http.client(), FakeKeys(KeyKind.ANTHROPIC to KeyLeakTest.BAD_ANTHROPIC), server.url("/v1/messages").toString())
+            val client = ClaudeClient(Http.client(), FakeKeys(KeyKind.ANTHROPIC to KeyLeakTest.BAD_ANTHROPIC), server.url("/v1/messages").toString(), FixedRegion("RS"))
             val r = withTimeout(10_000) { GuardedClaude(client, guard, settings).ask("dark") }
             assertEquals(AppResult.Err(AppError.KeyRejected(Backend.ANTHROPIC)), r)
             assertEquals(0L, booked())
@@ -151,7 +152,7 @@ class GuardedClaudeTest {
                 ).build(),
             )
             server.start()
-            val client = ClaudeClient(Http.client(), FakeKeys(KeyKind.ANTHROPIC to KeyLeakTest.GOOD_ANTHROPIC), server.url("/v1/messages").toString())
+            val client = ClaudeClient(Http.client(), FakeKeys(KeyKind.ANTHROPIC to KeyLeakTest.GOOD_ANTHROPIC), server.url("/v1/messages").toString(), FixedRegion("RS"))
             val reply = withTimeout(10_000) { client.ask("dark", ClaudeModels.HAIKU) } as ClaudeReply.Failed
             assertEquals(AppError.BadResponse(Backend.ANTHROPIC), reply.error)
             assertEquals(1500L, reply.usage!!.inputTokens)

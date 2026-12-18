@@ -34,7 +34,7 @@ class ClaudeClientTest {
 
     @Before fun setUp() {
         server.start()
-        client = ClaudeClient(Http.client(), keys, server.url("/v1/messages").toString())
+        client = ClaudeClient(Http.client(), keys, server.url("/v1/messages").toString(), FixedRegion("RS"))
     }
 
     @After fun tearDown() = server.close()
@@ -47,7 +47,33 @@ class ClaudeClientTest {
         "usage":{"input_tokens":1450,"output_tokens":320}}"""
 
     @Test fun systemPromptFitsReservation() {
-        assertTrue(ClaudePrompt.SYSTEM.length <= 6_000)
+        for (code in listOf("RS", "DE", "US", "GB", "BA", "XK", "")) assertTrue(ClaudePrompt.system(code).length <= 6_000)
+    }
+
+    /** #208, NFR-7: zemlja iz RegionPort-a, ne fiksna Srbija. */
+    @Test fun promptUsesDetectedRegionNotFixedSerbia() {
+        val de = ClaudePrompt.system("DE")
+        assertTrue(de, de.contains("Germany (DE)"))
+        assertFalse(de, Regex("\\bSerbia\\b").containsMatchIn(de))
+        assertFalse(de, Regex("\\bRS\\b").containsMatchIn(de))
+        assertTrue(ClaudePrompt.system("RS").contains("Serbia (RS)"))
+        // Glas je uklonjen u 0.8: prompt ne pominje prepoznavanje govora.
+        assertFalse(de, de.contains("speech", ignoreCase = true))
+    }
+
+    @Test fun requestBodyCarriesRegionFromPort() {
+        val c = ClaudeClient(Http.client(), keys, server.url("/v1/messages").toString(), FixedRegion("AT"))
+        server.enqueue(MockResponse.Builder().code(200).body(message("""{"intent":"unclear","search_queries":[],"recommendations":[]}""")).build())
+        runBlocking { withTimeout(5_000) { c.ask("x", ClaudeModels.HAIKU) } }
+        val system = Http.json.parseToJsonElement(server.takeRequest().body!!.utf8()).jsonObject["system"]!!.jsonPrimitive.content
+        assertTrue(system, system.contains("Austria (AT)"))
+        assertFalse(system, Regex("\\bSerbia\\b").containsMatchIn(system))
+    }
+
+    @Test fun unknownOrBadRegionCodeDoesNotCrash() {
+        assertTrue(ClaudePrompt.countryName("ZZ").contains("ZZ"))
+        assertEquals("their country", ClaudePrompt.countryName(""))
+        assertTrue(ClaudePrompt.countryName("1!").isNotEmpty())
     }
 
     @Test fun requestFollowsContract() {
@@ -120,7 +146,7 @@ class ClaudeClientTest {
     }
 
     @Test fun missingKeyIsNotSent() {
-        val c = ClaudeClient(Http.client(), FakeKeys(), server.url("/v1/messages").toString())
+        val c = ClaudeClient(Http.client(), FakeKeys(), server.url("/v1/messages").toString(), FixedRegion("RS"))
         val r = runBlocking { c.ask("x", ClaudeModels.HAIKU) } as ClaudeReply.Failed
         assertEquals(AppError.KeyMissing(Backend.ANTHROPIC), r.error)
         assertFalse(r.maybeReachedServer)
