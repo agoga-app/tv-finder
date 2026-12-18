@@ -4,11 +4,13 @@
     <!-- AD-14: samo INTERNET (prototip #188). Glas je izbačen (Aleksandar #228): bez dozvole za mikrofon. -->
     <uses-permission android:name="android.permission.INTERNET" />
 
-    <!-- AD-6, AD-8: tačno tri paketa iz ServiceCatalog-a, bez QUERY_ALL_PACKAGES. -->
+    <!-- AD-6, AD-8: tačno paketi iz ServiceCatalog-a, bez QUERY_ALL_PACKAGES. -->
     <queries>
         <package android:name="com.netflix.ninja" />
         <package android:name="com.wbd.stream" />
         <package android:name="com.disney.disneyplus" />
+        <package android:name="com.amazon.amazonvideo.livingroom" />
+        <package android:name="com.apple.atve.androidtv.appletv" />
     </queries>
 
     <uses-feature

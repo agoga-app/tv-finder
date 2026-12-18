@@ -1,7 +1,7 @@
 package rs.agoga.tvfinder.domain.model
 
 /** Podržane usluge u v1 (AD-6, FR-10). */
-enum class ServiceId { NETFLIX, MAX, DISNEY_PLUS }
+enum class ServiceId { NETFLIX, MAX, DISNEY_PLUS, PRIME_VIDEO, APPLE_TV }
 
 /** Kako usluga može da otvori naslov (AD-6). */
 enum class TitleLinkStrategy {
@@ -10,6 +10,12 @@ enum class TitleLinkStrategy {
 
     /** `https://play.max.com/<P8298>` (#200, item 6; na TV-u #223) (movie/… ili show/…), ID iz Wikidata P8298. */
     MAX_WIKIDATA_P8298,
+
+    /**
+     * Apple TV (prosirenje-usluga.md §2.2, §3): `https://tv.apple.com/show/<P9751>` za seriju ili
+     * `https://tv.apple.com/movie/<P9586>` za film (Wikidata formatter). ID oblika `umc.cmc.…`.
+     */
+    APPLE_WIKIDATA_P9751_P9586,
 
     /** Samo početni ekran usluge. */
     HOME_ONLY,
@@ -32,7 +38,7 @@ data class ServiceInfo(
 
 /**
  * Jedina tabela usluga (AD-6). Nazivi paketa se ne pojavljuju nigde drugde u Kotlin kodu;
- * manifest `<queries>` ima tačno ova tri paketa.
+ * manifest `<queries>` ima tačno ove pakete (ServiceCatalogTest).
  */
 object ServiceCatalog {
     val all: List<ServiceInfo> = listOf(
@@ -63,6 +69,28 @@ object ServiceCatalog {
             androidPackage = "com.disney.disneyplus",
             titleLinkStrategy = TitleLinkStrategy.HOME_ONLY,
             titleLinkVerified = false,
+        ),
+        // prosirenje-usluga.md §2.1 i §3 (Winston): 9 i 119 su „Amazon Prime Video“ (zavisi od regiona), 2100 sa
+        // reklamama; 10 (Amazon Video, kupovina) nije pretplata. Za sada samo početni ekran: GTI (P14462) slabo
+        // pokriva naslove, a link na naslov još nije proveren na TV-u (§6 P2).
+        ServiceInfo(
+            id = ServiceId.PRIME_VIDEO,
+            displayName = "Prime Video",
+            tmdbProviderIds = setOf(9, 119, 2100),
+            androidPackage = "com.amazon.amazonvideo.livingroom",
+            titleLinkStrategy = TitleLinkStrategy.HOME_ONLY,
+            titleLinkVerified = false,
+        ),
+        // §2.2 i §3: 350 je Apple TV (ranije Apple TV+); 2 je Apple TV Store (kupovina) i nije pretplata, pa ga nema.
+        // Link na naslov po Bobyjevom zadatku (#268); ako ga TV ne primi (ActivityNotFound) -> E3 -> početni ekran.
+        // [TV] §6 P3: ako aplikacija primi adresu, a ne otvori naslov, ovde staviti titleLinkVerified = false.
+        ServiceInfo(
+            id = ServiceId.APPLE_TV,
+            displayName = "Apple TV",
+            tmdbProviderIds = setOf(350),
+            androidPackage = "com.apple.atve.androidtv.appletv",
+            titleLinkStrategy = TitleLinkStrategy.APPLE_WIKIDATA_P9751_P9586,
+            titleLinkVerified = true,
         ),
     )
 

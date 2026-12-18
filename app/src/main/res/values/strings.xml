@@ -12,6 +12,8 @@
     <string name="service_netflix">Netflix</string>
     <string name="service_max">Max</string>
     <string name="service_disney_plus">Disney+</string>
+    <string name="service_prime_video">Prime Video</string>
+    <string name="service_apple_tv">Apple TV</string>
 
     <!-- E1 Search (EXPERIENCE.md). Tekstovi tačno kao kod Sally; ono što ona ne propisuje je izbor prototipa.
          search_try: srpski primer je namerno na srpskom (Sally); š i ć su zapisani kao \\u escape, jer test 0.3 ne pušta dijakritike u strings.xml. -->

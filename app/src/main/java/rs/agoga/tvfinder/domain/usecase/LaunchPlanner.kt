@@ -3,11 +3,13 @@ package rs.agoga.tvfinder.domain.usecase
 import kotlinx.coroutines.withTimeoutOrNull
 import rs.agoga.tvfinder.domain.model.Availability
 import rs.agoga.tvfinder.domain.model.LaunchPlan
+import rs.agoga.tvfinder.domain.model.MediaType
 import rs.agoga.tvfinder.domain.model.Provider
 import rs.agoga.tvfinder.domain.model.ServiceCatalog
 import rs.agoga.tvfinder.domain.model.ServiceId
 import rs.agoga.tvfinder.domain.model.TitleDetails
 import rs.agoga.tvfinder.domain.model.TitleLinkStrategy
+import rs.agoga.tvfinder.domain.port.AppleIdPort
 import rs.agoga.tvfinder.domain.port.MaxIdPort
 import rs.agoga.tvfinder.domain.port.NetflixIdPort
 import java.net.URLEncoder
@@ -15,7 +17,7 @@ import java.net.URLEncoder
 /** Jedino mesto koje mapira TMDB provider_id u ServiceId (AD-5, AD-6). */
 object AvailabilityResolver {
     data class Resolved(
-        /** Usluge iz kataloga u pretplati (ili free/ads) u regionu TV-a, redom Netflix -> Max -> Disney+. */
+        /** Usluge iz kataloga u pretplati (ili free/ads) u regionu TV-a, redom kataloga (Netflix -> Max -> Disney+ -> Prime Video -> Apple TV). */
         val subscription: List<ServiceId>,
         /** Ostali pružaoci u pretplati koji nisu u katalogu (bez dugmeta, FR-10). */
         val otherSubscription: List<Provider>,
@@ -42,6 +44,8 @@ class LaunchPlanner(
     /** #202 item 8: 2 s je bilo malo za prvu TLS vezu ka Wikidata na TV-u; plan je ispadao Home. */
     private val wikidataDeadlineMs: Long = SCREEN_DEADLINE_MS,
     private val maxIds: MaxIdPort? = null,
+    /** Apple TV ID (P9751/P9586, prosirenje-usluga.md §2.2); null: Apple TV uvek ide na početni ekran. */
+    private val appleIds: AppleIdPort? = null,
 ) {
     /** Planovi za usluge koje su u pretplati u RS i instalirane, redom iz kataloga. */
     suspend fun plans(details: TitleDetails, installed: Set<ServiceId>): List<LaunchPlan> =
@@ -53,7 +57,8 @@ class LaunchPlanner(
     fun canLinkTitle(service: ServiceId, details: TitleDetails): Boolean {
         val info = ServiceCatalog[service]
         return info.titleLinkVerified && info.titleLinkStrategy != TitleLinkStrategy.HOME_ONLY && details.wikidataId != null &&
-            (info.titleLinkStrategy != TitleLinkStrategy.MAX_WIKIDATA_P8298 || maxIds != null)
+            (info.titleLinkStrategy != TitleLinkStrategy.MAX_WIKIDATA_P8298 || maxIds != null) &&
+            (info.titleLinkStrategy != TitleLinkStrategy.APPLE_WIKIDATA_P9751_P9586 || appleIds != null)
     }
 
     suspend fun plan(service: ServiceId, details: TitleDetails, deadlineMs: Long = wikidataDeadlineMs): LaunchPlan {
@@ -73,6 +78,13 @@ class LaunchPlanner(
                 val id = withTimeoutOrNull(deadlineMs) { ids.maxId(qid) } ?: return home
                 maxTitleLink(id)
             }
+            TitleLinkStrategy.APPLE_WIKIDATA_P9751_P9586 -> {
+                val qid = details.wikidataId ?: return home
+                val ids = appleIds ?: return home
+                val series = details.card.ref.mediaType == MediaType.TV
+                val id = withTimeoutOrNull(deadlineMs) { ids.appleId(qid, series) } ?: return home
+                appleTitleLink(id, series)
+            }
         }
     }
 
@@ -91,6 +103,16 @@ class LaunchPlanner(
         fun maxTitleLink(maxId: String) = LaunchPlan.TitleLink(
             serviceId = ServiceId.MAX,
             uri = "https://play.max.com/$maxId",
+            extras = emptyMap(),
+        )
+
+        /**
+         * prosirenje-usluga.md §2.2: Wikidata formater bez sluga i zemlje (`/show/<P9751>`, `/movie/<P9586>`);
+         * [TV] §6 P3 proverava da li ga aplikacija prima. ID je već proveren regex-om u WikidataClient.
+         */
+        fun appleTitleLink(appleId: String, series: Boolean) = LaunchPlan.TitleLink(
+            serviceId = ServiceId.APPLE_TV,
+            uri = "https://tv.apple.com/${if (series) "show" else "movie"}/$appleId",
             extras = emptyMap(),
         )
 

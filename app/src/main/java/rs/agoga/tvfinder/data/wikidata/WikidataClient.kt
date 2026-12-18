@@ -12,26 +12,31 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import rs.agoga.tvfinder.data.net.Http
 import rs.agoga.tvfinder.data.net.await
+import rs.agoga.tvfinder.domain.port.AppleIdPort
 import rs.agoga.tvfinder.domain.port.MaxIdPort
 import rs.agoga.tvfinder.domain.port.NetflixIdPort
 import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Netflix ID iz Wikidata P1874 preko `wbgetclaims` na www.wikidata.org (AD-7, ODLUKE §6).
- * Uz to i Max ID iz P8298 (#200, item 6; Max naslov na TV-u #223) („HBO Max ID“, formatter https://play.max.com/$1).
+ * Uz to i Max ID iz P8298 (#200, item 6; Max naslov na TV-u #223) („HBO Max ID“, formatter https://play.max.com/$1)
+ * i Apple TV ID iz P9751 (serija) ili P9586 (film) (prosirenje-usluga.md §2.2).
  * Bez ključa; opšti User-Agent; keš u memoriji po (Q, svojstvo). Svaka greška je null (nikad na ekran).
  */
 class WikidataClient(
     private val http: OkHttpClient,
     private val apiUrl: String,
     private val io: CoroutineDispatcher = Dispatchers.IO,
-) : NetflixIdPort, MaxIdPort {
+) : NetflixIdPort, MaxIdPort, AppleIdPort {
     private val cache = ConcurrentHashMap<String, String>()
     private val none = "" // keširan „nema ID-ja“
 
     override suspend fun netflixId(wikidataId: String): String? = claim(wikidataId, NETFLIX_PROPERTY, ::parse)
 
     override suspend fun maxId(wikidataId: String): String? = claim(wikidataId, MAX_PROPERTY, ::parseMax)
+
+    override suspend fun appleId(wikidataId: String, series: Boolean): String? =
+        if (series) claim(wikidataId, APPLE_SHOW_PROPERTY, ::parseAppleShow) else claim(wikidataId, APPLE_MOVIE_PROPERTY, ::parseAppleMovie)
 
     private suspend fun claim(wikidataId: String, property: String, parser: (String) -> String?): String? {
         if (!Q_ID.matches(wikidataId)) return null
@@ -68,6 +73,11 @@ class WikidataClient(
     companion object {
         const val NETFLIX_PROPERTY = "P1874"
         const val MAX_PROPERTY = "P8298"
+        const val APPLE_SHOW_PROPERTY = "P9751"
+        const val APPLE_MOVIE_PROPERTY = "P9586"
+
+        /** Apple TV ID (P9586 regex na Wikidata, isti oblik i za P9751): `umc.cmc.` + 22–25 malih slova i cifara. */
+        private val APPLE_ID = Regex("^umc\\.cmc\\.[a-z0-9]{22,25}$")
         private val Q_ID = Regex("^Q[0-9]+$")
         private val NETFLIX_ID = Regex("^[0-9]{3,12}$")
 
@@ -85,6 +95,12 @@ class WikidataClient(
             val all = values(body, MAX_PROPERTY)
             return all.firstOrNull { MAX_ID_NEW.matches(it) } ?: all.firstOrNull { MAX_ID_OLD.matches(it) }
         }
+
+        /** P9751 (serija): prvi ID tačno oblika `umc.cmc.…`; sve ostalo se odbacuje (vrednost ide u VIEW nameru). */
+        fun parseAppleShow(body: String): String? = values(body, APPLE_SHOW_PROPERTY).firstOrNull { APPLE_ID.matches(it) }
+
+        /** P9586 (film): isto pravilo kao [parseAppleShow]. */
+        fun parseAppleMovie(body: String): String? = values(body, APPLE_MOVIE_PROPERTY).firstOrNull { APPLE_ID.matches(it) }
 
         private fun values(body: String, property: String): List<String> = try {
             val root = Http.json.parseToJsonElement(body).jsonObject
