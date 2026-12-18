@@ -103,6 +103,20 @@ class SettingsCheckViewModelTest {
         assertEquals(SelfCheckUi.Done(report), vm.state.value.selfCheck)
     }
 
+    @Test fun m2_selfCheckThatThrowsEndsAsUnexpected_neverStuckAndNoKeyInState() {
+        val fakeKey = "NOTREAL_tmdb_" + "k".repeat(30)
+        val vm = vm(check = object : SelfCheckPort {
+            override suspend fun run(): SelfCheckReport = throw IllegalStateException(fakeKey)
+        })
+        vm.runSelfCheck()
+        val done = vm.state.value.selfCheck
+        assertTrue("nije zaglavljeno na Running: $done", done is SelfCheckUi.Done)
+        done as SelfCheckUi.Done
+        assertEquals(CheckOutcome.Unexpected, done.report.tmdb)
+        assertEquals(CheckOutcome.Unexpected, done.report.wikidata)
+        assertFalse("ključ nikad u stanju", vm.state.value.toString().contains(fakeKey.takeLast(10)))
+    }
+
     @Test fun story55_withoutSelfCheckPortTheRowIsAbsent() {
         val vm = vm(check = null)
         assertFalse(vm.state.value.selfCheckAvailable)

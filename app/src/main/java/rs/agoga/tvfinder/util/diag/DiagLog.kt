@@ -60,7 +60,7 @@ object DiagLog {
     const val MAX_LENGTH = 300
 
     private const val HIDDEN = "[skriveno]"
-    private val SECRET_HEADER = Regex("""(?i)\b(authorization|x-api-key|api-key)\b\s*[:=]\s*\S+""")
+    private val SECRET_HEADER = Regex("""(?i)\b(authorization|x-api-key|api-key)\b\s*[:=]\s*(?:bearer\s+)?\S+""")
     private val BEARER = Regex("""(?i)\bbearer\s+\S+""")
 
     /** Nizovi od 20+ znakova iz skupa ključeva/tokena (JWT delovi, Anthropic ključ, base64, QR token od 32 heksa). */

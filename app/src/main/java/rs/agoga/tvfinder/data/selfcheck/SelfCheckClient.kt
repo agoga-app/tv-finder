@@ -1,5 +1,6 @@
 package rs.agoga.tvfinder.data.selfcheck
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -91,6 +92,11 @@ class SelfCheckClient(
             }
         } catch (e: IOException) {
             outcomeOf(e)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // M2 (pregled 0.12): bilo koji drugi izuzetak je „Unexpected answer“, nikad pad ni poruka izuzetka.
+            CheckOutcome.Unexpected
         }
     }
 

@@ -76,6 +76,12 @@ class DiagLogTest {
         assertTrue(clean.contains("[skriveno]"))
     }
 
+    @Test fun n9_shortSecretAfterHeaderOrBearerIsHidden() {
+        val clean = DiagLog.scrub("Authorization: Bearer abc123 x-api-key=k9z")
+        assertFalse(clean, clean.contains("abc123"))
+        assertFalse(clean, clean.contains("k9z"))
+    }
+
     @Test fun story57_scrubKeepsWhatSection12_2Allows() {
         val ok = "wikidata Q79784 P1874: HTTP 403, ID 70153404, 312 ms, max show/9f9c1f43-61b8-4a43-9a65-ec0c4c8b2b5a"
         assertEquals(ok, DiagLog.scrub(ok))

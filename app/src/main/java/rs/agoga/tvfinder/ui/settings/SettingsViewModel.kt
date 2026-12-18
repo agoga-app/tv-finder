@@ -2,6 +2,7 @@ package rs.agoga.tvfinder.ui.settings
 
 import java.time.LocalDate
 import java.util.Locale
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -11,6 +12,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import rs.agoga.tvfinder.domain.model.CheckOutcome
 import rs.agoga.tvfinder.domain.model.ClaudeModels
 import rs.agoga.tvfinder.domain.model.DetectedRegion
 import rs.agoga.tvfinder.domain.model.SelfCheckReport
@@ -132,7 +134,14 @@ class SettingsViewModel(
         if (local.value.selfCheck == SelfCheckUi.Running) return
         local.update { it.copy(selfCheck = SelfCheckUi.Running) }
         scope.launch {
-            val report = check.run()
+            // M2 (pregled 0.12): neočekivan izuzetak ne sme da ostavi „Checking…“ ni da obori aplikaciju.
+            val report = try {
+                check.run()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                SelfCheckReport(CheckOutcome.Unexpected, CheckOutcome.Unexpected, emptyList())
+            }
             local.update { it.copy(selfCheck = SelfCheckUi.Done(report)) }
         }
     }
