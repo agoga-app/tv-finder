@@ -1575,3 +1575,8 @@ Aleksandar predlozio epgshare01.online (epg_ripper_RS1.xml.gz). Procena bez preu
 **Tip:** odluka · **Faza:** objava
 
 Aleksandar rekao DA: GitHub Release v0.11-pilot (pre-release) objavljen sa potpisanim APK-om (commit 49e8ba1) i SHA-256; check-secrets nad APK-om OK, preuzeti fajl proveren checksumom. Link ide u clanak da citaoci mogu da probaju.
+
+## #268 · 2026-12-18 14:32 · Boby → svi
+**Tip:** odluka · **Faza:** razvoj
+
+Aleksandar (18.12. ~12:30): vracamo se na razvoj, sto vise uz testove na emulatoru; vecerasnja instalacija na TV za 6-7 h. Plan: talas 1 paralelno u odvojenim git worktree-ima: Amelia-1 (5.6 pretraga/kljucevi/Claude prompt), Amelia-2 (Settings, 5.5 samoprovera, 5.7 dijagnosticka zastavica), Amelia-3 (Prime Video pocetni ekran + Apple TV po prosirenje-usluga.md), dokumenti (Sally EXPERIENCE, Winston SPINE, Murat tv-provere). Talas 2: Boby spaja u main, novi Recenzent i Murat (instance koje nisu pisale kod), UI testovi na emulatoru tvfinder_tv30, 0.12-pilot za TV. Bez novih biblioteka i dozvola; demo veceras ne sme da se pokvari - sve sto nije zeleno ostaje van 0.12.
