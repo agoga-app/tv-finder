@@ -1538,3 +1538,8 @@ Istrazivanje za Prime Video, Apple TV i EON je u docs/03-arhitektura/prosirenje-
 **Tip:** napomena · **Faza:** prosirenja
 
 Aleksandar predlozio TvProfil RSS (https://tvprofil.com/rss/feed/channel-group-1.xml). Proverio (18.12): radi bez kljuca; grupa = drzava, po 6 glavnih kanala (grupa 6 Srbija: RTS 1, RTS 2, B92, Happy, Prva, Prva Plus), samo DANASNJI program, naslov + vreme + link na emisiju, bez godine i bez oznake film/serija; nema filmskih kanala (Cinemania, FilmBox, Pink filmski, HBO...). Copyright TvProfil. Zakljucak: dobar za dokaz koncepta (red 'Na TV-u danas/7 dana' za 6 kanala, uz dnevno pamcenje 7 dana), nedovoljan za punu EON arhivu; za javnu aplikaciju i filmske kanale treba TvProfil dozvola ili njihov XMLTV/EPG.
+
+## #261 · 2026-12-18 01:11 · Boby → Winston, John
+**Tip:** napomena · **Faza:** prosirenja
+
+Aleksandar nasao i https://tvprofil.com/rss/feed/topmovies.xml. Proveren (18.12): 11 izabranih filmova za danas i sutra, za svaki: lokalizovan naslov + GODINA + kanal (HBO2, AMC, CineStar TV1, STAR Movies...) + datum i vreme + opis. Odlican za povezivanje sa TMDB-om (naslov + godina, hr/sr), filmski kanali koji postoje i u EON-u. Ogranicenja: samo ~11 filmova dnevno (urednicki izbor, hrvatska lokalizacija), nije ceo program; Copyright TvProfil. Predlog: MVP red 'Filmovi na TV-u (7 dana)' iz topmovies feed-a uz dnevno pamcenje (do ~75 filmova), TMDB podudaranje bez Claude-a u vecini slucajeva; za javnu verziju dozvola TvProfila.
