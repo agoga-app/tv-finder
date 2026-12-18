@@ -220,6 +220,17 @@ fun SearchScreen(
         onDispose { onRootBack(null) }
     }
 
+    // N5 (pregled 5.1): kad se QR ekran zatvori (Close, Back, istek), fokus se vraća na „Type on phone“, ne na
+    // zapamćen fokus iz trenutka kad je ekran nastao. Posle upita sa telefona fokus ide na prvi rezultat (focusFirstResult).
+    val phoneOpen = state.phone != null
+    var phoneWasOpen by remember { mutableStateOf(false) }
+    LaunchedEffect(phoneOpen) {
+        // Upit sa telefona je već pokrenuo pretragu (Loading): fokus tada čeka prvi rezultat, ne ide na dugme.
+        val searching = state.phase is SearchPhase.Loading || state.focusFirstResult
+        if (phoneWasOpen && !phoneOpen && !searching) target = FocusTarget(SearchFocus.PHONE, ++targetSeq)
+        phoneWasOpen = phoneOpen
+    }
+
     state.phone?.let { phone ->
         PhoneInputOverlay(phone = phone, onClose = viewModel::dismissPhoneInput)
         return
