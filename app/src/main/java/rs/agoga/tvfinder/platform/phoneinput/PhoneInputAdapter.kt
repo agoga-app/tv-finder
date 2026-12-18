@@ -9,6 +9,7 @@ import java.io.IOException
 import java.net.Inet4Address
 import java.net.NetworkInterface
 import java.security.SecureRandom
+import rs.agoga.tvfinder.util.diag.DiagLog
 
 /** LAN IPv4 adresa TV-a preko NetworkInterface (bez ACCESS_WIFI_STATE, Boby #229). */
 object LanAddress {
@@ -48,7 +49,7 @@ class PhoneInputAdapter : PhoneInputPort {
 
     override fun open(onQuery: (String) -> Unit, onClosed: (PhoneInputEnd) -> Unit): PhoneInputSession? {
         val address = LanAddress.find() ?: run {
-            Log.i(TAG, "nema LAN IPv4 adrese")
+            Log.w(TAG, "nema LAN IPv4 adrese")
             return null
         }
         val token = PhoneInputToken.new(random)
@@ -60,13 +61,14 @@ class PhoneInputAdapter : PhoneInputPort {
                     address, token, onQuery, onClosed,
                     clock = SystemClock::elapsedRealtime,
                     port = port,
-                    log = { Log.i(TAG, it) },
+                    // Port i razlog zaustavljanja samo iza dijagnostičke zastavice (priča 5.7).
+                    log = { line -> DiagLog.log(DiagLog.Topic.PHONE) { line } },
                 ).start().also { open = it }
             } catch (_: IOException) {
                 // port zauzet: sledeći
             }
         }
-        Log.i(TAG, "server nije mogao da se veže")
+        Log.w(TAG, "server nije mogao da se veže")
         return null
     }
 
