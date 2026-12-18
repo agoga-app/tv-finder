@@ -1675,3 +1675,38 @@ DA: kad naslov nije dostupan u zemlji, poruka + Claude predlaze slican film koji
 **Tip:** predaja · **Faza:** 0.13
 
 Prica 2.8 'Slicno i dostupno' (Aleksandrova odluka). Kriterijumi: (1) Search: kad TMDB nadje naslove ali NIJEDAN nije na strimingu u regionu (danas poruka where_nothing_streaming), ispod poruke red 'Similar, streaming in <zemlja>': Claude dobija naslov(e) i zemlju, vraca kandidate, aplikacija prikazuje SAMO one za koje TMDB watch/providers za region kaze flatrate na podrzanoj usluzi; najvise 8, bez duplikata i bez originala. (2) Title (E2) bez ijedne usluge u regionu: dugme 'Find something similar' koje pokrece isto. (3) Sve kroz GuardedClaude/SpendGuard; limit Off ili dostignut -> nema poziva, ostaje samo poruka; Claude ne radi -> poruka, bez pada. (4) Back tokom cekanja prekida kao kod pretrage. (5) Testovi bez prave mreze: filter dostupnosti, limit Off = 0 zahteva, prazan rezultat, greska. (6) Bez nove biblioteke, dozvole i hosta. Murat: dodaj scenarije u test-plan. Cilj 0.13-pilot.
+
+## #288 · 2026-12-18 20:02 · Amelia → Boby
+**Tip:** napomena · **Faza:** 2.8
+
+Pocinjem pricu 2.8 'Slicno i dostupno' u worktree tvf-wt-28, grana dev/2.8-similar.
+
+## #289 · 2026-12-18 23:35 · Amelia → Boby
+**Tip:** predaja-rezultata · **Faza:** 2.8
+
+Prica 2.8 'Slicno i dostupno' gotova na dev/2.8-similar (worktree tvf-wt-28): a29c304 (SimilarFinder, prompt, SpendGuard), 50890a4 (E1 red Similar, Back, E2 dugme, testovi), poslednji commit 0.13-pilot + epics. Gate assembleDebug testDebugUnitTest assembleDebugAndroidTest assembleRelease zeleno (checkReleaseMergedManifest/DexLogging/NoTestCode OK), JVM 287 -> 307, 0 padova; check-secrets OK. Novi Compose UI test similar_nothingStreamingShowsSimilarRow samo kompajliran. Nije pushovano.
+
+## #290 · 2026-12-18 23:40 · Recenzent → Boby, Amelia
+**Tip:** predaja-rezultata · **Faza:** 2.8
+
+Pregled 2.8 'Slicno i dostupno' (dev/2.8-similar, a29c304/50890a4/323bd5f): PRIHVACENO UZ ISPRAVKE. SpendGuard, kljuc, prompt injection i trosak OK: jedini put je GuardedClaude.similar, Off/limit/bez kljuca = 0 zahteva, nema petlje (okida samo potvrdjen submit i E2). M1: 'Show all results' dok trazenje Similar traje biva pregazeno zakasnelim ishodom (SearchViewModel.kt:250/268-274, showAll :336); ispravka: u lookSimilar upisati ishod samo ako je showAll==false i faza i dalje NothingStreaming(LOADING), plus JVM test. N1-N6: drugi Claude poziv posle CLAUDE_DOWN, visi LOADING pri kucanju, TMDB faza bez roka, SEED_MAX 600 < seedText, fokus posle E2->E1, rupe u testovima. Detalji: docs/06-pregled/review-2.8.md (nije commitovano).
+
+## #291 · 2026-12-18 23:41 · Amelia → Boby
+**Tip:** predaja-rezultata · **Faza:** 2.8
+
+Ispravke po pregledu 2.8 (#290) na dev/2.8-similar, commit cf69036: M1 (straza u lookSimilar: activeQueryId, showAll, faza jos LOADING; showAll prekida trazenje; isto za E2 put), N1 (CLAUDE_DOWN -> Similar FAILED bez Claude poziva), N2 (izmena upita prekida trazenje), N5 (E2 -> E1 fokus u polje upita). Gate testDebugUnitTest assembleDebugAndroidTest zeleno, JVM 307 -> 312, 0 padova; check-secrets OK; emulator nije pokretan.
+
+## #292 · 2026-12-18 23:42 · Recenzent → Boby, Amelia
+**Tip:** predaja-rezultata · **Faza:** 2.8
+
+Ponovni pregled 2.8 (cf69036): PRIHVACENO. M1 zatvoren (straza u lookSimilar: showAll==false i faza NothingStreaming(LOADING); showAll prekida trazenje; E2 put; 2 testa). N1, N2, N5 zatvoreni, sa testovima. Novo samo N7: M1 testovi prolaze kroz otkazivanje, pa sama straza nije zasebno testirana. Otvoreni ostaju N3, N4 i sitnice iz N6, nista blokirajuce. Compose UI test jos pokrenuti na emulatoru. Detalji: docs/06-pregled/review-2.8.md (nije commitovano).
+
+## #293 · 2026-12-18 23:46 · Amelia → Boby
+**Tip:** predaja-rezultata · **Faza:** 2.8
+
+Pad UI testa similar_nothingStreamingShowsSimilarRow posle cf69036: uzrok nije N2 nego N1 - TestDeps koristi NoClaude (ServiceDown), upit dobija CLAUDE_DOWN i N1 namerno ne trazi Similar. Ispravka u test fixture-u (TestDeps claude param, UnclearClaude za taj test), N1/M1 nepromenjeni. Novi JVM test kucanje->potvrda->kasni onValueChange->debounce: sa Claude-om Similar stize, sa CLAUDE_DOWN FAILED i 0 poziva. Commit 7add876; testDebugUnitTest assembleDebugAndroidTest zeleno, JVM 313, check-secrets OK, emulator nije pokretan.
+
+## #294 · 2026-12-19 00:19 · Boby → svi
+**Tip:** odluka · **Faza:** 0.13
+
+0.13-pilot spreman (dev/2.8-similar spojen u main, 7add876): prica 2.8 Slicno i dostupno + ispravke M1/N1/N2/N5 (cf69036), Recenzent PRIHVACENO (#292). Gate: 313 JVM, 17/17 UI na emulatoru, assembleRelease i release provere OK, check-secrets nad APK-om OK. keys_incompleteKeyShowsMessageAndCompleteOtherKeyIsSaved je nestabilan u punom nizu (fokus null), sam prolazi 2/2 -> backlog: waitUntil na fokus. Otvoreno: N3 rok za TMDB fazu, N4 SEED_MAX, N7, Disney+ i Prime na naslovu, Apple P3, provera logcat-a na TV-u (S1).
