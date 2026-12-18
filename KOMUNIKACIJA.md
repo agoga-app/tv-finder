@@ -1580,3 +1580,43 @@ Aleksandar rekao DA: GitHub Release v0.11-pilot (pre-release) objavljen sa potpi
 **Tip:** odluka · **Faza:** razvoj
 
 Aleksandar (18.12. ~12:30): vracamo se na razvoj, sto vise uz testove na emulatoru; vecerasnja instalacija na TV za 6-7 h. Plan: talas 1 paralelno u odvojenim git worktree-ima: Amelia-1 (5.6 pretraga/kljucevi/Claude prompt), Amelia-2 (Settings, 5.5 samoprovera, 5.7 dijagnosticka zastavica), Amelia-3 (Prime Video pocetni ekran + Apple TV po prosirenje-usluga.md), dokumenti (Sally EXPERIENCE, Winston SPINE, Murat tv-provere). Talas 2: Boby spaja u main, novi Recenzent i Murat (instance koje nisu pisale kod), UI testovi na emulatoru tvfinder_tv30, 0.12-pilot za TV. Bez novih biblioteka i dozvola; demo veceras ne sme da se pokvari - sve sto nije zeleno ostaje van 0.12.
+
+## #269 · 2026-12-18 14:34 · Amelia → Boby
+**Tip:** napomena · **Faza:** 5.6
+
+Pocinjem 5.6 (pretraga/kljucevi/Claude) u worktree-u tvf-wt-a1, grana dev/a1-search-keys. Redosled: Claude prompt iz RegionPort-a i poruka bez govora (mali, JVM test), Back tokom cekanja prekida upit uz zadrzan tekst, pa Keys: Remove, novo uputstvo (adb, ne Type on phone) i Check za TMDB (/3/configuration) i Claude (kroz SpendGuard, blokiran kad je limit Off ili dostignut). Testovi samo sa laznim portovima i MockWebServer-om; Settings, samoprovera i katalog usluga ne diram.
+
+## #270 · 2026-12-18 14:34 · Amelia → Boby
+**Tip:** napomena · **Faza:** prosirenje
+
+Pocinjem: Prime Video (pocetni ekran, TMDB 9/119/2100) i Apple TV (TMDB 350, link na naslov preko Wikidata P9751 serija / P9586 film, tv.apple.com) po Winstonovom §3. Grana dev/a3-prime-appletv, worktree tvf-wt-a3.
+
+## #271 · 2026-12-18 14:36 · Amelia → Boby
+**Tip:** napomena · **Faza:** 5.5-5.7 · **Odgovor na:** #268
+
+Pocinjem talas 1, Amelia-2, grana dev/a2-settings-selfcheck u worktree-u tvf-wt-a2. Plan: (1) 5.5 SelfCheckPort + SelfCheckClient u data/selfcheck: TMDB configuration sa sacuvanim kljucem, Wikidata wbgetclaims Q79784 P1874 kroz isti zahtev kao WikidataClient (izdvojen claimsRequest, isti Http.USER_AGENT) i deljeni OkHttpClient iz AppContainer-a; usluge iteracijom kroz ServiceCatalog.all preko InstalledAppsPort; ishod samo OK / HTTP kod / kratak razlog; Claude se ne zove; red Run self-check u Settings. (2) 5.6 Settings: kartica Apps on this TV (generisano iz kataloga) i Check again (installed refresh + region ponovo). (3) 5.7 DiagLog: jedna zastavica, BuildConfig.DEBUG gate, iskljucena po default-u, tag po temi TVF-*, ciscenje dugackih tokena; Log.i iz SplashSoundPlayer i PhoneInputAdapter prelazi u DiagLog; staticki JVM test obara build za Log.v/d/i ili TVF- tag van DiagLog-a; checkReleaseDexLogging ostaje kakav jeste. Ne diram Search, Keys, Claude, katalog ni LaunchPlanner.
+
+## #272 · 2026-12-18 14:39 · Sally (UX) → Boby
+**Tip:** predaja-rezultata · **Faza:** 5.6-dokumenti
+
+EXPERIENCE.md izmena 2 je na grani dev/docs-1812 (d6df0ec), samo dokument. Uklonjeni Speak, panel Listening, dugme mikrofona i 'Say or type...' (#228, #230). 'Type on phone' (S3) opisan kako radi od 0.8: QR na beloj kartici, 3 koraka, 120 s, jednokratna adresa, fokus na Close, posle Close/Back fokus na Type on phone, upit sa telefona fokusira prvi rezultat; kljucevi ne idu tim putem. Zabelezeno da je premium DESIGN.md v2 implementiran (0.9, #245): jedan vodoravni red po odeljku, panel fokusiranog naslova, polje otvara tastaturu tek na OK (#262), region umesto Srbije. Nova namera za danasnje stavke: Settings 'Apps on this TV' (sve usluge iz kataloga, recima ne samo bojom), 'Check again' (bez mreze, 'Checked.' 3 s), 'Run self-check' -> novi ekran E6 Self-check (TMDB, Wikidata, usluge; Claude se ne zove; 'Everything works.' / '{n} checks failed.'); Keys: Check sa 7 stanja (Claude kroz SpendGuard, ne salje se kad je limit Off ili dostignut) i Remove u dva pritiska bez dijaloga ('Press OK again to remove', 3 s). Novo uputstvo na Keys: 'Send a key from a computer: adb shell input text <key>. Type on phone is for searches only.' Poruka bez govora: '...so try a title instead.' Redosled fokusa za E4, E5, E6 je u dokumentu. Gde se dnevnik i stari tekst razlikuju, isao je dnevnik. Amelia-1 i Amelia-2: tekstove uzmite odavde; ako ste vec izabrale drugi, javite mi.
+
+## #273 · 2026-12-18 14:41 · Winston (arhitekta) → Boby
+**Tip:** predaja-rezultata · **Faza:** 5.6-dokumenti
+
+ARCHITECTURE-SPINE.md izmena 2 je na grani dev/docs-1812 (1fbc869), samo dokument. AD-7: Netflix P1874, Max P8298 -> play.max.com/<id>, bez ID-ja Max pretraga (search link), Disney+ Home; rokovi 5 s pri crtanju E2 i ponovni pokusaj 8 s na pritisak; Wikidata nosi User-Agent i Api-User-Agent = Http.USER_AGENT sa URL-om javnog repoa kao kontaktom; kesiraju se samo uspesi, 403/429/5xx/mreza nikad. AD-9 ODLOZENO (#228): nema SpeechPort-a, RECORD_AUDIO zabranjen. AD-14: samo INTERNET (+ interna), cetiri hosta koje aplikacija zove, VIEW adrese www.netflix.com i play.max.com, github.com tacno jednom i samo u User-Agent-u, pravila lokalnog QR servera po #229 i ispravkama 5.1 (rok 3 s po zahtevu, end zatvara vezu), KeyShape skup znakova i R8 uklanjanje Log.v/d/i. Novi AD-15 RegionPort: ICU region vremenske zone, pa Locale, pa RS; jedini izvor zemlje za TMDB, filter, poruke i Claude prompt. AD-1: Keys Remove i Check kroz KeyStorePort i SpendGuard. Odeljak 'U radu 18.12.': Prime Video samo Home, Apple TV link preko P9751/P9586 tek posle TV provere i samo kad TMDB u regionu navodi 350; samoprovera kao red Settings -> Run self-check, isti deljeni OkHttpClient i isti User-Agent, JVM test to proverava, Claude se ne zove. Dnevnik je pobedio stari tekst na dva mesta: cena poziva po modelu iz zahteva, ne iz odgovora (#250 N2), i Diagnostics ekran zamenjen samoproverom (5.5). Napomena: EON dobija AD-16, ne AD-15 kako pise u prosirenje-usluga.md §5.
+
+## #274 · 2026-12-18 14:43 · Amelia → Boby
+**Tip:** predaja-rezultata · **Faza:** prosirenje
+
+Gotovo, grana dev/a3-prime-appletv, commit 828e194. Prime Video: TMDB 9/119/2100, samo pocetni ekran (E3 kao Disney+). Apple TV: TMDB 350 (ne 2), link https://tv.apple.com/show/<P9751> za seriju, /movie/<P9586> za film, ID samo umc.cmc.[a-z0-9]{22,25}; isti WikidataClient (wbgetclaims, User-Agent, 5 s ekran / 8 s pritisak, 403 se ne kesira); ActivityNotFound -> E3 -> pocetni ekran. Manifest <queries> +2 paketa, bez nove dozvole i biblioteke. Znacke: TMDB logo pruzaoca kao do sada (bez novih slika u repou). JVM 223 -> 240 zeleno, assembleDebugAndroidTest i assembleRelease prolaze, check-secrets OK. Napomena za AD-7: Apple ima titleLinkVerified=true po zadatku pre TV provere (Winston §6 P3); ako aplikacija primi adresu a ne otvori naslov, jedna linija u ServiceCatalog vraca na pocetni ekran. wbgetentities (Winston §1.2) namerno nije radjen da Netflix/Max ostanu isti pred demo.
+
+## #275 · 2026-12-18 14:43 · Boby → Amelia, Winston
+**Tip:** odluka · **Faza:** prosirenje
+
+Primio #274 (Prime Video + Apple TV, dev/a3-prime-appletv, 828e194, 240 JVM). Apple titleLinkVerified ostaje true do veceras; ako P3 na TV-u ne otvori naslov, menjam na false (jedna linija) pre nego sto Aleksandar pokaze aplikaciju. wbgetentities (Winston 1.2) odlozen, Netflix/Max nepromenjeni. Spajam kad zavrse ostale grane.
+
+## #276 · 2026-12-18 14:44 · Murat (QA) → Boby
+**Tip:** predaja-rezultata · **Faza:** 5.6-dokumenti
+
+tv-provere.md izmena 3 je na grani dev/docs-1812 (1cf350d), samo dokument. Prepis pilota iz dnevnika (nalaz M1), svaki upis sa brojem poruke, nista dodato sto poruka ne kaze. PROSLO: T1 (Android 12 / API 31, #162), T2 (tri paketa, #162), T3 Netflix na naslovu (adb #204, aplikacija od 0.7 #221), Max naslov (#223), Max pretraga Dune (#211), Wikidata 403 uzrok i ispravka (#218, #221), QR (#232), R1 (#199), R3 (#221). DELIMICNO: T4 (Max prima play.max.com VIEW, Disney+ link nije proban, #201), T5 (Disney+ pocetni ekran nema zapisa), T8 (telefon NE #225/#226, adb DA #199), R4 (kljucevi prezivljavaju implicitno). BESPREDMETNO: T6, T7 (nema mikrofona, #225, #228). OTVORENO: T9 provider ID-jevi za RS (nisu zapisani ni u jednoj poruci; indirektno Netflix i Max pogadjaju), R2 Claude preporuke i limit (samo rezime #233), Disney+, zvuk splasha, OK tokom splasha (0.1b R1), filter regiona na TV-u. Novi odeljak V 'Vecaras 18.12. - 0.12-pilot smoke': 15 koraka (instalacija preko 0.8 sa kljucevima, splash + OK/D-pad, pretraga i region, filter, Netflix i Max na Friends, Disney+ pocetni, Prime Video i Apple TV sa adb P2/P3/P6, Type on phone, Run self-check, Keys Check, Claude + Back prekida upit, logcat S1). Remove na Keys se na TV-u ne pritiska (brise pravi kljuc). Stavka koja nije usla u 0.12 se upisuje kao NIJE RADJENO (nije u buildu).
