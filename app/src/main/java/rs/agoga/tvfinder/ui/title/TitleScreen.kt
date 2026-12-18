@@ -36,6 +36,7 @@ import rs.agoga.tvfinder.domain.model.LaunchPlan
 import rs.agoga.tvfinder.domain.model.MediaType
 import rs.agoga.tvfinder.domain.model.ServiceCatalog
 import rs.agoga.tvfinder.domain.model.ServiceId
+import rs.agoga.tvfinder.domain.model.TitleCard
 import rs.agoga.tvfinder.domain.model.TitleDetails
 import rs.agoga.tvfinder.domain.model.TmdbImages
 import rs.agoga.tvfinder.ui.components.BackdropImage
@@ -58,6 +59,8 @@ import rs.agoga.tvfinder.ui.theme.DesignTokens
 object TitleFocus {
     const val RETRY = "retry"
     const val BACK = "back_results"
+    /** Priča 2.8: „Find something similar“ kad naslov nema uslugu u regionu. */
+    const val SIMILAR = "find_similar"
     fun watch(service: ServiceId) = "watch:$service"
 }
 
@@ -76,11 +79,15 @@ fun titleInitialFocus(where: WhereToWatch, remembered: String? = null): String? 
 
 private val TITLE_LINK_PRIORITY = listOf(ServiceId.NETFLIX, ServiceId.MAX)
 
-/** Redosled fokusa E2: dugmad za gledanje u koloni; bez njih Try again / Back to results. */
-fun titleGrid(where: WhereToWatch): FocusGrid<String> = FocusGrid(
+/**
+ * Redosled fokusa E2: dugmad za gledanje u koloni; bez njih Try again / Back to results.
+ * Priča 2.8: naslov bez usluge u regionu ([WhereToWatch.NotInRegion]) ima „Find something similar“ iznad Back-a, ako [similar].
+ */
+fun titleGrid(where: WhereToWatch, similar: Boolean = false): FocusGrid<String> = FocusGrid(
     when (where) {
         is WhereToWatch.Buttons -> where.buttons.map { listOf(TitleFocus.watch(it.service)) }
         WhereToWatch.Failed -> listOf(listOf(TitleFocus.RETRY), listOf(TitleFocus.BACK))
+        is WhereToWatch.NotInRegion -> if (similar) listOf(listOf(TitleFocus.SIMILAR), listOf(TitleFocus.BACK)) else listOf(listOf(TitleFocus.BACK))
         else -> listOf(listOf(TitleFocus.BACK))
     },
 )
@@ -94,6 +101,8 @@ fun TitleScreen(
     /** Zemlja TV-a za poruku „Not available in …“ (#202). */
     country: String = "Serbia",
     onOpenSearchInApp: (service: ServiceId, title: String, originalTitle: String?, yearAndType: String, fromFocus: String) -> Unit,
+    /** Priča 2.8: povratak na E1 sa redom „Similar, streaming in <zemlja>“ za ovaj naslov; null = bez dugmeta. */
+    onFindSimilar: ((TitleCard) -> Unit)? = null,
 ) {
     val state by viewModel.state.collectAsState()
     val card = state.details?.card ?: state.card
@@ -132,7 +141,7 @@ fun TitleScreen(
             )
         }
         FocusHost(
-            grid = titleGrid(state.where),
+            grid = titleGrid(state.where, similar = onFindSimilar != null),
             remembered = rememberedFocus,
             focusTarget = target,
             modifier = Modifier.fillMaxSize().padding(horizontal = AppDimens.safeX, vertical = AppDimens.safeY),
@@ -181,6 +190,16 @@ fun TitleScreen(
                     is WhereToWatch.NotInRegion -> {
                         Text(text = stringResource(R.string.title_not_in_serbia, country), style = AppType.title, color = AppColors.inkPrimary)
                         RentBuy(where.rent, where.buy)
+                        onFindSimilar?.let { find ->
+                            PrimaryButton(
+                                text = stringResource(R.string.title_find_similar),
+                                contentDescription = stringResource(R.string.title_find_similar),
+                                focusRequester = requesterFor(TitleFocus.SIMILAR),
+                                onFocused = { focus(TitleFocus.SIMILAR) },
+                                onClick = { find(state.card) },
+                                modifier = Modifier.width(AppDimens.heroButtonWidth),
+                            )
+                        }
                         BackToResults(requesterFor, focus, onBack)
                     }
                     is WhereToWatch.NoneInstalled -> {

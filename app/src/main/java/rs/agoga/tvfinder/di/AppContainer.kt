@@ -31,7 +31,9 @@ import rs.agoga.tvfinder.domain.port.TmdbPort
 import rs.agoga.tvfinder.domain.usecase.GuardedClaude
 import rs.agoga.tvfinder.domain.usecase.LaunchPlanner
 import rs.agoga.tvfinder.domain.usecase.QueryRouter
+import rs.agoga.tvfinder.domain.usecase.SimilarFinder
 import rs.agoga.tvfinder.domain.usecase.SpendGuard
+import rs.agoga.tvfinder.domain.model.TitleCard
 import rs.agoga.tvfinder.platform.launcher.LauncherAdapter
 import rs.agoga.tvfinder.platform.packages.InstalledAppsAdapter
 import rs.agoga.tvfinder.platform.phoneinput.PhoneInputAdapter
@@ -79,6 +81,10 @@ class AppContainer(context: Context) {
     val checkClaudeKey: suspend () -> AppResult<Unit> = { claude.checkKey(claudePing) }
     val checkTmdbKey: suspend () -> AppResult<Unit> = { tmdbKeyCheck.checkKey() }
     val queryRouter = QueryRouter(tmdb, claude)
+
+    /** Priča 2.8: „Similar, streaming in <zemlja>“; Claude samo kroz [claude] (SpendGuard), dostupnost iz istog keša. */
+    private val similarFinder = SimilarFinder(tmdb, claude, claudeClient)
+    val findSimilar: suspend (List<TitleCard>) -> SimilarFinder.Outcome = { similarFinder.find(it) }
     val launchPlanner = LaunchPlanner(netflixIds, maxIds = maxIds, appleIds = appleIds)
 
     val installedApps: InstalledAppsPort = InstalledAppsAdapter(appContext)

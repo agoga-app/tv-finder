@@ -13,7 +13,9 @@ import rs.agoga.tvfinder.domain.port.SettingsPort
 import rs.agoga.tvfinder.domain.port.TmdbPort
 import rs.agoga.tvfinder.domain.usecase.LaunchPlanner
 import rs.agoga.tvfinder.domain.usecase.QueryRouter
+import rs.agoga.tvfinder.domain.usecase.SimilarFinder
 import rs.agoga.tvfinder.domain.usecase.SpendGuard
+import rs.agoga.tvfinder.domain.model.TitleCard
 
 /**
  * Sve što ViewModel-i ekrana traže od ostatka aplikacije (AD-11: composable ne zove portove, ViewModel zove).
@@ -36,6 +38,8 @@ class UiDeps(
     val checkClaudeKey: (suspend () -> AppResult<Unit>)? = null,
     /** Samoprovera (priča 5.5); null = red „Run self-check“ se ne prikazuje (npr. lažne zavisnosti u testu). */
     val selfCheck: SelfCheckPort? = null,
+    /** Priča 2.8 „Slično i dostupno“: SimilarFinder.find (Claude kroz SpendGuard); null = bez reda „Similar“ i dugmeta na E2. */
+    val findSimilar: (suspend (List<TitleCard>) -> SimilarFinder.Outcome)? = null,
 ) {
     companion object {
         fun from(c: AppContainer) = UiDeps(
@@ -43,6 +47,7 @@ class UiDeps(
             checkTmdbKey = c.checkTmdbKey,
             checkClaudeKey = c.checkClaudeKey,
             selfCheck = c.selfCheck,
+            findSimilar = c.findSimilar,
         )
     }
 }

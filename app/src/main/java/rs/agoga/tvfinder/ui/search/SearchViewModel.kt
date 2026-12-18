@@ -32,9 +32,35 @@ import rs.agoga.tvfinder.domain.model.ServiceId
 import rs.agoga.tvfinder.domain.model.TitleRef
 import rs.agoga.tvfinder.domain.usecase.RegionDetector
 import rs.agoga.tvfinder.domain.usecase.RegionFilter
+import rs.agoga.tvfinder.domain.usecase.SimilarFinder
 
 /** Traka iznad rezultata kad Claude ne radi (EXPERIENCE.md, „Kad Claude ne odgovori“). */
 enum class SearchNotice { CLAUDE_DOWN, LIMIT_REACHED, LIMIT_OFF, CLAUDE_KEY_MISSING }
+
+/**
+ * Priča 2.8 „Slično i dostupno“: stanje reda „Similar, streaming in <zemlja>“ ispod poruke where_nothing_streaming.
+ * Kad stignu predlozi, faza postaje [SearchPhase.Results] sa `similar = true`; ovde ostaju samo stanja bez kartica.
+ */
+enum class SimilarStatus {
+    /** Nije traženo (živa pretraga, „Show all“) ili je prekinuto Back-om. */
+    NOT_ASKED,
+    LOADING,
+
+    /** Claude je odgovorio, ali nijedan predlog nije na podržanoj usluzi u regionu. */
+    NONE,
+
+    /** Limit Off: zahtev nije poslat (SpendGuard). */
+    OFF,
+
+    /** Limit dostignut: zahtev nije poslat. */
+    LIMIT,
+
+    /** Nema Claude ključa ili je odbijen. */
+    KEY,
+
+    /** Greška ili rok (12 s). */
+    FAILED,
+}
 
 /** Greška zbog koje nema rezultata (EXPERIENCE.md, Prazno i greške). */
 enum class SearchFailure { NO_INTERNET, TMDB_DOWN, TMDB_KEY_MISSING, TMDB_KEY_REJECTED }
@@ -55,10 +81,16 @@ sealed interface SearchPhase {
         val notice: SearchNotice?,
         val availability: Map<TitleRef, Availability> = emptyMap(),
         val hiddenCount: Int = 0,
+        /** Priča 2.8: [suggestions] su „Similar, streaming in <zemlja>“ za upit koji ništa ne strimuje. */
+        val similar: Boolean = false,
     ) : SearchPhase
 
     /** Ima naslova, ali nijedan se ne gleda u regionu TV-a (#202): poruka + „Show all results“. */
-    data class NothingStreaming(val text: String, val notice: SearchNotice?) : SearchPhase
+    data class NothingStreaming(
+        val text: String,
+        val notice: SearchNotice?,
+        val similar: SimilarStatus = SimilarStatus.NOT_ASKED,
+    ) : SearchPhase
 
     data class Empty(val text: String, val notice: SearchNotice?) : SearchPhase
     data class Failed(val text: String, val failure: SearchFailure) : SearchPhase
@@ -103,6 +135,8 @@ class SearchViewModel(
     val region: DetectedRegion = DetectedRegion(RegionDetector.FALLBACK, RegionSource.DEFAULT),
     /** „Type on phone“ (Boby #229); null u testovima koji ga ne koriste. */
     private val phoneInput: PhoneInputPort? = null,
+    /** Priča 2.8: SimilarFinder.find (Claude kroz GuardedClaude/SpendGuard + TMDB); null = bez reda „Similar“. */
+    private val findSimilar: (suspend (List<TitleCard>) -> SimilarFinder.Outcome)? = null,
 ) : ScreenViewModel(testScope) {
 
     private val _state = MutableStateFlow(SearchUiState())
@@ -172,6 +206,70 @@ class SearchViewModel(
                         s.copy(phase = phase)
                     }
                 }
+            }
+            // Priča 2.8: upit je gotov, a ništa se ne gleda u regionu -> „Similar, streaming in <zemlja>“.
+            val nothing = _state.value.phase as? SearchPhase.NothingStreaming ?: return@launch
+            val qs = last?.second ?: return@launch
+            if (activeQueryId != query.id) return@launch
+            lookSimilar(query.id, nothing, (qs.titles + qs.suggestions.map { it.card }).distinctBy { it.ref })
+        }
+    }
+
+    /**
+     * Priča 2.8, E2 „Find something similar“: naslov bez usluge u regionu postaje upit na E1 (tekst u traci = naziv),
+     * poruka where_nothing_streaming i isti red „Similar“. „Show all results“ tada pokazuje sam taj naslov.
+     */
+    fun similarTo(card: TitleCard) {
+        running?.cancel()
+        val query = Query(nextQueryId++, card.title)
+        activeQueryId = query.id
+        last = card.title to QueryState(
+            queryId = query.id,
+            titles = listOf(card),
+            suggestions = emptyList(),
+            claude = ClaudeStatus.NotAsked,
+            tmdbDone = true,
+            availability = mapOf(card.ref to Availability.NONE),
+        )
+        val nothing = SearchPhase.NothingStreaming(card.title, null)
+        _state.update { it.copy(query = card.title.take(MAX_QUERY), phase = nothing, showAll = false, focusFirstResult = false) }
+        running = scope.launch { lookSimilar(query.id, nothing, listOf(card)) }
+    }
+
+    private suspend fun lookSimilar(queryId: Long, nothing: SearchPhase.NothingStreaming, originals: List<TitleCard>) {
+        val find = findSimilar ?: return
+        if (originals.isEmpty()) return
+        _state.update { it.copy(phase = nothing.copy(similar = SimilarStatus.LOADING)) }
+        // Kao M1 (#250): neočekivan izuzetak ne ruši aplikaciju; poruka izuzetka se ne čita (može da nosi ključ).
+        val outcome = try {
+            find(originals)
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            SimilarFinder.Outcome.Unavailable(AppError.BadResponse(Backend.ANTHROPIC))
+        }
+        if (activeQueryId != queryId) return
+        val phase: SearchPhase = when (outcome) {
+            is SimilarFinder.Outcome.Found -> if (outcome.suggestions.isEmpty()) {
+                nothing.copy(similar = SimilarStatus.NONE)
+            } else {
+                SearchPhase.Results(
+                    text = nothing.text,
+                    titles = emptyList(),
+                    suggestions = outcome.suggestions,
+                    claudePending = false,
+                    notice = nothing.notice,
+                    availability = outcome.availability,
+                    hiddenCount = originals.size,
+                    similar = true,
+                )
+            }
+            is SimilarFinder.Outcome.Unavailable -> nothing.copy(similar = similarStatusFor(outcome.error))
+        }
+        _state.update { s ->
+            if (phase is SearchPhase.Results) {
+                s.copy(phase = phase, resultsSeq = s.resultsSeq + 1, focusFirstResult = true)
+            } else {
+                s.copy(phase = phase)
             }
         }
     }
@@ -252,9 +350,15 @@ class SearchViewModel(
      * Otkazivanje korutine zatvara OkHttp poziv; Claude rezervacija se knjiži u GuardedClaude (finally, NonCancellable).
      */
     fun cancel() {
+        val phase = _state.value.phase
         activeQueryId = null
         running?.cancel()
         running = null
+        // Priča 2.8: Back dok se traži „Similar“ prekida samo to traženje; poruka i „Show all results“ ostaju.
+        if (phase is SearchPhase.NothingStreaming && phase.similar == SimilarStatus.LOADING) {
+            _state.update { it.copy(phase = phase.copy(similar = SimilarStatus.NOT_ASKED), focusFirstResult = false) }
+            return
+        }
         last = null
         _state.update { it.copy(phase = SearchPhase.Idle, focusFirstResult = false) }
     }
@@ -285,6 +389,17 @@ class SearchViewModel(
                 !qs.tmdbDone || claudePending -> SearchPhase.Loading(text)
                 else -> SearchPhase.Empty(text, notice)
             }
+        }
+
+        /** Čeka se odgovor (upit ili „Similar“): Back tada prekida zahtev (#194, priča 2.8). */
+        fun isWaiting(phase: SearchPhase): Boolean = phase is SearchPhase.Loading ||
+            (phase is SearchPhase.NothingStreaming && phase.similar == SimilarStatus.LOADING)
+
+        fun similarStatusFor(error: AppError): SimilarStatus = when (error) {
+            AppError.LimitOff -> SimilarStatus.OFF
+            AppError.SpendLimitReached -> SimilarStatus.LIMIT
+            is AppError.KeyMissing, is AppError.KeyRejected -> SimilarStatus.KEY
+            else -> SimilarStatus.FAILED
         }
 
         private fun noticeFor(error: AppError): SearchNotice = when (error) {

@@ -74,14 +74,25 @@ fun AppRoot(viewModel: AppViewModel, splashActive: Boolean) {
                 // Prelaz ekrana v2 (DESIGN.md motion): fade 220 ms + pomak 16 dp odozdo.
                 ScreenEnter {
                 when (val screen = entry.screen) {
-                    Screen.Search -> SearchScreen(
-                        viewModel = vm(SearchViewModel::class.java) {
-                            SearchViewModel(
-                                deps.queryRouter::run, deps.keyStore, deps.queryRouter::live,
-                                installedApps = deps.installedApps.installed, region = deps.region.region,
-                                phoneInput = deps.phoneInput,
-                            )
-                        },
+                    Screen.Search -> {
+                    val searchVm = vm(SearchViewModel::class.java) {
+                        SearchViewModel(
+                            deps.queryRouter::run, deps.keyStore, deps.queryRouter::live,
+                            installedApps = deps.installedApps.installed, region = deps.region.region,
+                            phoneInput = deps.phoneInput,
+                            findSimilar = deps.findSimilar,
+                        )
+                    }
+                    // Priča 2.8: zahtev sa E2 „Find something similar“ pokreće isti tok kao na E1.
+                    val similarRequest by viewModel.similarRequest.collectAsState()
+                    LaunchedEffect(similarRequest) {
+                        similarRequest?.let { card ->
+                            viewModel.similarConsumed()
+                            searchVm.similarTo(card)
+                        }
+                    }
+                    SearchScreen(
+                        viewModel = searchVm,
                         rememberedFocus = screenFocus,
                         onFocusChanged = viewModel::rememberFocus,
                         onOpenTitle = { card, from -> viewModel.navigate(Screen.Title(card), fromFocus = from) },
@@ -89,6 +100,7 @@ fun AppRoot(viewModel: AppViewModel, splashActive: Boolean) {
                         onOpenKeys = { from -> viewModel.navigate(Screen.Keys, fromFocus = from) },
                         onRootBack = { rootBack = it },
                     )
+                    }
                     is Screen.Title -> TitleScreen(
                         viewModel = vm(TitleViewModel::class.java) {
                             TitleViewModel(screen.card, deps.tmdb, deps.installedApps, deps.launchPlanner, deps.launcher)
@@ -100,6 +112,7 @@ fun AppRoot(viewModel: AppViewModel, splashActive: Boolean) {
                         onOpenSearchInApp = { service, title, original, yearType, from ->
                             viewModel.navigate(Screen.SearchInApp(service, title, original, yearType), fromFocus = from)
                         },
+                        onFindSimilar = if (deps.findSimilar != null) ({ card -> viewModel.findSimilar(card) }) else null,
                     )
                     is Screen.SearchInApp -> SearchInAppScreen(
                         viewModel = vm(SearchInAppViewModel::class.java) {

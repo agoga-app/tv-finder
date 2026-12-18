@@ -40,6 +40,7 @@ import rs.agoga.tvfinder.domain.port.TmdbPort
 import rs.agoga.tvfinder.domain.usecase.GuardedClaude
 import rs.agoga.tvfinder.domain.usecase.LaunchPlanner
 import rs.agoga.tvfinder.domain.usecase.QueryRouter
+import rs.agoga.tvfinder.domain.usecase.SimilarFinder
 import rs.agoga.tvfinder.domain.usecase.SpendGuard
 import java.time.YearMonth
 
@@ -153,6 +154,8 @@ class TestDeps(
     /** Samoprovera za Settings (priča 5.5); null = red se ne prikazuje. */
     val selfCheck: SelfCheckPort? = null,
     val installed: FakeInstalled = FakeInstalled(),
+    /** Priča 2.8: lažni SimilarFinder.find (bez Claude-a i mreže); null = bez reda „Similar“. */
+    findSimilar: (suspend (List<TitleCard>) -> SimilarFinder.Outcome)? = null,
 ) {
     private val settings = FakeSettings()
     private val spendGuard = SpendGuard(settings, settings)
@@ -173,5 +176,6 @@ class TestDeps(
         phoneInput = phone,
         checkTmdbKey = checkTmdbKey,
         selfCheck = selfCheck,
+        findSimilar = findSimilar,
     )
 }

@@ -53,6 +53,21 @@ class AppViewModel(root: Screen = Screen.Search) : ViewModel() {
         _stack.update { it.dropLast(1) + it.last().copy(focusKey = fromFocus) + BackStackEntry(screen, id = nextId++) }
     }
 
+    private val _similarRequest = MutableStateFlow<TitleCard?>(null)
+
+    /** Priča 2.8: naslov za koji E1 treba da potraži „Similar“ (E2 „Find something similar“); E1 ga troši. */
+    val similarRequest: StateFlow<TitleCard?> = _similarRequest.asStateFlow()
+
+    /** E2 -> E1: skida ekrane do korena (E1) i ostavlja zahtev za „Similar“. */
+    fun findSimilar(card: TitleCard) {
+        _stack.update { listOf(it.first()) }
+        _similarRequest.value = card
+    }
+
+    fun similarConsumed() {
+        _similarRequest.value = null
+    }
+
     /** Jedan korak nazad. Vraća false na korenu (tada Back pripada sistemu). */
     fun back(): Boolean {
         if (!canGoBack) return false

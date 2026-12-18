@@ -152,10 +152,10 @@ fun initialRailIndex(rail: List<String>, remembered: String?): Int = rail.indexO
 
 /**
  * Back na E1 (#200): ako ima rezultata (ili poruke) i fokus nije u polju upita, prvi Back vraća fokus u polje.
- * Tokom čekanja (Loading) Back uvek ostaje u aplikaciji i prekida upit, bez obzira gde je fokus (#194).
+ * Tokom čekanja (Loading, i traženje „Similar“, priča 2.8) Back uvek ostaje u aplikaciji i prekida upit, bez obzira gde je fokus (#194).
  */
 fun searchConsumesBack(state: SearchUiState, focusedKey: String?): Boolean =
-    state.phase is SearchPhase.Loading || (focusedKey != SearchFocus.QUERY && state.phase !is SearchPhase.Idle)
+    SearchViewModel.isWaiting(state.phase) || (focusedKey != SearchFocus.QUERY && state.phase !is SearchPhase.Idle)
 
 /** Ime zemlje za poruke, npr. "Serbia" (#202). */
 fun countryName(region: DetectedRegion): String =
@@ -220,7 +220,7 @@ fun SearchScreen(
             state.phone != null -> viewModel.dismissPhoneInput()
             else -> {
                 // #194: Back tokom čekanja prekida upit; tekst ostaje u polju, fokus ide u polje.
-                if (state.phase is SearchPhase.Loading) viewModel.cancel()
+                if (SearchViewModel.isWaiting(state.phase)) viewModel.cancel()
                 target = FocusTarget(SearchFocus.QUERY, ++targetSeq)
             }
         }
@@ -422,8 +422,22 @@ private fun ColumnScope.Rails(
     onOpenTitle: (TitleCard, String) -> Unit,
 ) {
     results.notice?.let { NoticeBanner(text = noticeText(it), modifier = Modifier.padding(horizontal = AppDimens.safeX, vertical = AppDimens.s2)) }
+    // Priča 2.8: poruka ostaje iznad reda „Similar, streaming in <zemlja>“.
+    if (results.similar) {
+        Text(
+            text = stringResource(R.string.where_nothing_streaming, results.text, country),
+            style = AppType.body,
+            color = AppColors.inkSecondary,
+            modifier = Modifier.padding(horizontal = AppDimens.safeX, vertical = AppDimens.s2),
+        )
+    }
+    val suggestionsHeader = if (results.similar) {
+        stringResource(R.string.similar_header, country)
+    } else {
+        stringResource(R.string.search_suggestions_header)
+    }
     if (results.suggestions.isNotEmpty()) {
-        RailBlock(stringResource(R.string.search_suggestions_header), null, rails.suggestionKeys, rails.suggestions) { i ->
+        RailBlock(suggestionsHeader, null, rails.suggestionKeys, rails.suggestions) { i ->
             val s = results.suggestions[i]
             val key = rails.suggestionKeys[i]
             ResultCard(s.card, stringResource(R.string.search_suggestion_description, cardDescription(s.card), s.reason), key, results, state.installed, country, requesterFor, focus, onOpenTitle)
@@ -566,6 +580,9 @@ private fun ColumnScope.Messages(
         is SearchPhase.NothingStreaming -> {
             phase.notice?.let { NoticeBanner(text = noticeText(it)) }
             Text(text = stringResource(R.string.where_nothing_streaming, phase.text, country), style = AppType.body, color = AppColors.inkSecondary)
+            similarText(phase.similar, phase.notice, country)?.let {
+                Text(text = it, style = AppType.body, color = AppColors.inkMuted)
+            }
             ShowAllButton(requesterFor, focus, viewModel)
         }
         is SearchPhase.Failed -> {
@@ -690,6 +707,21 @@ private fun ResultCard(
         onClick = { onOpen(card, key) },
         logos = where?.logos.orEmpty(),
     )
+}
+
+/**
+ * Priča 2.8: red ispod where_nothing_streaming dok „Similar“ nema kartica. Kad traka iznad već kaže da Claude
+ * ne radi ([notice]), razlog se ne ponavlja.
+ */
+@Composable
+private fun similarText(status: SimilarStatus, notice: SearchNotice?, country: String): String? = when (status) {
+    SimilarStatus.NOT_ASKED -> null
+    SimilarStatus.LOADING -> stringResource(R.string.similar_loading, country)
+    SimilarStatus.NONE -> stringResource(R.string.similar_none, country)
+    SimilarStatus.OFF -> if (notice == null) stringResource(R.string.similar_off) else null
+    SimilarStatus.LIMIT -> if (notice == null) stringResource(R.string.notice_limit_reached) else null
+    SimilarStatus.KEY -> if (notice == null) stringResource(R.string.notice_claude_key_missing) else null
+    SimilarStatus.FAILED -> stringResource(R.string.similar_failed)
 }
 
 @Composable

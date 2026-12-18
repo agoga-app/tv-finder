@@ -48,6 +48,13 @@
     <string name="where_nothing_streaming">Nothing from \"%1$s\" is streaming in %2$s.</string>
     <string name="where_show_all">Show all results</string>
     <string name="where_hidden_count">%1$d more not streaming in %2$s</string>
+    <!-- Priča 2.8 „Slično i dostupno“ (Aleksandar #286): red ispod where_nothing_streaming i dugme na E2. Tekst daje Sally na pregled. -->
+    <string name="similar_header">Similar, streaming in %1$s</string>
+    <string name="similar_loading">Looking for something similar that streams in %1$s…</string>
+    <string name="similar_none">Nothing similar is streaming in %1$s right now.</string>
+    <string name="similar_off">Suggestions are off in Settings, so no similar titles.</string>
+    <string name="similar_failed">Similar titles aren\'t available right now.</string>
+    <string name="title_find_similar">Find something similar</string>
     <string name="search_suggestion_description">%1$s. %2$s</string>
     <string name="search_reason">“%1$s”</string>
     <string name="search_no_titles">No titles match \"%1$s\".</string>

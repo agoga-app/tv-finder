@@ -331,4 +331,31 @@ class ScreenUiTest {
         press(KeyEvent.KEYCODE_DPAD_UP)
         assertFocus(openNetflix, "gore na Netflix")
     }
+
+    /** Priča 2.8: ništa se ne gleda u regionu -> poruka + red „Similar, streaming in Serbia“, fokus na prvi predlog. */
+    @Test
+    fun similar_nothingStreamingShowsSimilarRow() {
+        val similar = card(42, "Similar Show")
+        val asked = mutableListOf<List<rs.agoga.tvfinder.domain.model.TitleCard>>()
+        val deps = TestDeps(
+            tmdb = FakeTmdb(availability = rs.agoga.tvfinder.domain.model.Availability.NONE),
+            findSimilar = { originals ->
+                asked += originals
+                rs.agoga.tvfinder.domain.usecase.SimilarFinder.Outcome.Found(
+                    listOf(rs.agoga.tvfinder.domain.model.Suggestion(similar, "Same mood.")),
+                    mapOf(similar.ref to rs.agoga.tvfinder.domain.model.Availability(listOf(NETFLIX), emptyList(), emptyList())),
+                )
+            },
+        )
+        show(deps)
+        assertFocus(query)
+        type(query, "dark")
+        inputOf(query).performImeAction()
+        val country = "Serbia"
+        runCatching { rule.waitUntil(5_000) { rule.onAllNodesWithText(s(R.string.similar_header, country)).fetchSemanticsNodes().isNotEmpty() } }
+        rule.onNodeWithText(s(R.string.similar_header, country)).assertExists()
+        rule.onNodeWithText(s(R.string.where_nothing_streaming, "dark", country)).assertExists()
+        assertFocusStartsWith(s(R.string.poster_card_description, "Similar Show", "2017", s(R.string.type_series)), "prvi predlog")
+        assertTrue("Claude-u idu traženi naslovi", asked.single().isNotEmpty())
+    }
 }
