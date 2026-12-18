@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import rs.agoga.tvfinder.domain.model.ServiceId
 import rs.agoga.tvfinder.domain.model.TitleCard
+import rs.agoga.tvfinder.ui.search.SearchFocus
 
 /** Ekrani aplikacije (AD-11, EXPERIENCE.md). */
 sealed interface Screen {
@@ -60,7 +61,8 @@ class AppViewModel(root: Screen = Screen.Search) : ViewModel() {
 
     /** E2 -> E1: skida ekrane do korena (E1) i ostavlja zahtev za „Similar“. */
     fun findSimilar(card: TitleCard) {
-        _stack.update { listOf(it.first()) }
+        // N5 (pregled 2.8): na E1 fokus ide u polje upita (zapamćena kartica sa E2 više ne postoji).
+        _stack.update { listOf(it.first().copy(focusKey = SearchFocus.QUERY)) }
         _similarRequest.value = card
     }
 

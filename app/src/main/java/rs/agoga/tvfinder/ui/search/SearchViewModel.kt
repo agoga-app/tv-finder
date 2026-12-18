@@ -160,6 +160,14 @@ class SearchViewModel(
     fun onQueryChange(text: String) {
         val clipped = text.take(MAX_QUERY)
         if (clipped == _state.value.query) return
+        // N2 (pregled 2.8): izmena upita prekida traženje „Similar“; poruka ostaje bez reda „Looking…“.
+        val waiting = _state.value.phase as? SearchPhase.NothingStreaming
+        if (waiting?.similar == SimilarStatus.LOADING) {
+            running?.cancel()
+            running = null
+            activeQueryId = null
+            _state.update { it.copy(phase = waiting.copy(similar = SimilarStatus.NOT_ASKED)) }
+        }
         _state.update { it.copy(query = clipped) }
         // Živa pretraga: posle 3 slova i 300 ms (AD-3); fokus ostaje u polju.
         if (clipped.trim().length < LIVE_MIN_CHARS) return
@@ -239,6 +247,11 @@ class SearchViewModel(
     private suspend fun lookSimilar(queryId: Long, nothing: SearchPhase.NothingStreaming, originals: List<TitleCard>) {
         val find = findSimilar ?: return
         if (originals.isEmpty()) return
+        // N1 (pregled 2.8): glavni upit je već video da Claude ne radi -> ne trošimo limit tokom ispada Anthropic-a.
+        if (nothing.notice == SearchNotice.CLAUDE_DOWN) {
+            _state.update { it.copy(phase = nothing.copy(similar = SimilarStatus.FAILED)) }
+            return
+        }
         _state.update { it.copy(phase = nothing.copy(similar = SimilarStatus.LOADING)) }
         // Kao M1 (#250): neočekivan izuzetak ne ruši aplikaciju; poruka izuzetka se ne čita (može da nosi ključ).
         val outcome = try {
@@ -247,7 +260,9 @@ class SearchViewModel(
             if (e is CancellationException) throw e
             SimilarFinder.Outcome.Unavailable(AppError.BadResponse(Backend.ANTHROPIC))
         }
-        if (activeQueryId != queryId) return
+        // M1 (pregled 2.8): kasni ishod ne prepisuje „Show all results“, novi upit ni prekid (stanje više nije LOADING).
+        val cur = _state.value
+        if (activeQueryId != queryId || cur.showAll || (cur.phase as? SearchPhase.NothingStreaming)?.similar != SimilarStatus.LOADING) return
         val phase: SearchPhase = when (outcome) {
             is SimilarFinder.Outcome.Found -> if (outcome.suggestions.isEmpty()) {
                 nothing.copy(similar = SimilarStatus.NONE)
@@ -335,6 +350,11 @@ class SearchViewModel(
     /** „Show all results“ (#202): isti upit, bez filtera po regionu; fokus ide na prvi rezultat. */
     fun showAll() {
         val (text, qs) = last ?: return
+        // M1 (pregled 2.8): „Show all“ dok se traži „Similar“ prekida to traženje.
+        if (isWaiting(_state.value.phase)) {
+            running?.cancel()
+            running = null
+        }
         val phase = reduce(text, qs, showAll = true)
         _state.update { s ->
             s.copy(phase = phase, showAll = true, resultsSeq = s.resultsSeq + 1, focusFirstResult = phase is SearchPhase.Results)

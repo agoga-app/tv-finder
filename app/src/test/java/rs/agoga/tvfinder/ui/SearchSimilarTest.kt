@@ -192,4 +192,88 @@ class SearchSimilarTest {
         assertFalse(TitleFocus.SIMILAR in titleGrid(notIn))
         assertFalse(TitleFocus.SIMILAR in titleGrid(WhereToWatch.NoneInstalled(listOf("Netflix"), emptyList(), emptyList()), similar = true))
     }
+
+    // --- Ispravke po pregledu 2.8 (#290) ---
+
+    /** M1: „Show all results“ dok se traži „Similar“ ostaje, kasni ishod (pun ili prazan) ga ne prepisuje. */
+    @Test fun m1_showAllWhileLookingIsNotOverwritten() = runTest {
+        for (late in listOf(found, SimilarFinder.Outcome.Found(emptyList(), emptyMap()))) {
+            val gate = CompletableDeferred<SimilarFinder.Outcome>()
+            val vm = vmWith(backgroundScope) { gate.await() }
+            vm.onQueryChange("shogun")
+            vm.submit()
+            runCurrent()
+            assertEquals(SearchPhase.NothingStreaming("shogun", null, SimilarStatus.LOADING), vm.state.value.phase)
+            vm.showAll()
+            gate.complete(late)
+            runCurrent()
+            val phase = vm.state.value.phase as SearchPhase.Results
+            assertFalse(phase.similar)
+            assertEquals(listOf(shogun), phase.titles)
+            assertTrue(vm.state.value.showAll)
+        }
+    }
+
+    /** M1, E2 put: isto posle „Find something similar“. */
+    @Test fun m1_showAllAfterTitleScreenIsNotOverwritten() = runTest {
+        val gate = CompletableDeferred<SimilarFinder.Outcome>()
+        val vm = vmWith(backgroundScope) { gate.await() }
+        vm.similarTo(shogun)
+        runCurrent()
+        vm.showAll()
+        gate.complete(found)
+        runCurrent()
+        val phase = vm.state.value.phase as SearchPhase.Results
+        assertFalse(phase.similar)
+        assertEquals(listOf(shogun), phase.titles)
+    }
+
+    /** N1: glavni upit je dobio Claude grešku (CLAUDE_DOWN) -> „Similar“ odmah FAILED, 0 Claude poziva. */
+    @Test fun n1_claudeDownSkipsSimilarCall() = runTest {
+        var calls = 0
+        val down = { q: rs.agoga.tvfinder.domain.model.Query ->
+            flowOf(
+                QueryState(
+                    q.id, listOf(shogun), emptyList(), ClaudeStatus.Unavailable(AppError.ServiceDown(Backend.ANTHROPIC)),
+                    tmdbDone = true, availability = mapOf(shogun.ref to Availability.NONE),
+                ),
+            )
+        }
+        val vm = vmWith(backgroundScope, down) { calls++; found }
+        vm.onQueryChange("shogun")
+        vm.submit()
+        runCurrent()
+        assertEquals(0, calls)
+        val phase = vm.state.value.phase as SearchPhase.NothingStreaming
+        assertEquals(SimilarStatus.FAILED, phase.similar)
+    }
+
+    /** N2: izmena upita dok se traži „Similar“ prekida traženje. */
+    @Test fun n2_typingStopsSimilarLookup() = runTest {
+        val cancelled = CompletableDeferred<Unit>()
+        val vm = vmWith(backgroundScope) {
+            try {
+                awaitCancellation()
+            } finally {
+                cancelled.complete(Unit)
+            }
+        }
+        vm.onQueryChange("shogun")
+        vm.submit()
+        runCurrent()
+        vm.onQueryChange("sh")
+        runCurrent()
+        assertTrue(cancelled.isCompleted)
+        assertEquals(SearchPhase.NothingStreaming("shogun", null, SimilarStatus.NOT_ASKED), vm.state.value.phase)
+    }
+
+    /** N5: E2 „Find something similar“ vraća na E1 sa fokusom u polju upita. */
+    @Test fun n5_findSimilarFocusesQueryOnRoot() {
+        val app = AppViewModel()
+        app.navigate(rs.agoga.tvfinder.ui.Screen.Title(shogun), fromFocus = "t:tv:1")
+        app.findSimilar(shogun)
+        assertEquals(1, app.stack.value.size)
+        assertEquals(SearchFocus.QUERY, app.stack.value.single().focusKey)
+        assertEquals(shogun, app.similarRequest.value)
+    }
 }
