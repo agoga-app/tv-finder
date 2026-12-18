@@ -67,6 +67,7 @@ Od #187 do #233 tim je radio u **prototip modu**: vertikalni rezovi do radne apl
 | 2.5 Predlozi i poruke | DELIMIČNO | 0.2-proto | T10 nije meren, prikaz vremena u Diagnostics ne postoji; jedna poruka još kaže „try saying a title“ (5.6) |
 | **2.6 Region i filter** | **NOVO**, GOTOVO U PROTOTIPU | 0.3-proto | FR-17 (#202, #203, #208) |
 | **2.7 Type on phone** | **NOVO**, GOTOVO U PROTOTIPU | 0.8-pilot | FR-16 (#227–#232); bezbednosni pregled QR servera u 5.1 |
+| **2.8 Slično i dostupno** | **NOVO**, URAĐENO (čeka pregled i TV) | 0.13-pilot | Aleksandar #286, Boby #287; grana `dev/2.8-similar` |
 | 3.1, 3.2 Glas | ODLOŽENO | — | #228 |
 | 4.1 Detalji i dostupnost | GOTOVO U PROTOTIPU | 0.2–0.3 | region umesto RS; T9 (provider ID-jevi) nije upisan (5.6) |
 | 4.2 Title | GOTOVO U PROTOTIPU | 0.2-proto, fokus 0.8 | |
@@ -648,6 +649,27 @@ Kao Aleksandar, želim da skeniram QR kod telefonom i na telefonu otkucam ili iz
 **I** kad TV nema LAN adresu: „This TV isn't on a home network right now, so your phone can't reach it.“
 **I** JVM testovi: QR bit po bit prema referentnom enkoderu, server (token, 404, 413, 400, istek, zatvaranje) na pravom soketu sa lažnim satom
 **I** na TV-u: iPhone kamera čita QR sa kauča i upit stiže (TV smoke §12.1).
+
+### Priča 2.8: Slično i dostupno — NOVO (0.13)
+
+**Stanje:** URAĐENO (Amelia, 0.13-pilot, grana `dev/2.8-similar`); čeka pregled, Muratove scenarije i TV.
+
+Kao Aleksandar, kad ono što tražim ne ide ni na jednoj usluzi u mojoj zemlji, želim odmah da vidim nešto slično što MOGU da gledam, umesto samo poruke.
+
+**Poštuje:** FR-4, FR-6, FR-17, AD-4 (SpendGuard), AD-14 (bez novog hosta), AD-15 (RegionPort), NFR-4. **Zašto:** Aleksandar #286, Boby #287.
+
+**Kriterijumi prihvatanja:**
+
+**Dato** potvrđen upit na E1 čiji TMDB naslovi postoje, ali nijedan se ne gleda u regionu TV-a (poruka „Nothing from "{upit}" is streaming in {zemlja}.“)
+**Kada** upit završi
+**Onda** Claude dobija do 3 tražena naslova (naziv, godina, tip, originalni naziv) i zemlju, poseban sistemski prompt, ista šema odgovora; vraća do 12 kandidata
+**I** svaki kandidat se razrešava u TMDB (naziv + godina ±1 + tip), original i duplikati se izbacuju, a ostaju SAMO oni za koje TMDB watch/providers za region kaže flatrate na usluzi iz kataloga; najviše 8, najviše 4 TMDB poziva odjednom, isti keš kao kartice
+**I** ispod poruke red „Similar, streaming in {zemlja}“ sa istim karticama (značke, fokus, panel sa razlogom), fokus na prvu; „{n} more not streaming in {zemlja}“ i „Show all results“ ostaju
+**I** dok traje: „Looking for something similar that streams in {zemlja}…“; Back tada prekida traženje (poruka i „Show all results“ ostaju)
+**I** limit Off ili dostignut, ili nema Claude ključa: nijedan zahtev, kratka poruka („Suggestions are off in Settings, so no similar titles.“); Claude greška ili rok 12 s: „Similar titles aren't available right now.“; ništa dostupno: „Nothing similar is streaming in {zemlja} right now.“; bez pada i bez ključa u poruci
+**I** E2 naslova bez usluge u regionu ima dugme „Find something similar“: vraća na E1 (naziv u traci, ista poruka i isti red), Back sa E1 ide kao i inače
+**I** bez nove biblioteke, dozvole i hosta
+**I** JVM testovi: filter (flatrate na podržanoj usluzi), original, najviše 8, limit Off = 0 zahteva, prazno, greška, rok na virtuelnom vremenu, Back, kasni odgovor posle novog upita, E2 ulaz; Compose UI test reda (emulator, Boby).
 
 ---
 
