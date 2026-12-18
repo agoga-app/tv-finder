@@ -8,6 +8,7 @@ import rs.agoga.tvfinder.domain.port.ClaudePingPort
 import rs.agoga.tvfinder.domain.port.ClaudeReply
 import rs.agoga.tvfinder.domain.port.RecommendationPort
 import rs.agoga.tvfinder.domain.port.SettingsPort
+import rs.agoga.tvfinder.domain.port.SimilarPort
 
 /** Claude poziv kroz SpendGuard (AD-4): reserve pre, knjiženje u finally pod NonCancellable. */
 class GuardedClaude(
@@ -18,6 +19,15 @@ class GuardedClaude(
     suspend fun ask(query: String): AppResult<ClaudeAnswer> {
         val q = QueryText.clip(query)
         return guarded { model -> port.ask(q, model) }
+    }
+
+    /**
+     * Priča 2.8 „Slično i dostupno“: isti put kroz SpendGuard. Limit Off ili dostignut -> nema zahteva (LimitOff /
+     * SpendLimitReached). [seed] se skraćuje na [SEED_MAX] znakova.
+     */
+    suspend fun similar(port: SimilarPort, seed: String): AppResult<ClaudeAnswer> {
+        val s = seed.take(SEED_MAX)
+        return guarded { model -> port.similar(s, model) }
     }
 
     /**
@@ -55,5 +65,10 @@ class GuardedClaude(
             is ClaudeReply.Answered -> AppResult.Ok(done.answer)
             is ClaudeReply.Failed -> AppResult.Err(done.error)
         }
+    }
+
+    companion object {
+        /** Do tri naslova po ~110 znakova (ClaudePrompt.similarSeed). */
+        const val SEED_MAX = 600
     }
 }

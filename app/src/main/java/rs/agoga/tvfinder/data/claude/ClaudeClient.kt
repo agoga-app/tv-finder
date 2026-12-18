@@ -41,6 +41,7 @@ import rs.agoga.tvfinder.domain.port.ClaudeReply
 import rs.agoga.tvfinder.domain.port.KeyStorePort
 import rs.agoga.tvfinder.domain.port.RecommendationPort
 import rs.agoga.tvfinder.domain.port.RegionPort
+import rs.agoga.tvfinder.domain.port.SimilarPort
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 
@@ -55,11 +56,18 @@ class ClaudeClient(
     private val url: String,
     private val region: RegionPort,
     private val io: CoroutineDispatcher = Dispatchers.IO,
-) : RecommendationPort, ClaudePingPort {
+) : RecommendationPort, ClaudePingPort, SimilarPort {
     private val http = http.newBuilder().callTimeout(DEADLINE_S, TimeUnit.SECONDS).build()
 
     override suspend fun ask(query: String, model: String): ClaudeReply =
         send(requestBody(query.trim().take(Query.MAX_LENGTH), model, region.region.code), ::parseResponse)
+
+    /**
+     * Priča 2.8 „Slično i dostupno“: isti poziv i ista šema kao [ask], drugi sistemski prompt; do [SIMILAR_MAX]
+     * predloga (aplikacija posle zadržava samo one koji se gledaju u regionu). Zove se samo kroz GuardedClaude.similar.
+     */
+    override suspend fun similar(seed: String, model: String): ClaudeReply =
+        send(similarBody(seed, model, region.region.code)) { parseResponse(it, SIMILAR_MAX) }
 
     /**
      * 5.6 (priča 2.3): provera ključa najmanjim zahtevom (jedna reč, [PING_MAX_TOKENS], effort low, bez sistemskog
@@ -114,6 +122,13 @@ class ClaudeClient(
         const val PING_MAX_TOKENS = 16
         const val PING_TEXT = "ping"
 
+        /** Najviše predloga koje „Slično“ prihvata od Claude-a (prompt traži 10–12, prikaz najviše 8). */
+        const val SIMILAR_MAX = 12
+
+        /** Telo zahteva za „Slično“ (priča 2.8): [ClaudePrompt.similarSystem] + ista šema kao upit. */
+        fun similarBody(seed: String, model: String, regionCode: String): JsonObject =
+            body(seed, model, ClaudePrompt.similarSystem(regionCode))
+
         /** Prazan odgovor za uspešnu proveru ključa (ping nema predloge). */
         val PING_OK = ClaudeAnswer(ClaudeIntent.UNCLEAR, emptyList(), emptyList())
 
@@ -145,17 +160,22 @@ class ClaudeClient(
                 .sumOf { u.long(it) ?: 0L }
             ClaudeUsage(model = root.str("model") ?: "", inputTokens = input, outputTokens = u.long("output_tokens") ?: 0L)
         }
+        /** Obični upit: 3–6 predloga (prompt). */
+        const val MAX_RECOMMENDATIONS = 6
         private val JSON = "application/json".toMediaType()
         private val BAD = AppError.BadResponse(Backend.ANTHROPIC)
 
-        fun requestBody(query: String, model: String, regionCode: String): JsonObject = buildJsonObject {
+        fun requestBody(query: String, model: String, regionCode: String): JsonObject =
+            body(query, model, ClaudePrompt.system(regionCode))
+
+        private fun body(content: String, model: String, system: String): JsonObject = buildJsonObject {
             put("model", model)
             put("max_tokens", MAX_TOKENS)
-            put("system", ClaudePrompt.system(regionCode))
+            put("system", system)
             putJsonArray("messages") {
                 addJsonObject {
                     put("role", "user")
-                    put("content", query)
+                    put("content", content)
                 }
             }
             putJsonObject("output_config") {
@@ -168,7 +188,7 @@ class ClaudeClient(
         }
 
         /** Odgovor Messages API-ja -> ClaudeReply; sve što ne valja je BadResponse sa usage ako postoji. */
-        fun parseResponse(body: String): ClaudeReply {
+        fun parseResponse(body: String, maxRecommendations: Int = MAX_RECOMMENDATIONS): ClaudeReply {
             val root = try {
                 Http.json.parseToJsonElement(body) as? JsonObject
             } catch (_: Exception) {
@@ -183,12 +203,12 @@ class ClaudeClient(
                 .filterIsInstance<JsonObject>()
                 .filter { it.str("type") == "text" }
                 .joinToString("") { it.str("text").orEmpty() }
-            val answer = parseAnswer(text) ?: return ClaudeReply.Failed(BAD, usage, maybeReachedServer = true)
+            val answer = parseAnswer(text, maxRecommendations) ?: return ClaudeReply.Failed(BAD, usage, maybeReachedServer = true)
             return ClaudeReply.Answered(answer, usage)
         }
 
         /** Tekst sa JSON objektom po šemi -> ClaudeAnswer; odbrambeno (višak teksta oko objekta, prazna polja). */
-        fun parseAnswer(text: String): ClaudeAnswer? {
+        fun parseAnswer(text: String, maxRecommendations: Int = MAX_RECOMMENDATIONS): ClaudeAnswer? {
             val start = text.indexOf('{')
             val end = text.lastIndexOf('}')
             if (start < 0 || end <= start) return null
@@ -217,7 +237,7 @@ class ClaudeClient(
                     mediaType = type,
                     reason = r.str("reason")?.trim().orEmpty(),
                 )
-            }.take(6)
+            }.take(maxRecommendations)
             return ClaudeAnswer(intent, queries, recs)
         }
 

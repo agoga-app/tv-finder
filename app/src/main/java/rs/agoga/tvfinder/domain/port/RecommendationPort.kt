@@ -28,3 +28,11 @@ interface RecommendationPort {
     /** [query] je već skraćen na 300 znakova; [model] iz podešavanja. */
     suspend fun ask(query: String, model: String): ClaudeReply
 }
+
+/**
+ * Priča 2.8 „Slično i dostupno“: Claude predlaže naslove slične traženom ([seed] pravi ClaudePrompt.similarSeed).
+ * Kao i [RecommendationPort]: adapter ne zove SpendGuard (to radi GuardedClaude.similar) i ne hvata CancellationException.
+ */
+interface SimilarPort {
+    suspend fun similar(seed: String, model: String): ClaudeReply
+}

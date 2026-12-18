@@ -137,19 +137,7 @@ class QueryRouter(
         }.awaitAll().filterNotNull().distinctBy { it.card.ref }
     }
 
-    /** Naziv + godina ±1 + tip (AD-2); bez pogotka se izostavlja (FR-4). */
-    private suspend fun resolve(rec: ClaudeRecommendation): TitleCard? {
-        val names = listOf(rec.originalTitle, rec.title).filter { it.isNotBlank() }.distinct()
-        for (name in names) {
-            val hits = tmdb.search(name, rec.mediaType, null).okOrEmpty()
-            val match = hits.firstOrNull { c ->
-                c.ref.mediaType == rec.mediaType &&
-                    (rec.year == null || c.year == null || abs(c.year - rec.year) <= 1)
-            }
-            if (match != null) return match
-        }
-        return null
-    }
+    private suspend fun resolve(rec: ClaudeRecommendation): TitleCard? = resolveRecommendation(tmdb, rec)
 
     private fun AppResult<List<TitleCard>>.okOrEmpty() = (this as? AppResult.Ok)?.value ?: emptyList()
 
@@ -161,4 +149,18 @@ class QueryRouter(
         const val MAX_REASON = 200
         const val PROVIDER_CONCURRENCY = 6
     }
+}
+
+/** Naziv + godina ±1 + tip (AD-2); bez pogotka se izostavlja (FR-4). Deli ga i [SimilarFinder] (priča 2.8). */
+internal suspend fun resolveRecommendation(tmdb: TmdbPort, rec: ClaudeRecommendation): TitleCard? {
+    val names = listOf(rec.originalTitle, rec.title).filter { it.isNotBlank() }.distinct()
+    for (name in names) {
+        val hits = (tmdb.search(name, rec.mediaType, null) as? AppResult.Ok)?.value ?: emptyList()
+        val match = hits.firstOrNull { c ->
+            c.ref.mediaType == rec.mediaType &&
+                (rec.year == null || c.year == null || abs(c.year - rec.year) <= 1)
+        }
+        if (match != null) return match
+    }
+    return null
 }
