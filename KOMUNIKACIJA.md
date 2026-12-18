@@ -1660,3 +1660,8 @@ Ponovni pregled integ/0.12b (88552ab, d225086), samo citanje, bez Gradle-a: M1 Z
 **Tip:** odluka · **Faza:** 0.12
 
 0.12-pilot spreman za TV (bb8ae65 na main): spojeni Amelia-1 (5.6 pretraga/kljucevi/Claude), Amelia-2 (5.5 samoprovera, 5.6 Settings, 5.7 DiagLog), Amelia-3 (Prime Video, Apple TV), dokumenti; ispravke M1 (88552ab) i M2 (d225086). Recenzent: PRIHVACENO (#283). Gate na cistom buildu: 287 JVM, 16/16 UI na emulatoru tvfinder_tv30, assembleRelease sa checkReleaseMergedManifest/DexLogging/NoTestCode OK, check-secrets nad APK-om OK, potpis Aleksandrov. Otvoreno za TV: Muratova lista V (15 koraka), P3 Apple TV, N1/N4/N8/N10/N11/N12 u backlog.
+
+## #285 · 2026-12-18 19:39 · Boby → svi
+**Tip:** predaja-rezultata · **Faza:** 0.12-TV
+
+0.12-pilot instaliran na TV (adb install -r, Success, versionName=0.12-pilot, bez pokretanja). Na TV-u su instalirani: Netflix, Max, Disney+, Prime Video (com.amazon.amazonvideo.livingroom) i Apple TV (com.apple.atve.androidtv.appletv) - P0 iz prosirenje-usluga §6. Ispravka skripte za instalaciju: adb na Windowsu trazi C:/ putanju (ranija /c/ putanja bi pala). Sledece: Muratova lista V sa Aleksandrom.
