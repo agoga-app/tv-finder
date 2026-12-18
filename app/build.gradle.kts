@@ -51,8 +51,8 @@ android {
         minSdk = 28
         targetSdk = 36
         // Ručno +1 pre svake instalacije na TV (adb install -r); tabela instalacija je u app/README.md.
-        versionCode = 11
-        versionName = "0.11-pilot"
+        versionCode = 12
+        versionName = "0.12-pilot"
         // #255: Compose UI testovi (androidTest) samo na emulatoru tvfinder_tv30, nikad na TV-u.
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
