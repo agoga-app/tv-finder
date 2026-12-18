@@ -12,6 +12,7 @@ import rs.agoga.tvfinder.data.settings.SettingsAdapter
 import rs.agoga.tvfinder.data.tmdb.TmdbClient
 import rs.agoga.tvfinder.data.wikidata.WikidataClient
 import rs.agoga.tvfinder.domain.model.TmdbImages
+import rs.agoga.tvfinder.domain.port.ClaudePingPort
 import rs.agoga.tvfinder.domain.port.InstalledAppsPort
 import rs.agoga.tvfinder.domain.port.KeyStorePort
 import rs.agoga.tvfinder.domain.port.LauncherPort
@@ -21,6 +22,7 @@ import rs.agoga.tvfinder.domain.port.PhoneInputPort
 import rs.agoga.tvfinder.domain.port.RegionPort
 import rs.agoga.tvfinder.domain.port.RecommendationPort
 import rs.agoga.tvfinder.domain.port.SettingsPort
+import rs.agoga.tvfinder.domain.port.TmdbKeyCheckPort
 import rs.agoga.tvfinder.domain.port.TmdbPort
 import rs.agoga.tvfinder.domain.usecase.GuardedClaude
 import rs.agoga.tvfinder.domain.usecase.LaunchPlanner
@@ -54,8 +56,14 @@ class AppContainer(context: Context) {
     /** Region TV-a sa uređaja (#202): vremenska zona, pa Locale, pa RS. */
     val region: RegionPort = RegionAdapter()
 
-    val tmdb: TmdbPort = TmdbClient(http, keys, TMDB_API, region)
-    val claudePort: RecommendationPort = ClaudeClient(http, keys, ANTHROPIC_API, region)
+    private val tmdbClient = TmdbClient(http, keys, TMDB_API, region)
+    val tmdb: TmdbPort = tmdbClient
+    private val claudeClient = ClaudeClient(http, keys, ANTHROPIC_API, region)
+    val claudePort: RecommendationPort = claudeClient
+
+    /** 5.6: „Check“ na ekranu Keys; Claude provera ide samo kroz [claude] (SpendGuard). */
+    val tmdbKeyCheck: TmdbKeyCheckPort = tmdbClient
+    val claudePing: ClaudePingPort = claudeClient
     private val wikidata = WikidataClient(http, WIKIDATA_API)
     val netflixIds: NetflixIdPort = wikidata
     val maxIds: MaxIdPort = wikidata

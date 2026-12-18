@@ -126,4 +126,19 @@
     <string name="keys_state_saved_plain">Saved</string>
     <string name="keys_incomplete">Key looks incomplete. Paste it again.</string>
     <string name="keys_state_rejected">Rejected. Paste a new one.</string>
+    <!-- 5.6: Check (TMDB /3/configuration; Claude kroz SpendGuard) i Remove sa potvrdom. -->
+    <string name="keys_check">Check</string>
+    <string name="keys_check_description">Check the %1$s</string>
+    <string name="keys_remove">Remove</string>
+    <string name="keys_remove_confirm">Confirm</string>
+    <string name="keys_remove_description">Remove the %1$s from this TV</string>
+    <string name="keys_remove_confirm_description">Press OK again to remove the %1$s</string>
+    <string name="keys_check_running">Checking…</string>
+    <string name="keys_check_ok">Check: key works.</string>
+    <string name="keys_check_rejected">Check: key rejected.</string>
+    <string name="keys_check_not_set">Check: no key saved.</string>
+    <string name="keys_check_network">Check: no connection. Try again.</string>
+    <string name="keys_check_service">Check: service not responding. Try again.</string>
+    <string name="keys_check_limit_off">Check blocked: Claude limit is Off in Settings.</string>
+    <string name="keys_check_limit_reached">Check blocked: monthly Claude limit reached.</string>
 </resources>

@@ -2,6 +2,7 @@ package rs.agoga.tvfinder.ui
 
 import androidx.compose.runtime.staticCompositionLocalOf
 import rs.agoga.tvfinder.di.AppContainer
+import rs.agoga.tvfinder.domain.model.AppResult
 import rs.agoga.tvfinder.domain.port.InstalledAppsPort
 import rs.agoga.tvfinder.domain.port.KeyStorePort
 import rs.agoga.tvfinder.domain.port.LauncherPort
@@ -28,9 +29,17 @@ class UiDeps(
     val spendGuard: SpendGuard,
     val region: RegionPort,
     val phoneInput: PhoneInputPort,
+    /** 5.6: „Check“ za TMDB ključ; null u UI testovima bez provere. */
+    val checkTmdbKey: (suspend () -> AppResult<Unit>)? = null,
+    /** 5.6: „Check“ za Claude ključ, kroz GuardedClaude (SpendGuard). */
+    val checkClaudeKey: (suspend () -> AppResult<Unit>)? = null,
 ) {
     companion object {
-        fun from(c: AppContainer) = UiDeps(c.queryRouter, c.tmdb, c.installedApps, c.launchPlanner, c.launcher, c.keys, c.settings, c.spendGuard, c.region, c.phoneInput)
+        fun from(c: AppContainer) = UiDeps(
+            c.queryRouter, c.tmdb, c.installedApps, c.launchPlanner, c.launcher, c.keys, c.settings, c.spendGuard, c.region, c.phoneInput,
+            checkTmdbKey = { c.tmdbKeyCheck.checkKey() },
+            checkClaudeKey = { c.claude.checkKey(c.claudePing) },
+        )
     }
 }
 

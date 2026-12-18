@@ -1,5 +1,7 @@
 package rs.agoga.tvfinder.ui
 
+import rs.agoga.tvfinder.domain.model.AppResult
+import androidx.compose.ui.test.onAllNodesWithText
 import android.view.KeyEvent
 import androidx.activity.ComponentActivity
 import androidx.annotation.StringRes
@@ -288,6 +290,31 @@ class ScreenUiTest {
                 texts.any { it.contains(leak) }
             }, useUnmergedTree = true).fetchSemanticsNodes().let { assertEquals("čvorovi sa '$leak'", 0, it.size) }
         }
+    }
+
+    /** 5.6: Check i Remove u redu ključa; Remove traži drugi OK, posle brisanja stanje je „Not set“. */
+    @Test
+    fun keys_checkShowsResultAndRemoveNeedsConfirm() {
+        val keys = FakeKeys(KeyState.Saved("WXYZ"))
+        show(TestDeps(keys = keys, checkTmdbKey = { AppResult.Ok(Unit) }), root = Screen.Keys)
+        val tmdbLabel = s(R.string.keys_tmdb)
+        assertFocus(s(R.string.keys_field_description, tmdbLabel))
+        press(KeyEvent.KEYCODE_DPAD_RIGHT)
+        assertFocus(s(R.string.keys_check_description, tmdbLabel))
+        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        rule.waitUntil(3_000) { rule.onAllNodesWithText(s(R.string.keys_check_ok)).fetchSemanticsNodes().isNotEmpty() }
+        press(KeyEvent.KEYCODE_DPAD_RIGHT)
+        assertFocus(s(R.string.keys_remove_description, tmdbLabel))
+        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        assertFocus(s(R.string.keys_remove_confirm_description, tmdbLabel), "prvi OK samo traži potvrdu")
+        rule.onAllNodesWithText(s(R.string.keys_state_missing)).fetchSemanticsNodes().let { assertEquals(0, it.size) }
+        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        rule.waitUntil(3_000) { rule.onAllNodesWithText(s(R.string.keys_state_missing)).fetchSemanticsNodes().isNotEmpty() }
+        // Fokus van dugmeta poništava potvrdu.
+        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        press(KeyEvent.KEYCODE_DPAD_LEFT)
+        press(KeyEvent.KEYCODE_DPAD_RIGHT)
+        assertFocus(s(R.string.keys_remove_description, tmdbLabel))
     }
 
     // ---- E2: početni fokus (0.8-pilot) ----

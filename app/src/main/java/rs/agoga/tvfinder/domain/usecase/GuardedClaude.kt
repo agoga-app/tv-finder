@@ -4,6 +4,7 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import rs.agoga.tvfinder.domain.model.AppResult
 import rs.agoga.tvfinder.domain.model.ClaudeAnswer
+import rs.agoga.tvfinder.domain.port.ClaudePingPort
 import rs.agoga.tvfinder.domain.port.ClaudeReply
 import rs.agoga.tvfinder.domain.port.RecommendationPort
 import rs.agoga.tvfinder.domain.port.SettingsPort
@@ -15,6 +16,20 @@ class GuardedClaude(
     private val settings: SettingsPort,
 ) {
     suspend fun ask(query: String): AppResult<ClaudeAnswer> {
+        val q = QueryText.clip(query)
+        return guarded { model -> port.ask(q, model) }
+    }
+
+    /**
+     * „Check“ za Claude ključ (5.6, priča 2.3): isti put kroz SpendGuard kao pravi upit. Kad je limit Off ili
+     * dostignut, reserve odbija i ništa se ne šalje (LimitOff / SpendLimitReached, NFR-4).
+     */
+    suspend fun checkKey(ping: ClaudePingPort): AppResult<Unit> = when (val r = guarded { model -> ping.ping(model) }) {
+        is AppResult.Ok -> AppResult.Ok(Unit)
+        is AppResult.Err -> r
+    }
+
+    private suspend fun guarded(call: suspend (model: String) -> ClaudeReply): AppResult<ClaudeAnswer> {
         val model = settings.model.value
         val reservation = when (val r = guard.reserve(model)) {
             is SpendGuard.ReserveResult.Denied -> return AppResult.Err(r.error)
@@ -22,7 +37,7 @@ class GuardedClaude(
         }
         var reply: ClaudeReply? = null
         try {
-            reply = port.ask(QueryText.clip(query), model)
+            reply = call(model)
         } finally {
             withContext(NonCancellable) {
                 when (val done = reply) {
