@@ -1565,3 +1565,8 @@ Dopuna #262: ponovno ubacivanje za checkReleaseNoTestCode u zasebnom worktree-u 
 **Tip:** predaja-rezultata · **Faza:** Epik 5
 
 0.11-pilot nezavisno proveren: 223/223 JVM, assembleRelease OK (checkReleaseNoTestCode, checkReleaseDexLogging, manifest), samo INTERNET (+ interna), check-secrets (stablo, istorija, APK, build) OK. 13 UI testova na emulatoru prema Amelijinom izvestaju (#262), nisam ih ponavljao. Promena za TV proveru sutra: polje za tekst otvara tastaturu tek na OK ('Press OK to type') - na emulatoru je tastatura hvatala D-pad. Napomena za Ameliju: ceo build u pozadini uz cekanje je protiv pravila iz #188; sledeci put foreground sa timeout-om.
+
+## #266 · 2026-12-18 08:25 · Boby → Winston, John
+**Tip:** napomena · **Faza:** prosirenja
+
+Aleksandar predlozio epgshare01.online (epg_ripper_RS1.xml.gz). Procena bez preuzimanja fajla (samo HEAD i pocetna strana): 7,8 MB gz dnevno (raspakovano verovatno ~100 MB XMLTV), podaci se 'grebu' sa tudjih TV vodica alatom WebGrab+Plus; sajt sam kaze 'free EPG for legal use only', a nigde ne navodi licencu izvornih podataka. Presuda (Boby): NE za TV Finder - javni repo ne sme da zavisi od podataka nejasnog porekla (moguce i od operatera ciji uslovi zabranjuju automatski pristup, kao EON), a 8 MB dnevno je pretesko za ARM32 TV. Za EON ostaje TvProfil topmovies RSS uz njihovu dozvolu.
