@@ -131,7 +131,9 @@ class Story02ReleaseContractTest {
         assertFalse("zastareo komentar iz 0.1", rules.contains("dodaju priče koje uvode te biblioteke"))
         // Pravilo se proverava i na stvarnom release APK-u: checkReleaseDexLogging uz assembleRelease i check.
         assertTrue(script.contains("abstract class CheckDexLoggingTask"))
-        assertTrue(script.contains("\"Landroid/util/Log;\""))
+        // N10: parser dex-a je u buildSrc (DexScan, pod DexScanTest); zadatak ga samo zove.
+        assertTrue(script.contains("DexScan.diagnosticLogCalls(dex)"))
+        assertTrue(File("../buildSrc/src/main/java/rs/agoga/tvfinder/buildcheck/DexScan.java").readText().contains("\"Landroid/util/Log;\""))
         assertTrue(
             Regex("""tasks\.matching\s*\{\s*it\.name\s+in\s+setOf\(\s*"assembleRelease"\s*,\s*"check"\s*\)\s*}\s*\.configureEach\s*\{\s*dependsOn\(\s*dexLogging\s*\)\s*}""")
                 .containsMatchIn(script),

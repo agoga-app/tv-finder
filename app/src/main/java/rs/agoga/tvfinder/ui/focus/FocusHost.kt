@@ -73,7 +73,19 @@ fun <K> FocusHost(
  * ne sme da obori aplikaciju, fokus samo ostaje gde je.
  */
 internal fun FocusRequester.tryFocus() {
-    runCatching { requestFocus() }
+    guardFocus { requestFocus() }
+}
+
+/**
+ * N9: hvata samo IllegalStateException (nevezan FocusRequester u starijim verzijama Compose-a i pri brzom pomeranju
+ * reda); svaka druga greška fokusa ostaje vidljiva. Pod JVM testom (FocusHostTryFocusTest).
+ */
+internal inline fun guardFocus(request: () -> Unit) {
+    try {
+        request()
+    } catch (_: IllegalStateException) {
+        // Fokus ostaje gde je.
+    }
 }
 
 /** Zahtev ekrana da fokus pređe na [key]; [seq] razlikuje dva zahteva za isti element. */

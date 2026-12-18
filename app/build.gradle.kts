@@ -1,9 +1,10 @@
 import com.android.build.api.artifact.SingleArtifact
-import java.nio.ByteBuffer
-import java.nio.ByteOrder
 import java.util.zip.ZipFile
 import javax.xml.parsers.DocumentBuilderFactory
 import org.w3c.dom.Element
+import org.gradle.api.artifacts.result.ResolvedComponentResult
+import org.gradle.api.artifacts.result.ResolvedDependencyResult
+import rs.agoga.tvfinder.buildcheck.DexScan
 
 plugins {
     alias(libs.plugins.android.application)
@@ -50,8 +51,10 @@ android {
         minSdk = 28
         targetSdk = 36
         // Ručno +1 pre svake instalacije na TV (adb install -r); tabela instalacija je u app/README.md.
-        versionCode = 10
-        versionName = "0.10-pilot"
+        versionCode = 11
+        versionName = "0.11-pilot"
+        // #255: Compose UI testovi (androidTest) samo na emulatoru tvfinder_tv30, nikad na TV-u.
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     buildTypes {
@@ -78,6 +81,9 @@ android {
         // N8 (pregled 5.1, #250): samo za BuildConfig.VERSION_NAME u User-Agent-u. Bez buildConfigField (KEY-02).
         buildConfig = true
     }
+
+    // N10 (pregled 5.1): parser dex-a iz buildSrc (provere release APK-a) je i u JVM testovima, pod DexScanTest.
+    sourceSets.getByName("test").java.directories.add(rootProject.file("buildSrc/src/main/java").path)
 }
 
 // MAN-03 (deo za dozvole i backup, priča 0.2): spojeni manifest release builda, sa dozvolama koje dodaju biblioteke.
@@ -154,7 +160,8 @@ abstract class CheckDexLoggingTask : DefaultTask() {
                 for (entry in zip.entries().asSequence().filter { Regex("""classes\d*\.dex""").matches(it.name) }) {
                     dexCount++
                     val dex = zip.getInputStream(entry).use { it.readBytes() }
-                    found += logMethods(dex).map { "${apk.name}!${entry.name}: Log.$it" }
+                    // Imena metoda klase "Landroid/util/Log;" iz skupa {v, d, i} (buildSrc DexScan, pod DexScanTest).
+                    found += DexScan.diagnosticLogCalls(dex).map { "${apk.name}!${entry.name}: Log.$it" }
                 }
             }
         }
@@ -162,36 +169,55 @@ abstract class CheckDexLoggingTask : DefaultTask() {
         if (dexCount == 0) throw GradleException("checkReleaseDexLogging: APK nema classes.dex")
         if (found.isNotEmpty()) throw GradleException("Release poziva dijagnostički log (M5): ${found.joinToString()}")
     }
+}
 
-    /** Imena metoda android.util.Log iz skupa {v, d, i} na koje dex upućuje (format dex: header, string/type/method ids). */
-    private fun logMethods(dex: ByteArray): List<String> {
-        val buf = ByteBuffer.wrap(dex).order(ByteOrder.LITTLE_ENDIAN)
-        val stringIdsOff = buf.getInt(0x3C)
-        val typeIdsOff = buf.getInt(0x44)
-        val methodIdsSize = buf.getInt(0x58)
-        val methodIdsOff = buf.getInt(0x5C)
-        fun string(idx: Int): String {
-            var pos = buf.getInt(stringIdsOff + 4 * idx)
-            var len = 0
-            var shift = 0
-            while (true) { // uleb128: broj UTF-16 jedinica
-                val b = dex[pos++].toInt() and 0xFF
-                len = len or ((b and 0x7F) shl shift)
-                if (b and 0x80 == 0) break
-                shift += 7
+// #255 (Boby): androidTest paket (ui-test-junit4, ui-test-manifest, androidx.test runner i ext-junit) ne sme u release.
+// Proverava tri mesta: graf zavisnosti releaseRuntimeClasspath, type_ids svakog classes*.dex u release APK-u
+// i spojeni manifest (ui-test-manifest dodaje izvezenu androidx.activity.ComponentActivity, samo u debug).
+abstract class CheckReleaseNoTestCodeTask : DefaultTask() {
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val apkDir: DirectoryProperty
+
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val mergedManifest: RegularFileProperty
+
+    @get:Input
+    abstract val runtimeModules: ListProperty<String>
+
+    @get:OutputFile
+    abstract val report: RegularFileProperty
+
+    @TaskAction
+    fun verify() {
+        val problems = sortedSetOf<String>()
+        runtimeModules.get().filter(::isTestModule).forEach { problems += "zavisnost u release: $it" }
+        val apks = apkDir.get().asFile.walkTopDown().filter { it.isFile && it.name.endsWith(".apk") }.toList()
+        if (apks.isEmpty()) throw GradleException("checkReleaseNoTestCode: nema release APK-a u ${apkDir.get().asFile}")
+        var dexCount = 0
+        for (apk in apks) {
+            ZipFile(apk).use { zip ->
+                for (entry in zip.entries().asSequence().filter { Regex("""classes\d*\.dex""").matches(it.name) }) {
+                    dexCount++
+                    val dex = zip.getInputStream(entry).use { it.readBytes() }
+                    DexScan.testTypes(dex).forEach { problems += "${apk.name}!${entry.name}: $it" }
+                }
             }
-            val end = (pos until dex.size).first { dex[it] == 0.toByte() }
-            return String(dex, pos, end - pos, Charsets.UTF_8)
         }
-        fun type(idx: Int) = string(buf.getInt(typeIdsOff + 4 * idx))
-        return (0 until methodIdsSize).mapNotNull { m ->
-            val at = methodIdsOff + 8 * m
-            val cls = buf.getShort(at).toInt() and 0xFFFF
-            val name = buf.getInt(at + 4)
-            if (type(cls) != "Landroid/util/Log;") return@mapNotNull null
-            string(name).takeIf { it in setOf("v", "d", "i") }
+        if (dexCount == 0) throw GradleException("checkReleaseNoTestCode: APK nema classes.dex")
+        val manifest = mergedManifest.get().asFile.readText()
+        for (marker in listOf("androidx.test", "androidx.compose.ui.test", "androidx.activity.ComponentActivity", "<instrumentation")) {
+            if (manifest.contains(marker)) problems += "manifest: $marker"
         }
+        report.get().asFile.writeText(
+            "moduli: ${runtimeModules.get().size}\ndex: $dexCount\nproblemi: ${problems.ifEmpty { setOf("nema") }.joinToString()}\n",
+        )
+        if (problems.isNotEmpty()) throw GradleException("Release sadrži test kod (#255): ${problems.joinToString("; ")}")
     }
+
+    private fun isTestModule(id: String): Boolean =
+        id.startsWith("androidx.test") || id.startsWith("androidx.compose.ui:ui-test") || id.startsWith("junit:")
 }
 
 androidComponents {
@@ -211,6 +237,29 @@ androidComponents {
             report.set(layout.buildDirectory.file("reports/dex/release-log-calls.txt"))
         }
         tasks.matching { it.name in setOf("assembleRelease", "check") }.configureEach { dependsOn(dexLogging) }
+        val noTestCode = tasks.register<CheckReleaseNoTestCodeTask>("checkReleaseNoTestCode") {
+            group = "verification"
+            description = "Proverava da release nema androidx.test ni compose ui-test (zavisnosti, dex, manifest), #255."
+            apkDir.set(variant.artifacts.get(SingleArtifact.APK))
+            mergedManifest.set(variant.artifacts.get(SingleArtifact.MERGED_MANIFEST))
+            runtimeModules.set(
+                variant.runtimeConfiguration.incoming.resolutionResult.rootComponent.map { root ->
+                    val seen = linkedSetOf<String>()
+                    fun walk(c: ResolvedComponentResult) {
+                        for (d in c.dependencies) {
+                            val selected = (d as? ResolvedDependencyResult)?.selected ?: continue
+                            val mv = selected.moduleVersion
+                            val id = if (mv != null) "${mv.group}:${mv.name}:${mv.version}" else selected.id.displayName
+                            if (seen.add(id)) walk(selected)
+                        }
+                    }
+                    walk(root)
+                    seen.toList()
+                },
+            )
+            report.set(layout.buildDirectory.file("reports/dex/release-test-code.txt"))
+        }
+        tasks.matching { it.name in setOf("assembleRelease", "check") }.configureEach { dependsOn(noTestCode) }
     }
 
     // Murat #122 N4 i N5: release se potpisuje samo release ključem (ili ostaje nepotpisan) i nije debuggable.
@@ -269,4 +318,11 @@ dependencies {
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.okhttp.mockwebserver3)
+
+    // #255 (Aleksandar #254, Boby): Compose UI testovi na emulatoru; checkReleaseNoTestCode drži ih van release-a.
+    androidTestImplementation(platform(libs.androidx.compose.bom))
+    androidTestImplementation(libs.androidx.compose.ui.test.junit4)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.ext.junit)
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
 }

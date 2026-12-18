@@ -78,7 +78,15 @@ class Story03UiContractTest {
         // Jedini fokusabilni element je FocusSurface; contentDescription mu je obavezan String (ne null)
         // i ide u semantics. Ekrani ne prave svoje clickable/focusable.
         val focusApi = Regex("""\.(clickable|focusable|selectable|toggleable)\(|\bonClick\s*=\s*\{|Button\(\s*onClick""")
-        for ((name, text) in uiCode - "components/FocusSurface.kt") {
+        // #255: okvir polja za tekst (TextInput) je drugi fokusabilni element: D-pad fokusira okvir, polje za unos tek
+        // posle OK („Press OK to type“), da ekranska tastatura ne zarobi D-pad. I on ima obavezan contentDescription.
+        val input = uiCode.getValue("components/TextInput.kt")
+        assertEquals(listOf(".focusable("), focusApi.findAll(input).map { it.value }.filter { it.startsWith(".") }.toList())
+        assertTrue(input.contains("    contentDescription: String,"))
+        assertTrue(input.contains("semantics { this.contentDescription = contentDescription }"))
+        assertTrue("okvir se ne fokusira tokom splasha", input.contains(".focusProperties { canFocus = focusEnabled }"))
+        assertTrue("polje za unos samo posle OK", input.contains(".focusProperties { canFocus = editing && focusEnabled }"))
+        for ((name, text) in uiCode - "components/FocusSurface.kt" - "components/TextInput.kt") {
             val hits = focusApi.findAll(text).map { it.value }.filter { it.startsWith(".") }.toList()
             assertTrue("$name: fokusabilno mimo FocusSurface: $hits", hits.isEmpty())
             assertFalse("$name: tv-material Button/Card/Surface(onClick) mimo FocusSurface",
@@ -124,8 +132,13 @@ class Story03UiContractTest {
     @Test
     fun story03_noNavigationOrDiLibrary() {
         val catalog = File("../gradle/libs.versions.toml").readText()
-        for (forbidden in listOf("navigation", "hilt", "dagger", "koin", "ui-test", "robolectric")) {
+        for (forbidden in listOf("navigation", "hilt", "dagger", "koin", "robolectric")) {
             assertFalse("bez $forbidden u katalogu", catalog.contains(forbidden))
         }
+        // #255: ui-test samo tačno odobren par (ui-test-junit4 za androidTest, ui-test-manifest za debug).
+        assertEquals(
+            rs.agoga.tvfinder.AndroidTestPackageContractTest.APPROVED_UI_TEST_LIBS,
+            rs.agoga.tvfinder.AndroidTestPackageContractTest.uiTestLibsInCatalog(catalog),
+        )
     }
 }

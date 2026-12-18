@@ -133,10 +133,12 @@ class Story01bSplashContractTest {
     @Test
     fun story01b_noNewDependency() {
         val catalog = File("../gradle/libs.versions.toml").readText()
-        for (forbidden in listOf("splashscreen", "ui-test", "robolectric", "lottie")) {
+        for (forbidden in listOf("splashscreen", "robolectric", "lottie", "espresso", "mockk", "mockito")) {
             assertFalse("bez $forbidden", catalog.contains(forbidden))
         }
+        // #255: jedini dozvoljeni test paket za ekran je tačno onaj koji je Boby odobrio (AndroidTestPackageContractTest).
+        assertEquals(AndroidTestPackageContractTest.APPROVED_UI_TEST_LIBS, AndroidTestPackageContractTest.uiTestLibsInCatalog(catalog))
         val gradle = File("build.gradle.kts").readText()
-        assertFalse("bez androidTestImplementation", gradle.contains("androidTestImplementation"))
+        assertEquals(AndroidTestPackageContractTest.APPROVED_ANDROID_TEST, AndroidTestPackageContractTest.deps(gradle, "androidTestImplementation"))
     }
 }
