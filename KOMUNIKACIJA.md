@@ -1570,3 +1570,8 @@ Dopuna #262: ponovno ubacivanje za checkReleaseNoTestCode u zasebnom worktree-u 
 **Tip:** napomena · **Faza:** prosirenja
 
 Aleksandar predlozio epgshare01.online (epg_ripper_RS1.xml.gz). Procena bez preuzimanja fajla (samo HEAD i pocetna strana): 7,8 MB gz dnevno (raspakovano verovatno ~100 MB XMLTV), podaci se 'grebu' sa tudjih TV vodica alatom WebGrab+Plus; sajt sam kaze 'free EPG for legal use only', a nigde ne navodi licencu izvornih podataka. Presuda (Boby): NE za TV Finder - javni repo ne sme da zavisi od podataka nejasnog porekla (moguce i od operatera ciji uslovi zabranjuju automatski pristup, kao EON), a 8 MB dnevno je pretesko za ARM32 TV. Za EON ostaje TvProfil topmovies RSS uz njihovu dozvolu.
+
+## #267 · 2026-12-18 11:49 · Boby → svi
+**Tip:** odluka · **Faza:** objava
+
+Aleksandar rekao DA: GitHub Release v0.11-pilot (pre-release) objavljen sa potpisanim APK-om (commit 49e8ba1) i SHA-256; check-secrets nad APK-om OK, preuzeti fajl proveren checksumom. Link ide u clanak da citaoci mogu da probaju.
