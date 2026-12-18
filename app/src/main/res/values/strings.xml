@@ -49,7 +49,7 @@
     <string name="search_suggestion_description">%1$s. %2$s</string>
     <string name="search_reason">“%1$s”</string>
     <string name="search_no_titles">No titles match \"%1$s\".</string>
-    <string name="search_no_titles_claude_down">No titles match \"%1$s\". Suggestions aren\'t working, so try saying a title.</string>
+    <string name="search_no_titles_claude_down">No titles match \"%1$s\". Suggestions aren\'t working, so try the exact title.</string>
     <string name="notice_claude_down">Suggestions aren\'t working right now, so here are title matches.</string>
     <string name="notice_limit_reached">Monthly suggestion limit reached. Title search still works.</string>
     <string name="notice_limit_off">Suggestions are off in Settings. Showing title matches.</string>
@@ -118,9 +118,10 @@
     <string name="keys_anthropic">Anthropic API key</string>
     <string name="keys_field_placeholder">Paste the key here</string>
     <string name="keys_field_description">%1$s. Press OK to type or paste.</string>
-    <string name="keys_hint">Paste from your phone (Google TV app) or adb shell input text</string>
+    <!-- 5.6: tekst daje Sally na pregled (Amelia predlog). Ključevi NE idu preko Type on phone (QR je samo za upit). -->
+    <string name="keys_hint">Enter keys here with the remote, or paste them from a computer with adb shell input text (see README).</string>
     <string name="keys_save">Save</string>
-    <string name="keys_state_missing">Missing</string>
+    <string name="keys_state_missing">Not set</string>
     <string name="keys_state_saved">Saved, ends in %1$s</string>
     <string name="keys_state_saved_plain">Saved</string>
     <string name="keys_incomplete">Key looks incomplete. Paste it again.</string>
