@@ -276,4 +276,31 @@ class SearchSimilarTest {
         assertEquals(SearchFocus.QUERY, app.stack.value.single().focusKey)
         assertEquals(shogun, app.similarRequest.value)
     }
+
+    /**
+     * Pad UI testa posle cf69036: lažni Claude u UI testu nije radio, upit je dobio CLAUDE_DOWN, pa N1 namerno nije
+     * tražio „Similar“. Ovde: isti tok kao na ekranu (kucanje, potvrda, pa kasni onValueChange sa istim tekstom i
+     * debounce žive pretrage) sa Claude-om koji radi -> „Similar“ stiže; isti tok sa CLAUDE_DOWN -> FAILED bez poziva.
+     */
+    @Test fun uiFlowTypeSubmitLateValueChangeStillCompletes() = runTest {
+        for ((claude, expectSimilar) in listOf(ClaudeStatus.Done to true, ClaudeStatus.Unavailable(AppError.ServiceDown(Backend.ANTHROPIC)) to false)) {
+            var calls = 0
+            val run = { q: rs.agoga.tvfinder.domain.model.Query ->
+                flowOf(QueryState(q.id, listOf(shogun), emptyList(), claude, tmdbDone = true, availability = mapOf(shogun.ref to Availability.NONE)))
+            }
+            val vm = SearchViewModel(run, SavedKeys, runLive = run, testScope = backgroundScope, findSimilar = { calls++; found })
+            vm.onQueryChange("shogun")
+            vm.submit()
+            vm.onQueryChange("shogun")
+            testScheduler.advanceTimeBy(SearchViewModel.LIVE_DEBOUNCE_MS + 1)
+            runCurrent()
+            if (expectSimilar) {
+                assertEquals(1, calls)
+                assertTrue((vm.state.value.phase as SearchPhase.Results).similar)
+            } else {
+                assertEquals(0, calls)
+                assertEquals(SimilarStatus.FAILED, (vm.state.value.phase as SearchPhase.NothingStreaming).similar)
+            }
+        }
+    }
 }

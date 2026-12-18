@@ -339,6 +339,8 @@ class ScreenUiTest {
         val asked = mutableListOf<List<rs.agoga.tvfinder.domain.model.TitleCard>>()
         val deps = TestDeps(
             tmdb = FakeTmdb(availability = rs.agoga.tvfinder.domain.model.Availability.NONE),
+            // Claude za upit mora da radi: posle CLAUDE_DOWN „Similar“ se ne traži (N1, pregled 2.8).
+            claude = UnclearClaude,
             findSimilar = { originals ->
                 asked += originals
                 rs.agoga.tvfinder.domain.usecase.SimilarFinder.Outcome.Found(

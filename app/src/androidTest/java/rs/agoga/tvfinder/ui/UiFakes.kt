@@ -90,6 +90,17 @@ object NoClaude : RecommendationPort {
         ClaudeReply.Failed(AppError.ServiceDown(Backend.ANTHROPIC), usage = null, maybeReachedServer = false)
 }
 
+/**
+ * Claude odgovara „unclear“ (bez predloga): upit nema poruku CLAUDE_DOWN. Za test „Similar“ (priča 2.8), jer posle
+ * CLAUDE_DOWN „Similar“ namerno ne zove Claude (N1, pregled 2.8).
+ */
+object UnclearClaude : RecommendationPort {
+    override suspend fun ask(query: String, model: String) = ClaudeReply.Answered(
+        rs.agoga.tvfinder.domain.model.ClaudeAnswer(rs.agoga.tvfinder.domain.model.ClaudeIntent.UNCLEAR, emptyList(), emptyList()),
+        rs.agoga.tvfinder.domain.model.ClaudeUsage(ClaudeModels.HAIKU, 10, 10),
+    )
+}
+
 class FakeSettings : SettingsPort, SpendLedgerPort {
     override val model = MutableStateFlow(ClaudeModels.HAIKU)
     override fun setModel(model: String) { this.model.value = model }
@@ -156,6 +167,8 @@ class TestDeps(
     val installed: FakeInstalled = FakeInstalled(),
     /** Priča 2.8: lažni SimilarFinder.find (bez Claude-a i mreže); null = bez reda „Similar“. */
     findSimilar: (suspend (List<TitleCard>) -> SimilarFinder.Outcome)? = null,
+    /** Claude za upit; podrazumevano ne radi (FR-2). */
+    claude: RecommendationPort = NoClaude,
 ) {
     private val settings = FakeSettings()
     private val spendGuard = SpendGuard(settings, settings)
@@ -164,7 +177,7 @@ class TestDeps(
         maxIds = object : MaxIdPort { override suspend fun maxId(wikidataId: String) = maxId },
     )
     val ui = UiDeps(
-        queryRouter = QueryRouter(tmdb, GuardedClaude(NoClaude, spendGuard, settings)),
+        queryRouter = QueryRouter(tmdb, GuardedClaude(claude, spendGuard, settings)),
         tmdb = tmdb,
         installedApps = installed,
         launchPlanner = planner,
