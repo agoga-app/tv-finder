@@ -34,6 +34,14 @@ interface MaxIdPort {
 }
 
 /**
+ * Apple TV ID iz Wikidata (prosirenje-usluga.md §2.2): P9751 za seriju, P9586 za film, oblik `umc.cmc.…`.
+ * [series] bira svojstvo (TMDB tip naslova), pa je to jedan poziv. Null ako nema ili greška (nikad na ekran).
+ */
+interface AppleIdPort {
+    suspend fun appleId(wikidataId: String, series: Boolean): String?
+}
+
+/**
  * „Type on phone“ (0.8-pilot, Boby #229): jednokratni lokalni HTTP server u kućnoj mreži. [open] ga pokreće i vraća
  * sesiju sa URL-om za QR; null kad TV nema LAN IPv4 adresu ili server ne može da se veže.
  * [onQuery] dobija tekst upita (najviše 300 znakova) sa pozadinske niti; posle njega sesija se sama zatvara.

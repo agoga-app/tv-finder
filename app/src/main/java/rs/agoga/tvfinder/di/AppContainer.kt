@@ -12,6 +12,7 @@ import rs.agoga.tvfinder.data.settings.SettingsAdapter
 import rs.agoga.tvfinder.data.tmdb.TmdbClient
 import rs.agoga.tvfinder.data.wikidata.WikidataClient
 import rs.agoga.tvfinder.domain.model.TmdbImages
+import rs.agoga.tvfinder.domain.port.AppleIdPort
 import rs.agoga.tvfinder.domain.port.InstalledAppsPort
 import rs.agoga.tvfinder.domain.port.KeyStorePort
 import rs.agoga.tvfinder.domain.port.LauncherPort
@@ -59,10 +60,11 @@ class AppContainer(context: Context) {
     private val wikidata = WikidataClient(http, WIKIDATA_API)
     val netflixIds: NetflixIdPort = wikidata
     val maxIds: MaxIdPort = wikidata
+    val appleIds: AppleIdPort = wikidata
 
     val claude = GuardedClaude(claudePort, spendGuard, settings)
     val queryRouter = QueryRouter(tmdb, claude)
-    val launchPlanner = LaunchPlanner(netflixIds, maxIds = maxIds)
+    val launchPlanner = LaunchPlanner(netflixIds, maxIds = maxIds, appleIds = appleIds)
 
     val installedApps: InstalledAppsPort = InstalledAppsAdapter(appContext)
     val launcher: LauncherPort = LauncherAdapter(appContext, installedApps)

@@ -26,6 +26,8 @@ fun serviceName(service: ServiceId): String = stringResource(
         ServiceId.NETFLIX -> R.string.service_netflix
         ServiceId.MAX -> R.string.service_max
         ServiceId.DISNEY_PLUS -> R.string.service_disney_plus
+        ServiceId.PRIME_VIDEO -> R.string.service_prime_video
+        ServiceId.APPLE_TV -> R.string.service_apple_tv
     },
 )
 
