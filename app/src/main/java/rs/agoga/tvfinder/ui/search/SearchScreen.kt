@@ -150,9 +150,12 @@ fun clampToVisible(rail: List<String>, wanted: String, visible: IntRange?): Stri
 /** Početni indeks reda: zapamćena kartica (povratak sa E2) mora biti komponovana da bi dobila fokus. */
 fun initialRailIndex(rail: List<String>, remembered: String?): Int = rail.indexOf(remembered).coerceAtLeast(0)
 
-/** Back na E1 (#200): ako ima rezultata (ili poruke) i fokus nije u polju upita, prvi Back vraća fokus u polje. */
+/**
+ * Back na E1 (#200): ako ima rezultata (ili poruke) i fokus nije u polju upita, prvi Back vraća fokus u polje.
+ * Tokom čekanja (Loading) Back uvek ostaje u aplikaciji i prekida upit, bez obzira gde je fokus (#194).
+ */
 fun searchConsumesBack(state: SearchUiState, focusedKey: String?): Boolean =
-    focusedKey != SearchFocus.QUERY && state.phase !is SearchPhase.Idle && state.phase !is SearchPhase.Loading
+    state.phase is SearchPhase.Loading || (focusedKey != SearchFocus.QUERY && state.phase !is SearchPhase.Idle)
 
 /** Ime zemlje za poruke, npr. "Serbia" (#202). */
 fun countryName(region: DetectedRegion): String =
@@ -213,7 +216,14 @@ fun SearchScreen(
         derivedStateOf { stateHolder.value.phone != null || searchConsumesBack(stateHolder.value, focusedKey.value) }
     }
     val backToQuery by rememberUpdatedState {
-        if (state.phone != null) viewModel.dismissPhoneInput() else target = FocusTarget(SearchFocus.QUERY, ++targetSeq)
+        when {
+            state.phone != null -> viewModel.dismissPhoneInput()
+            else -> {
+                // #194: Back tokom čekanja prekida upit; tekst ostaje u polju, fokus ide u polje.
+                if (state.phase is SearchPhase.Loading) viewModel.cancel()
+                target = FocusTarget(SearchFocus.QUERY, ++targetSeq)
+            }
+        }
     }
     DisposableEffect(consumesBack) {
         onRootBack(if (consumesBack) ({ backToQuery() }) else null)
